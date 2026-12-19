@@ -1,0 +1,30 @@
+# Godot 4+ specific ignores
+.godot/
+.nomedia
+
+# Godot 3 leftover import cache (harmless if present)
+.import/
+
+# Export artifacts
+export.cfg
+export_credentials.cfg
+*.tmp
+*.exe
+*.pck
+*.zip
+*.apk
+*.aab
+
+# Imported translations (generated from CSV files)
+*.translation
+
+# Mono / .NET leftovers (this project uses the standard GDScript engine)
+.mono/
+data_*/
+mono_crash.*.json
+
+# OS files
+.DS_Store
+Thumbs.db
+desktop.ini
+*~
