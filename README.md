@@ -1,6 +1,6 @@
 # brakelap
 
-Minimal Godot 4 (GDScript) 2D starter for checking the Git workflow and Xbox controller input.
+Minimal Godot 4.8 (GDScript) 2D starter for checking the Git workflow and Xbox controller input.
 
 ## Clone and run
 
@@ -11,7 +11,7 @@ git clone https://github.com/AtomicEdge/brakelap.git
 cd brakelap
 ```
 
-2. Open **Godot 4** (standard engine, not .NET).
+2. Open **Godot 4.8** (standard engine, not .NET).
 3. In the Project Manager, choose **Import**, select this folder’s `project.godot`, then **Import & Edit**.
 4. Press **F5** (or the Play button) to run the main scene.
 
