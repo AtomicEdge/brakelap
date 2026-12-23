@@ -19,12 +19,19 @@ ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 FLOOR_DIR = os.path.join(ROOT, "assets", "floors")
 SPRITE_DIR = os.path.join(ROOT, "assets", "sprites")
 
-W, H = 1280, 720
+DESIGN_W, DESIGN_H = 1280, 720
+# Bake floors at 4K so 1080p and 4K output stay sharp. Gameplay still treats them as 1280x720.
+W, H = 3840, 2160
 SCALE = 4  # draw large, then shrink so edges stay smooth
+SPRITE_OUT = 3  # original cartoon sprites baked at 3x for 4K output
 
 
 def _rng(seed: int) -> random.Random:
     return random.Random(seed)
+
+
+def _floor_canvas() -> tuple[int, int]:
+    return (DESIGN_W * SCALE, DESIGN_H * SCALE)
 
 
 def _new(size, color):
@@ -87,35 +94,37 @@ def _stone(draw, x, y, rx, ry, fill, shade):
 def make_grass() -> Image.Image:
     rng = _rng(17)
     # Darker muted olive so the green Player shirt and teal Zombie stay readable.
-    base = _new((W * SCALE, H * SCALE), (92, 114, 74, 255))
+    cw, ch = _floor_canvas()
+    base = _new((cw, ch), (92, 114, 74, 255))
     _soft_blobs(base, rng, (78, 100, 64), 30, (80, 180))
     _soft_blobs(base, rng, (108, 128, 86), 22, (70, 150))
     draw = ImageDraw.Draw(base)
     tuft = (74, 98, 60, 120)
     tuft_dark = (66, 88, 54, 110)
     for i in range(64):
-        x = rng.randint(24, W * SCALE - 24)
-        y = rng.randint(36, H * SCALE - 18)
+        x = rng.randint(24, cw - 24)
+        y = rng.randint(36, ch - 18)
         _tuft(draw, x, y, SCALE * rng.uniform(0.8, 1.1), tuft if i % 2 == 0 else tuft_dark)
     # Sparse pale flowers, never gold like the objective gem.
     petals = [(206, 198, 164, 150), (188, 164, 170, 140), (170, 188, 196, 135)]
     for i in range(12):
-        x = rng.randint(40, W * SCALE - 40)
-        y = rng.randint(52, H * SCALE - 30)
+        x = rng.randint(40, cw - 40)
+        y = rng.randint(52, ch - 30)
         _flower(draw, x, y, SCALE * 0.85, petals[i % 3], (220, 204, 118, 160))
     return _down(base, (W, H)).convert("RGB")
 
 
 def make_mud() -> Image.Image:
     rng = _rng(29)
-    base = _new((W * SCALE, H * SCALE), (122, 92, 70, 255))
+    cw, ch = _floor_canvas()
+    base = _new((cw, ch), (122, 92, 70, 255))
     _soft_blobs(base, rng, (104, 76, 58), 26, (90, 180))
     _soft_blobs(base, rng, (138, 106, 80), 20, (80, 160))
     puddles = Image.new("RGBA", base.size, (0, 0, 0, 0))
     pd = ImageDraw.Draw(puddles)
     for _ in range(11):
-        x = rng.randint(50, W * SCALE - 50)
-        y = rng.randint(60, H * SCALE - 40)
+        x = rng.randint(50, cw - 50)
+        y = rng.randint(60, ch - 40)
         rx = rng.randint(34, 70) * SCALE // 2
         ry = int(rx * rng.uniform(0.45, 0.7))
         _ellipse(pd, (x - rx, y - ry, x + rx, y + ry), (86, 66, 52, 64))
@@ -124,8 +133,8 @@ def make_mud() -> Image.Image:
     base.alpha_composite(puddles)
     draw = ImageDraw.Draw(base)
     for i in range(26):
-        x = rng.randint(24, W * SCALE - 24)
-        y = rng.randint(36, H * SCALE - 20)
+        x = rng.randint(24, cw - 24)
+        y = rng.randint(36, ch - 20)
         rx = rng.uniform(7.0, 12.0) * SCALE * 0.55
         ry = rx * 0.62
         fill = (96, 86, 76, 150) if i % 2 == 0 else (140, 124, 108, 140)
@@ -135,15 +144,16 @@ def make_mud() -> Image.Image:
 
 def make_sand() -> Image.Image:
     rng = _rng(43)
-    base = _new((W * SCALE, H * SCALE), (206, 178, 128, 255))
+    cw, ch = _floor_canvas()
+    base = _new((cw, ch), (206, 178, 128, 255))
     _soft_blobs(base, rng, (190, 160, 112), 24, (90, 180))
     _soft_blobs(base, rng, (220, 194, 146), 20, (80, 160))
     ripples = Image.new("RGBA", base.size, (0, 0, 0, 0))
     rd = ImageDraw.Draw(ripples)
     ripple = (184, 154, 108, 70)
     for _ in range(16):
-        x = rng.randint(40, W * SCALE - 40)
-        y = rng.randint(50, H * SCALE - 30)
+        x = rng.randint(40, cw - 40)
+        y = rng.randint(50, ch - 30)
         rw = rng.randint(40, 96) * SCALE // 2
         rh = rng.randint(8, 16) * SCALE // 2
         rd.arc((x - rw, y - rh, x + rw, y + rh), 200, 340, fill=ripple, width=max(3, SCALE))
@@ -151,8 +161,8 @@ def make_sand() -> Image.Image:
     base.alpha_composite(ripples)
     draw = ImageDraw.Draw(base)
     for i in range(24):
-        x = rng.randint(24, W * SCALE - 24)
-        y = rng.randint(36, H * SCALE - 20)
+        x = rng.randint(24, cw - 24)
+        y = rng.randint(36, ch - 20)
         rx = rng.uniform(5.5, 9.5) * SCALE * 0.5
         ry = rx * 0.62
         fill = (168, 140, 98, 140) if i % 2 == 0 else (186, 160, 118, 130)
@@ -189,7 +199,7 @@ def make_powerup() -> Image.Image:
     pts = [(x * SCALE, y * SCALE) for x, y in bolt]
     draw.polygon(pts, fill=(255, 236, 120, 255))
     draw.line(pts + [pts[0]], fill=(92, 64, 24, 255), width=2 * SCALE)
-    return _down(im, (size, size))
+    return _down(im, (size * SPRITE_OUT, size * SPRITE_OUT))
 
 
 def make_bullet() -> Image.Image:
@@ -199,7 +209,7 @@ def make_bullet() -> Image.Image:
     draw.rounded_rectangle((2 * SCALE, 2 * SCALE, (w - 2) * SCALE, (h - 2) * SCALE), radius=10 * SCALE, fill=(48, 36, 28, 255))
     draw.rounded_rectangle((5 * SCALE, 5 * SCALE, (w - 5) * SCALE, (h - 5) * SCALE), radius=8 * SCALE, fill=(255, 214, 84, 255))
     draw.ellipse((10 * SCALE, 7 * SCALE, 24 * SCALE, 15 * SCALE), fill=(255, 244, 190, 220))
-    return _down(im, (w, h))
+    return _down(im, (w * SPRITE_OUT, h * SPRITE_OUT))
 
 
 def make_spawn(frame: int) -> Image.Image:
@@ -220,7 +230,7 @@ def make_spawn(frame: int) -> Image.Image:
         if rr > 2:
             draw.ellipse((px - rr, py - rr, px + rr, py + rr), fill=puff)
     im = im.filter(ImageFilter.GaussianBlur(radius=1.6))
-    return _down(im, (size, size))
+    return _down(im, (size * SPRITE_OUT, size * SPRITE_OUT))
 
 
 def main() -> None:
