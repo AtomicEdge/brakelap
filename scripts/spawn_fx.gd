@@ -8,7 +8,7 @@ var timer := 0.0
 
 
 func _ready() -> void:
-	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	z_index = 8
 	frames = [
 		load("res://assets/sprites/spawn_0.png"),
@@ -16,8 +16,8 @@ func _ready() -> void:
 		load("res://assets/sprites/spawn_2.png"),
 	]
 	sprite.texture = frames[0]
-	sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	sprite.scale = Vector2(GameConfig.SPRITE_SCALE, GameConfig.SPRITE_SCALE)
+	sprite.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	sprite.scale = Vector2(GameConfig.SPAWN_DRAW_SCALE, GameConfig.SPAWN_DRAW_SCALE)
 
 
 func _process(delta: float) -> void:

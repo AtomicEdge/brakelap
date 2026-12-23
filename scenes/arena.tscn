@@ -12,6 +12,7 @@ size = Vector2(1400, 40)
 size = Vector2(40, 800)
 
 [node name="Arena" type="Node2D"]
+y_sort_enabled = true
 script = ExtResource("1_arena")
 
 [node name="Walls" type="StaticBody2D" parent="."]

@@ -7,6 +7,8 @@ var powerup_respawn_left := 0.0
 var round_layout: Dictionary = {}
 var _powerup_spawn_count := 0
 var floor_kind: String = "grass"
+var _end_hold_left: float = 0.0
+var _pending_winner: String = ""
 
 @onready var player: CharacterBody2D = $Player
 @onready var director: Node = $Director
@@ -41,6 +43,12 @@ func _process(delta: float) -> void:
 			Session.return_to_title()
 		return
 
+	if _end_hold_left > 0.0:
+		_end_hold_left = maxf(_end_hold_left - delta, 0.0)
+		if _end_hold_left <= 0.0 and _pending_winner != "":
+			Session.finish_round(_pending_winner)
+			_pending_winner = ""
+
 	if powerup_respawn_left > 0.0:
 		powerup_respawn_left = maxf(powerup_respawn_left - delta, 0.0)
 		if powerup_respawn_left <= 0.0 and get_tree().get_nodes_in_group("powerups").is_empty():
@@ -70,7 +78,9 @@ func on_objective_collected() -> void:
 	hud.set_objectives(objectives_collected, objectives_total)
 	if objectives_collected >= objectives_total:
 		round_over = true
-		Session.finish_round("player")
+		if player != null and player.has_method("play_celebrate"):
+			player.play_celebrate()
+		_begin_end_hold("player")
 
 
 func on_powerup_collected() -> void:
@@ -84,7 +94,7 @@ func _spawn_objectives() -> void:
 	var positions: Array = round_layout.get("objectives", [])
 	for pos in positions:
 		var pickup: Area2D = packed.instantiate()
-		pickups_root.add_child(pickup)
+		add_child(pickup)
 		pickup.global_position = pos
 
 
@@ -93,7 +103,7 @@ func _spawn_powerup() -> void:
 		return
 	var packed: PackedScene = load("res://scenes/powerup.tscn")
 	var pickup: Area2D = packed.instantiate()
-	pickups_root.add_child(pickup)
+	add_child(pickup)
 	var occupied: Array[Vector2] = []
 	for node in get_tree().get_nodes_in_group("objectives"):
 		if node.has_method("is_collected") and node.is_collected():
@@ -115,7 +125,12 @@ func _on_player_died() -> void:
 	if round_over:
 		return
 	round_over = true
-	Session.finish_round("director")
+	_begin_end_hold("director")
+
+
+func _begin_end_hold(winner: String) -> void:
+	_pending_winner = winner
+	_end_hold_left = GameConfig.ROUND_END_HOLD
 
 
 func _on_mana_changed(mana: float, mana_max: float) -> void:
@@ -152,7 +167,7 @@ func _apply_floor() -> void:
 	sprite.name = "Floor"
 	sprite.centered = false
 	sprite.texture = load("res://assets/floors/%s.png" % floor_kind)
-	sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	sprite.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	sprite.z_index = -20
 	add_child(sprite)
 	move_child(sprite, 0)
@@ -160,8 +175,8 @@ func _apply_floor() -> void:
 
 func _draw() -> void:
 	var size := GameConfig.ARENA_SIZE
-	# Pixel-aligned frame so the arena edge matches the floor pixels.
-	var edge := Color(0.11, 0.08, 0.07, 0.85)
+	# Soft frame so the arena edge stays readable on every floor.
+	var edge := Color(0.16, 0.14, 0.12, 0.55)
 	draw_rect(Rect2(0, 0, size.x, 2), edge, true)
 	draw_rect(Rect2(0, size.y - 2, size.x, 2), edge, true)
 	draw_rect(Rect2(0, 0, 2, size.y), edge, true)

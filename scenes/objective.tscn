@@ -3,7 +3,7 @@
 [ext_resource type="Script" path="res://scripts/pickup.gd" id="1_pickup"]
 
 [sub_resource type="CircleShape2D" id="CircleShape2D_objective"]
-radius = 12.0
+radius = 14.0
 
 [node name="Objective" type="Area2D"]
 collision_layer = 8
@@ -17,4 +17,4 @@ kind = 0
 shape = SubResource("CircleShape2D_objective")
 
 [node name="Sprite" type="Sprite2D" parent="."]
-texture_filter = 1
+texture_filter = 2

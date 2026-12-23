@@ -1,8 +1,0 @@
-Grass&Mud 16x16 Tiles
-Author: josehzz
-Source: https://opengameart.org/content/grassmud-16x16-tiles
-Licence: CC0 1.0 Universal
-https://creativecommons.org/publicdomain/zero/1.0/
-
-The Grass&Mud_README.txt file packed with the download states the same CC0 licence.
-Credit is appreciated and not required.

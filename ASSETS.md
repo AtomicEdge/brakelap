@@ -19,33 +19,37 @@ This repository keeps only the Default PNG icons needed for a Windows PC + Xbox 
 
 Credit Kenney (`www.kenney.nl`) is appreciated and not required under CC0.
 
-## Arena floors
+## Kenney Toon Characters
 
-The grass and mud fields are built from found CC0 16×16 tiles. The sand field uses a found CC0 sand fill tile. Each floor PNG is a 1280×720 nearest-neighbour bake of those tiles, with original tufts, stones, or ripples stamped on top so the repeat is less flat.
-
-### Grass and mud tiles
-
-- **Pack:** Grass&Mud 16x16 Tiles
-- **Author:** josehzz
+- **Pack:** Toon Characters
+- **Author:** Kenney
 - **Licence:** CC0 1.0 Public Domain
-- **Source:** https://opengameart.org/content/grassmud-16x16-tiles
-- **Licence file:** [`assets/floors/License_GrassMud.txt`](assets/floors/License_GrassMud.txt)
-- **Packed readme:** [`assets/floors/source/GrassMud_README.txt`](assets/floors/source/GrassMud_README.txt)
-- **Used for:** [`assets/floors/grass.png`](assets/floors/grass.png), [`assets/floors/mud.png`](assets/floors/mud.png)
+- **Source:** https://kenney.nl/assets/toon-characters
+- **Licence file:** [`assets/characters/License.txt`](assets/characters/License.txt)
 
-### Sand tile
+The Player is the Male adventurer, the fast enemy is the Zombie, and the slow enemy is the Robot. Only the HD poses the game uses are committed. Frames are scaled and flipped in-game; they are not redrawn.
 
-- **Pack:** 16x16 tileset: water, grass and sand
-- **Author:** Demetrius
+| Folder | Character |
+| --- | --- |
+| [`assets/characters/player/`](assets/characters/player/) | Male adventurer |
+| [`assets/characters/zombie/`](assets/characters/zombie/) | Zombie |
+| [`assets/characters/robot/`](assets/characters/robot/) | Robot |
+
+## Objective pickup
+
+- **Pack:** New Platformer Pack
+- **Author:** Kenney
 - **Licence:** CC0 1.0 Public Domain
-- **Source:** https://opengameart.org/content/16x16-tileset-water-grass-and-sand
-- **Licence file:** [`assets/floors/License_DemetriusSand.txt`](assets/floors/License_DemetriusSand.txt)
-- **Used for:** [`assets/floors/sand.png`](assets/floors/sand.png)
+- **Source:** https://kenney.nl/assets/new-platformer-pack
+- **Licence file:** [`assets/pickups/License_NewPlatformerPack.txt`](assets/pickups/License_NewPlatformerPack.txt)
+- **Used for:** [`assets/pickups/objective.png`](assets/pickups/objective.png) (`gem_yellow`, Double size)
 
-The two floor packs are both 16×16 dithered pixel art. They are mixed only for the ground fills; characters and pickups are original so they share one outline and palette.
+Kenney packs checked for this project did not include a matching fire-rate badge, shot, or cartoon spawn puff, so those arena sprites are original.
 
-## Original pixel-art sprites
+## Original cartoon floors and arena sprites
 
-The Player, goblin, tank, objective gems, fire-rate power-up, bullets, and spawn puffs in [`assets/sprites/`](assets/sprites/) are original pixel art made for this project. They use the same 16×16 pixel scale as the floors, a shared dark outline, and a small compatible palette so they stay readable on grass, mud, and sand.
+The grass, mud, and sand floors in [`assets/floors/`](assets/floors/) are original smooth cartoon paintings made for this project. Each is a single 1280×720 image with gentle ground variation: tufts and pale flowers on grass, soft puddles and stones on mud, and ripples and pebbles on sand. They are background only.
 
-No third-party character pack is used.
+The fire-rate power-up, bullets, and spawn puffs in [`assets/sprites/`](assets/sprites/) are original smooth cartoon art in the same style. Rebuild them with [`tools/generate_toon_art.py`](tools/generate_toon_art.py).
+
+Kenney floor and tile packs that were checked, including New Platformer Pack backgrounds, Top-down Tanks Remastered tiles, and Top-down Shooter / RPG / Tower Defense ground tiles, were either side-view, visibly tiled, or a different drawing style, so they were not used.

@@ -53,10 +53,10 @@ func set_enemy_selection(display_name: String, cost: float, affordable: bool) ->
 func set_powerup(seconds_left: float) -> void:
 	if seconds_left > 0.0:
 		powerup_label.text = "Power-up  Rapid fire  %.1fs" % seconds_left
-		powerup_label.modulate = Color(0.55, 0.9, 1.0, 1.0)
+		powerup_label.modulate = Color(0.7, 0.94, 1.0, 1.0)
 	else:
 		powerup_label.text = "Power-up  none"
-		powerup_label.modulate = Color(0.7, 0.74, 0.78, 1.0)
+		powerup_label.modulate = Color(0.96, 0.97, 0.98, 1.0)
 
 
 func flash_fail(reason: String) -> void:

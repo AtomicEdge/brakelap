@@ -8,6 +8,14 @@ var move_speed: float = 80.0
 var body_radius: float = 12.0
 var hit_flash: float = 0.0
 var player: Node2D = null
+var defeated := false
+var defeat_left: float = 0.0
+var contact_pose_left: float = 0.0
+var facing := "down"
+var walk_phase: float = 0.0
+var character_kind := "zombie"
+var draw_scale := GameConfig.ZOMBIE_DRAW_SCALE
+var move_fps := GameConfig.ZOMBIE_MOVE_FPS
 
 
 func _ready() -> void:
@@ -16,16 +24,34 @@ func _ready() -> void:
 	collision_layer = 2
 	collision_mask = 1 + 2 + 16
 	_resolve_player()
+	var shape_node := get_node_or_null("CollisionShape2D") as CollisionShape2D
+	if shape_node != null and shape_node.shape is CircleShape2D:
+		(shape_node.shape as CircleShape2D).radius = body_radius
 
 
 func _physics_process(delta: float) -> void:
+	if defeated:
+		defeat_left = maxf(defeat_left - delta, 0.0)
+		velocity = Vector2.ZERO
+		_update_sprite()
+		queue_redraw()
+		if defeat_left <= 0.0:
+			queue_free()
+		return
 	if hit_flash > 0.0:
 		hit_flash = maxf(hit_flash - delta, 0.0)
+	if contact_pose_left > 0.0:
+		contact_pose_left = maxf(contact_pose_left - delta, 0.0)
 	_resolve_player()
 	_update_ai(delta)
 	move_and_slide()
 	_clamp_to_arena()
 	_try_contact_player()
+	if velocity.length() > 6.0:
+		facing = ToonAnim.facing_of(velocity, facing)
+		walk_phase += delta * move_fps
+	else:
+		walk_phase = 0.0
 	_update_sprite()
 	queue_redraw()
 
@@ -35,11 +61,30 @@ func setup_from_arena(player_node: Node2D) -> void:
 
 
 func take_damage(amount: int) -> void:
+	if defeated:
+		return
 	health -= amount
 	hit_flash = GameConfig.ENEMY_HIT_FLASH
 	queue_redraw()
 	if health <= 0:
-		queue_free()
+		_begin_defeat()
+
+
+func current_pose() -> String:
+	var sprite := _sprite()
+	if sprite == null:
+		return ""
+	return String(sprite.get_meta("pose", ""))
+
+
+func _begin_defeat() -> void:
+	defeated = true
+	defeat_left = GameConfig.ENEMY_DEFEAT_HOLD
+	collision_layer = 0
+	collision_mask = 0
+	var shape := get_node_or_null("CollisionShape2D") as CollisionShape2D
+	if shape != null:
+		shape.set_deferred("disabled", true)
 
 
 func _update_ai(_delta: float) -> void:
@@ -63,19 +108,16 @@ func _clamp_to_arena() -> void:
 
 
 func _try_contact_player() -> void:
+	if defeated:
+		return
 	if player == null or not is_instance_valid(player):
 		return
 	if not player.has_method("try_hit"):
 		return
 	var reach := body_radius + GameConfig.PLAYER_RADIUS + 2.0
 	if global_position.distance_to(player.global_position) <= reach:
+		contact_pose_left = 0.22
 		player.try_hit(global_position)
-
-
-func _flash_color(base: Color) -> Color:
-	if hit_flash > 0.0:
-		return base.lerp(Color.WHITE, 0.75)
-	return base
 
 
 func _sprite() -> Sprite2D:
@@ -86,18 +128,27 @@ func _update_sprite() -> void:
 	var sprite := _sprite()
 	if sprite == null:
 		return
-	sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	sprite.scale = Vector2(GameConfig.SPRITE_SCALE, GameConfig.SPRITE_SCALE)
-	sprite.modulate = Color(1.6, 1.6, 1.6, 1.0) if hit_flash > 0.0 else Color.WHITE
+	var choice := {"pose": "idle", "flip": facing == "left"}
+	if defeated:
+		choice = {"pose": "fallDown", "flip": facing == "left"}
+	elif hit_flash > 0.0:
+		choice = {"pose": "hurt" if facing == "up" else "hit", "flip": facing == "left"}
+	elif contact_pose_left > 0.0:
+		choice = {"pose": "attack0", "flip": facing == "left"}
+	else:
+		choice = _locomotion_pose()
+	ToonAnim.apply(sprite, character_kind, String(choice["pose"]), bool(choice["flip"]), draw_scale, body_radius)
+	sprite.set_meta("pose", choice["pose"])
+	sprite.modulate = Color(1.45, 1.45, 1.45, 1.0) if hit_flash > 0.0 and not defeated else Color.WHITE
 
 
-func _facing_name(dir: Vector2) -> String:
-	if dir.length() < 0.1:
-		return "down"
-	if absf(dir.x) > absf(dir.y):
-		return "right" if dir.x >= 0.0 else "left"
-	return "down" if dir.y >= 0.0 else "up"
+func _locomotion_pose() -> Dictionary:
+	var moving := velocity.length() > 6.0
+	return ToonAnim.move_pose(character_kind, facing, moving, walk_phase)
 
 
 func _draw() -> void:
-	draw_rect(Rect2(-body_radius, body_radius - 2.0, body_radius * 2.0, 4.0), Color(0, 0, 0, 0.28), true)
+	var feet_y := body_radius - 1.0
+	draw_set_transform(Vector2(0.0, feet_y), 0.0, Vector2(1.0, 0.38))
+	draw_circle(Vector2.ZERO, body_radius * 0.85, Color(0.05, 0.06, 0.05, 0.32))
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)

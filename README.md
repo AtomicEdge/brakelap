@@ -21,7 +21,7 @@ cd brakelap
 2. Press **B** on the other controller to join as the Director.
 3. The two roles must be on different pads. Press **A** or **B** again to swap or re-pick, or **X** to leave a role.
 4. When both roles are filled, press **Start** (Menu) to begin.
-5. The Player wins by collecting all **5** gold objective pickups. Those pickups, and the fire-rate power-up, spawn in new random places each round, usually near the arena edge. Each round also picks a grass, mud, or sand pixel-art floor, never the same floor twice in a row. The Director wins if the Player loses all **3** lives.
+5. The Player wins by collecting all **5** gold objective pickups. Those pickups, and the fire-rate power-up, spawn in new random places each round, usually near the arena edge. Each round also picks a grass, mud, or sand cartoon floor, never the same floor twice in a row. The Director wins if the Player loses all **3** lives.
 6. After a round, **A** plays again with the same roles, **B** returns to the title screen.
 
 If a controller disconnects mid-round, the game pauses with a message. Reconnect that pad to resume, or press Start / Esc to return to the title screen.
@@ -53,8 +53,8 @@ Spawning spends mana. Mana recharges over time. If there is not enough mana, the
 
 Enemy types in this build:
 
-- **Goblin** — fast, fragile, chases the Player.
-- **Tank** — slow and tough. Walks onto an uncollected objective or cuts off the Player’s path. Tanks can be shot, so sitting on a pickup is an obstacle, not a dead end.
+- **Zombie** — fast, fragile, chases the Player.
+- **Robot** — slow and tough. Walks onto an uncollected objective or cuts off the Player’s path. Robots can be shot, so sitting on a pickup is an obstacle, not a dead end.
 
 ### Keyboard fallback (testing)
 
@@ -77,10 +77,11 @@ All gameplay numbers live in [`scripts/game_config.gd`](scripts/game_config.gd):
 - Player speed, lives, invulnerability, fire rate, powered fire rate
 - Bullet speed and lifetime
 - Mana maximum, starting mana, recharge rate, fail-feedback time
-- Goblin and Tank speed, health, and mana cost
+- Zombie and Robot speed, health, and mana cost
+- Character draw scales and animation frame lists / speeds
 - Power-up duration and respawn time
 - Pickup placement: `PICKUP_EDGE_CHANCE` (how often a pickup prefers the edge), `PICKUP_EDGE_BAND`, minimum spacing, Player-start clearance, and inset from the screen / HUD
-- Floors: `FLOOR_KINDS` (`grass`, `mud`, `sand`). Each round picks one at random and skips the floor just played. Sprites use the same 16×16 pixel scale, nearest-neighbour filtering, and a shared dark outline.
+- Floors: `FLOOR_KINDS` (`grass`, `mud`, `sand`). Each round picks one at random and skips the floor just played. Arena art uses smooth linear filtering.
 
 Enemy type names, scenes, and costs are listed in [`scripts/enemy_catalog.gd`](scripts/enemy_catalog.gd). Add a new type by creating a scene/script, adding tuning constants, and appending one catalog entry.
 
@@ -97,9 +98,11 @@ Enemy type names, scenes, and costs are listed in [`scripts/enemy_catalog.gd`](s
 | `scripts/pickup_placer.gd` | Random edge-biased pickup layouts |
 | `scripts/game_config.gd` | Tuning values, including pickup edge bias |
 | `assets/input_prompts/` | Kenney Xbox / keyboard prompt icons |
-| `assets/floors/` | Grass, mud, and sand arena floors |
-| `assets/sprites/` | Original pixel-art Player, enemies, pickups, and shots |
-| `tools/generate_pixel_art.py` | Rebuilds floor bakes and original sprites |
+| `assets/characters/` | Kenney Toon Characters poses for Player, Zombie, and Robot |
+| `assets/floors/` | Original cartoon grass, mud, and sand arena floors |
+| `assets/pickups/` | Kenney objective gem |
+| `assets/sprites/` | Original cartoon power-up, bullets, and spawn puffs |
+| `tools/generate_toon_art.py` | Rebuilds the original floors and arena sprites |
 
 ## Pull future updates
 

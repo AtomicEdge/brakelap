@@ -1,6 +1,6 @@
 extends Node
 
-## Captures title, mid-round, and result screenshots.
+## Captures title, floor, and result screenshots.
 ## Run windowed: godot --path . res://tests/capture_screens.tscn
 
 const OUT_DIR := "/opt/cursor/artifacts"
@@ -34,13 +34,13 @@ func _run() -> void:
 
 	await _tap_joy(0, JOY_BUTTON_START)
 	await _wait_frames(8)
-	await _capture_floor_round("midround_gameplay.png")
 
 	for kind in GameConfig.FLOOR_KINDS:
 		Session.forced_floor_kind = kind
 		Session.play_again()
-		await _wait_frames(8)
-		await _capture_floor_round("floor_%s.png" % kind)
+		await _wait_frames(10)
+		await _stage_floor_cast()
+		await _save_shot("floor_%s.png" % kind)
 
 	Session.forced_floor_kind = ""
 	Session.finish_round("player")
@@ -49,8 +49,15 @@ func _run() -> void:
 	get_tree().quit()
 
 
-func _capture_floor_round(filename: String) -> void:
+func _stage_floor_cast() -> void:
 	var arena := Session.current_screen()
+	var player: Node2D = arena.get_node("Player")
+	player.global_position = Vector2(520, 400)
+
+	for enemy in get_tree().get_nodes_in_group("enemies"):
+		enemy.queue_free()
+	await get_tree().process_frame
+
 	var director: Node = arena.get_node("Director")
 	director.mana = GameConfig.MANA_MAX
 	director.selected_index = 0
@@ -59,14 +66,31 @@ func _capture_floor_round(filename: String) -> void:
 	director.selected_index = 1
 	director.try_spawn("right")
 	await get_tree().process_frame
-	await _save_shot(filename.replace(".png", "_spawn.png"))
-	# Hold aim so bullets and facing are visible in the floor shots.
+	await get_tree().physics_frame
+
+	var zombie: Node2D = null
+	var robot: Node2D = null
+	for enemy in get_tree().get_nodes_in_group("enemies"):
+		if enemy.has_method("is_sitting_on_pickup"):
+			robot = enemy
+		else:
+			zombie = enemy
+	if zombie != null:
+		zombie.global_position = Vector2(700, 360)
+		if zombie.has_method("_update_sprite"):
+			zombie._update_sprite()
+		zombie.set_physics_process(false)
+	if robot != null:
+		robot.global_position = Vector2(760, 470)
+		if robot.has_method("_update_sprite"):
+			robot._update_sprite()
+		robot.set_physics_process(false)
+
+	# Hold aim so the Player firing pose and a bullet are visible.
 	_joy_axis(0, JOY_AXIS_RIGHT_X, 1.0)
-	_joy_axis(0, JOY_AXIS_LEFT_X, 0.35)
-	await _wait_seconds(0.55)
-	await _save_shot(filename)
+	await _wait_seconds(0.22)
 	_joy_axis(0, JOY_AXIS_RIGHT_X, 0.0)
-	_joy_axis(0, JOY_AXIS_LEFT_X, 0.0)
+	await _wait_frames(2)
 
 
 func _tap_joy(device: int, button: JoyButton) -> void:
