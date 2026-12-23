@@ -81,7 +81,8 @@ func _update_sprite() -> void:
 		sprite.scale = Vector2(GameConfig.MARACA_DRAW_SCALE, GameConfig.MARACA_DRAW_SCALE) * bob
 	else:
 		sprite.texture = load("res://assets/sprites/powerup.png")
-		sprite.scale = Vector2(GameConfig.POWERUP_DRAW_SCALE, GameConfig.POWERUP_DRAW_SCALE) * bob
+		var draw_scale := GameConfig.draw_scale_for_texture(sprite.texture, GameConfig.POWERUP_DRAW_SCALE, GameConfig.POWERUP_SOURCE_SIZE)
+		sprite.scale = Vector2(draw_scale, draw_scale) * bob
 	sprite.position.y = -2.0 * sin(pulse)
 
 

@@ -15,6 +15,14 @@ cd brakelap
 3. In the Project Manager, choose **Import**, select this folder’s `project.godot`, then **Import & Edit**.
 4. Press **F5** (or the Play button) to run the title screen.
 
+## Resolution
+
+The title screen shows the current output resolution. Switch among **1280×720**, **1920×1080**, and **3840×2160** with **D-pad left / right** or the keyboard **Left / Right** arrows. The change applies immediately and is saved for the next launch. A missing or invalid save falls back to 1280×720.
+
+The arena is designed at 1280×720. Raising the resolution makes the window and the drawing sharper; it does not change arena size, visible area, sprite size relative to the screen, speeds, collisions, spawn positions, pickup layout, or HUD layout.
+
+If the chosen resolution plus the window title bar cannot fit on the monitor, the game uses borderless fullscreen and fits the 16:9 picture inside the screen. The picture is not cropped or stretched. On a 1080p monitor, choosing 4K still draws the game at 3840×2160, then scales that picture down to the 1080p screen, so you get a 1080p-sized image with extra sharpness from the higher internal draw, not a 4K-sized window.
+
 ## How to play
 
 1. On the title screen, press **A** on one controller to join as the Player.
@@ -87,6 +95,14 @@ All gameplay numbers live in [`scripts/game_config.gd`](scripts/game_config.gd):
 
 Enemy type names, scenes, and costs are listed in [`scripts/enemy_catalog.gd`](scripts/enemy_catalog.gd). Add a new type by creating a scene/script, adding tuning constants, and appending one catalog entry.
 
+Headless checks:
+
+```bash
+godot --headless --path . res://tests/gameplay_test.tscn
+godot --headless --path . res://tests/layout_test.tscn
+godot --headless --path . res://tests/resolution_test.tscn
+```
+
 ## Project layout
 
 | Path | Role |
@@ -99,6 +115,7 @@ Enemy type names, scenes, and costs are listed in [`scripts/enemy_catalog.gd`](s
 | `scripts/session.gd` | Assigned roles and round flow |
 | `scripts/pickup_placer.gd` | Random edge-biased pickup layouts |
 | `scripts/game_config.gd` | Tuning values, including pickup edge bias |
+| `scripts/resolution_settings.gd` | Saved 720p / 1080p / 4K output resolution |
 | `assets/input_prompts/` | Kenney Xbox / keyboard prompt icons |
 | `assets/characters/` | Kenney Toon Characters poses for Player, Zombie, and Robot |
 | `assets/floors/` | Original cartoon grass, mud, and sand arena floors |

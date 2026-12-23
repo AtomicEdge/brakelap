@@ -17,6 +17,7 @@ var _feedback_left := 0.0
 
 
 func _ready() -> void:
+	follow_viewport_enabled = true
 	mana_bar.max_value = GameConfig.MANA_MAX
 	mana_bar.value = GameConfig.MANA_START
 	feedback_label.text = ""

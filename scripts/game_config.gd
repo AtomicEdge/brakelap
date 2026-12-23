@@ -36,6 +36,15 @@ const PICKUP_DRAW_SCALE := 0.34
 const POWERUP_DRAW_SCALE := 0.42
 const BULLET_DRAW_SCALE := 0.55
 const SPAWN_DRAW_SCALE := 0.62
+const POWERUP_SOURCE_SIZE := 96.0
+const BULLET_SOURCE_SIZE := 48.0
+const SPAWN_SOURCE_SIZE := 128.0
+
+
+static func draw_scale_for_texture(texture: Texture2D, base_scale: float, source_size: float) -> float:
+	if texture == null or texture.get_width() <= 0:
+		return base_scale
+	return base_scale * source_size / float(texture.get_width())
 const POWERUP_DURATION := 8.0
 const POWERUP_RESPAWN := 9.0
 const MARACA_DRAW_SCALE := 0.46

@@ -7,16 +7,20 @@ extends Control
 @onready var start_hint: Label = $StartHint
 @onready var warning_label: Label = $Warning
 @onready var keyboard_hint: Label = $KeyboardHint
+@onready var resolution_label: Label = $ResolutionLabel
 
 
 func _ready() -> void:
 	Session.round_active = false
 	Session.roles_changed.connect(_refresh)
+	ResolutionSettings.resolution_changed.connect(_on_resolution_changed)
 	_refresh()
+	_refresh_resolution()
 
 
 func _process(_delta: float) -> void:
 	_poll_join_input()
+	_poll_resolution_input()
 	if Session.both_roles_assigned() and PadInput.player_start_just_pressed():
 		Session.start_round()
 		return
@@ -38,6 +42,30 @@ func _poll_join_input() -> void:
 		Session.assign_player(GameConfig.KEYBOARD_PLAYER_DEVICE)
 	if PadInput.key_just_pressed(KEY_2):
 		Session.assign_director(GameConfig.KEYBOARD_DIRECTOR_DEVICE)
+
+
+func _poll_resolution_input() -> void:
+	var step := 0
+	if PadInput.key_just_pressed(KEY_LEFT):
+		step -= 1
+	if PadInput.key_just_pressed(KEY_RIGHT):
+		step += 1
+	for device in range(GameConfig.JOYPAD_DEVICE_MAX):
+		if PadInput.joy_just_pressed(device, JOY_BUTTON_DPAD_LEFT):
+			step -= 1
+		if PadInput.joy_just_pressed(device, JOY_BUTTON_DPAD_RIGHT):
+			step += 1
+	if step != 0:
+		ResolutionSettings.cycle(step)
+
+
+func _on_resolution_changed(_size: Vector2i) -> void:
+	_refresh_resolution()
+
+
+func _refresh_resolution() -> void:
+	if resolution_label != null:
+		resolution_label.text = ResolutionSettings.label_for()
 
 
 func _refresh() -> void:
@@ -62,4 +90,4 @@ func _refresh() -> void:
 		start_hint.text = "Assign both roles on different controllers to start"
 		warning_label.text = "The two roles must use different controllers."
 
-	keyboard_hint.text = "Keyboard test fallback:  1 = Player,  2 = Director,  Enter = Start,  Backspace = clear roles"
+	keyboard_hint.text = "Keyboard test fallback:  1 = Player,  2 = Director,  Enter = Start,  Backspace = clear roles,  Left / Right = resolution"

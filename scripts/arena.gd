@@ -21,6 +21,8 @@ var _pending_winner: String = ""
 
 func _ready() -> void:
 	add_to_group("arena")
+	hud.follow_viewport_enabled = true
+	pause_layer.follow_viewport_enabled = true
 	_apply_floor()
 	objectives_total = GameConfig.OBJECTIVE_COUNT
 	round_layout = PickupPlacer.generate_round_layout()
@@ -183,6 +185,11 @@ func _apply_floor() -> void:
 	sprite.centered = false
 	sprite.texture = load("res://assets/floors/%s.png" % floor_kind)
 	sprite.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	if sprite.texture != null:
+		sprite.scale = Vector2(
+			GameConfig.ARENA_SIZE.x / float(sprite.texture.get_width()),
+			GameConfig.ARENA_SIZE.y / float(sprite.texture.get_height())
+		)
 	sprite.z_index = -20
 	add_child(sprite)
 	move_child(sprite, 0)
