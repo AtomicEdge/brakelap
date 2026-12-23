@@ -6,7 +6,10 @@ extends CanvasLayer
 @onready var mana_bar: ProgressBar = $Root/ManaBar
 @onready var enemy_label: Label = $Root/Enemy
 @onready var powerup_label: Label = $Root/Powerup
+@onready var powerup_back: ColorRect = $Root/PowerupBack
+@onready var surge_label: Label = $Root/Surge
 @onready var feedback_label: Label = $Root/Feedback
+@onready var mana_fill: StyleBoxFlat = mana_bar.get_theme_stylebox("fill") as StyleBoxFlat
 @onready var mana_icon_lb: TextureRect = $Root/LbIcon
 @onready var mana_icon_rb: TextureRect = $Root/RbIcon
 
@@ -17,6 +20,9 @@ func _ready() -> void:
 	mana_bar.max_value = GameConfig.MANA_MAX
 	mana_bar.value = GameConfig.MANA_START
 	feedback_label.text = ""
+	if surge_label != null:
+		surge_label.text = ""
+		surge_label.visible = false
 	_load_icons()
 
 
@@ -50,13 +56,37 @@ func set_enemy_selection(display_name: String, cost: float, affordable: bool) ->
 	enemy_label.modulate = Color(0.95, 0.95, 0.92, 1.0) if affordable else Color(1.0, 0.45, 0.4, 1.0)
 
 
-func set_powerup(seconds_left: float) -> void:
+func set_powerup(seconds_left: float, maraca_left: float = 0.0) -> void:
+	var parts: PackedStringArray = []
 	if seconds_left > 0.0:
-		powerup_label.text = "Power-up  Rapid fire  %.1fs" % seconds_left
-		powerup_label.modulate = Color(0.7, 0.94, 1.0, 1.0)
-	else:
+		parts.append("Rapid fire  %.1fs" % seconds_left)
+	if maraca_left > 0.0:
+		parts.append("Maraca  %.1fs" % maraca_left)
+	if parts.is_empty():
 		powerup_label.text = "Power-up  none"
 		powerup_label.modulate = Color(0.96, 0.97, 0.98, 1.0)
+		if powerup_back != null:
+			powerup_back.offset_right = 292.0
+	else:
+		powerup_label.text = "Power-up  %s" % "   ".join(parts)
+		powerup_label.modulate = Color(1.0, 0.72, 0.86, 1.0) if maraca_left > 0.0 else Color(0.7, 0.94, 1.0, 1.0)
+		if powerup_back != null:
+			powerup_back.offset_right = 430.0 if parts.size() > 1 else 292.0
+
+
+func set_surge(seconds_left: float) -> void:
+	var active := seconds_left > 0.0
+	if surge_label != null:
+		surge_label.visible = active
+		surge_label.text = "OVERLORD SURGE  %.1fs" % seconds_left if active else ""
+	if mana_fill != null:
+		mana_fill.bg_color = Color(0.78, 0.18, 0.52, 1.0) if active else Color(0.35, 0.72, 0.98, 1.0)
+	mana_bar.modulate = Color(1.0, 0.72, 0.92, 1.0) if active else Color.WHITE
+	if active:
+		mana_label.modulate = Color(1.0, 0.55, 0.78, 1.0)
+		enemy_label.modulate = Color(1.0, 0.62, 0.82, 1.0)
+	else:
+		mana_label.modulate = Color.WHITE
 
 
 func flash_fail(reason: String) -> void:

@@ -49,6 +49,15 @@ func generate_round_layout(rng: RandomNumberGenerator = null) -> Dictionary:
 	}
 
 
+func choose_powerup_kind(rng: RandomNumberGenerator = null) -> String:
+	if Session.forced_powerup_kind == "maraca" or Session.forced_powerup_kind == "rapid":
+		return Session.forced_powerup_kind
+	var roller := rng if rng != null else _default_rng()
+	if roller.randf() < GameConfig.MARACA_CHANCE:
+		return "maraca"
+	return "rapid"
+
+
 func place_powerup(occupied: Array[Vector2], avoid_player: Vector2, rng: RandomNumberGenerator = null) -> Vector2:
 	var roller := rng if rng != null else _default_rng()
 	return _place_one(roller, occupied, GameConfig.POWERUP_RADIUS, avoid_player)

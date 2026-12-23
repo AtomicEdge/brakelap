@@ -274,7 +274,9 @@ func _test_collect_all_objectives_and_win() -> void:
 
 
 func _test_fire_rate_powerup() -> void:
+	Session.forced_powerup_kind = "rapid"
 	await _start_standard_round()
+	Session.forced_powerup_kind = ""
 	var player := _player()
 	var base_rate: float = player.current_fire_rate()
 	var powerups := get_tree().get_nodes_in_group("powerups")
@@ -360,6 +362,7 @@ func _test_sprites_animation_and_collision() -> void:
 	var sprite_paths: PackedStringArray = [
 		"res://assets/pickups/objective.png",
 		"res://assets/sprites/powerup.png",
+		"res://assets/sprites/maraca.png",
 		"res://assets/sprites/bullet.png",
 		"res://assets/sprites/spawn_0.png",
 		"res://assets/floors/grass.png",
@@ -369,17 +372,26 @@ func _test_sprites_animation_and_collision() -> void:
 	for kind in ["player", "zombie", "robot"]:
 		var poses: PackedStringArray = ["idle", "run0", "climb0", "climb1", "back", "wide", "hit", "fallDown"]
 		if kind == "player":
-			poses.append_array(["run1", "run2", "interact", "show", "hurt", "cheer0", "cheer1"])
+			poses.append_array(["run1", "run2", "interact", "show", "hurt", "cheer0", "cheer1", "duck", "jump", "hold"])
 		elif kind == "zombie":
-			poses.append_array(["run1", "run2", "attack0", "hurt"])
+			poses.append_array(["run1", "run2", "attack0", "hurt", "cheer0", "cheer1", "duck", "jump", "hold", "show"])
 		else:
-			poses = PackedStringArray(["idle", "walk0", "walk1", "walk2", "walk3", "walk4", "walk5", "walk6", "walk7", "climb0", "climb1", "back", "wide", "duck", "attack0", "hit", "hurt", "fallDown"])
+			poses = PackedStringArray(["idle", "walk0", "walk1", "walk2", "walk3", "walk4", "walk5", "walk6", "walk7", "climb0", "climb1", "back", "wide", "duck", "attack0", "hit", "hurt", "fallDown", "cheer0", "cheer1", "jump", "hold", "show"])
 		for pose in poses:
 			sprite_paths.append("res://assets/characters/%s/%s.png" % [kind, pose])
 	for path in sprite_paths:
 		_check(ResourceLoader.exists(path), "%s exists" % path)
 		var tex: Texture2D = load(path)
 		_check(tex != null and tex.get_width() > 0, "%s loads as a texture" % path)
+
+	for path in [
+		"res://assets/audio/maraca_fiesta.wav",
+		"res://assets/audio/maraca_shake.wav",
+		"res://assets/audio/overlord_surge.wav",
+	]:
+		_check(ResourceLoader.exists(path), "%s exists" % path)
+		var stream: AudioStream = load(path)
+		_check(stream != null, "%s loads as audio" % path)
 
 	_check(not ResourceLoader.exists("res://assets/sprites/player_down_0.png"), "old pixel Player sprite is gone")
 	_check(not ResourceLoader.exists("res://assets/sprites/goblin_right_0.png"), "old pixel goblin sprite is gone")

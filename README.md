@@ -21,7 +21,7 @@ cd brakelap
 2. Press **B** on the other controller to join as the Director.
 3. The two roles must be on different pads. Press **A** or **B** again to swap or re-pick, or **X** to leave a role.
 4. When both roles are filled, press **Start** (Menu) to begin.
-5. The Player wins by collecting all **5** gold objective pickups. Those pickups, and the fire-rate power-up, spawn in new random places each round, usually near the arena edge. Each round also picks a grass, mud, or sand cartoon floor, never the same floor twice in a row. The Director wins if the Player loses all **3** lives.
+5. The Player wins by collecting all **5** gold objective pickups. Those pickups, and one power-up, spawn in new random places each round, usually near the arena edge. Most power-ups are the blue rapid-fire badge. About **1 in 6** is a rare maraca. Each round also picks a grass, mud, or sand cartoon floor, never the same floor twice in a row. The Director wins if the Player loses all **3** lives.
 6. After a round, **A** plays again with the same roles, **B** returns to the title screen.
 
 If a controller disconnects mid-round, the game pauses with a message. Reconnect that pad to resume, or press Start / Esc to return to the title screen.
@@ -37,7 +37,7 @@ Each role reads only its own controller device ID. One pad never drives the othe
 | Move | Left stick (D-pad also works) |
 | Aim and fire | Right stick (twin-stick; firing while the stick is held out) |
 
-The Player has 3 lives and a short invulnerability flash after a hit. A blue lightning pickup raises fire rate for a few seconds.
+The Player has 3 lives and a short invulnerability flash after a hit. A blue lightning pickup raises fire rate for a few seconds. A maraca pickup starts a 5-second dance: the Player keeps moving and shooting, shakes the maraca, and every Zombie and Robot freezes in a shared routine on the beat. Dancing enemies can still be shot. When the dance ends they attack again, and the Director gets a short **Overlord surge** with free spawns. Rapid fire and the maraca can be active together.
 
 ### Director
 
@@ -49,7 +49,7 @@ The Player has 3 lives and a short invulnerability flash after a hit. A blue lig
 | Spawn from left edge | X |
 | Previous / next enemy type | LB / RB |
 
-Spawning spends mana. Mana recharges over time. If there is not enough mana, the spawn is refused and the HUD flashes.
+Spawning spends mana. Mana recharges over time. If there is not enough mana, the spawn is refused and the HUD flashes. After a maraca dance, an **Overlord surge** lasts a few seconds: Y/B/A/X still spawn, mana is not spent, and a short cooldown limits the flood. Mana stays at the level it had when the surge began, then normal rules return.
 
 Enemy types in this build:
 
@@ -80,6 +80,8 @@ All gameplay numbers live in [`scripts/game_config.gd`](scripts/game_config.gd):
 - Zombie and Robot speed, health, and mana cost
 - Character draw scales and animation frame lists / speeds
 - Power-up duration and respawn time
+- Maraca chance, dance duration, beat, cue, and resume grace
+- Overlord surge duration and spawn cooldown
 - Pickup placement: `PICKUP_EDGE_CHANCE` (how often a pickup prefers the edge), `PICKUP_EDGE_BAND`, minimum spacing, Player-start clearance, and inset from the screen / HUD
 - Floors: `FLOOR_KINDS` (`grass`, `mud`, `sand`). Each round picks one at random and skips the floor just played. Arena art uses smooth linear filtering.
 
@@ -101,7 +103,8 @@ Enemy type names, scenes, and costs are listed in [`scripts/enemy_catalog.gd`](s
 | `assets/characters/` | Kenney Toon Characters poses for Player, Zombie, and Robot |
 | `assets/floors/` | Original cartoon grass, mud, and sand arena floors |
 | `assets/pickups/` | Kenney objective gem |
-| `assets/sprites/` | Original cartoon power-up, bullets, and spawn puffs |
+| `assets/sprites/` | Original cartoon power-up, maraca, bullets, and spawn puffs |
+| `assets/audio/` | Original maraca shake, fiesta tune, and surge sting |
 | `tools/generate_toon_art.py` | Rebuilds the original floors and arena sprites |
 
 ## Pull future updates

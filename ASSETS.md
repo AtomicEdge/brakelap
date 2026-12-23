@@ -27,7 +27,7 @@ Credit Kenney (`www.kenney.nl`) is appreciated and not required under CC0.
 - **Source:** https://kenney.nl/assets/toon-characters
 - **Licence file:** [`assets/characters/License.txt`](assets/characters/License.txt)
 
-The Player is the Male adventurer, the fast enemy is the Zombie, and the slow enemy is the Robot. Only the HD poses the game uses are committed. Frames are scaled and flipped in-game; they are not redrawn.
+The Player is the Male adventurer, the fast enemy is the Zombie, and the slow enemy is the Robot. Only the HD poses the game uses are committed. Frames are scaled, flipped, bobbed, tilted, and squashed in-game; they are not redrawn. Dance poses added for the maraca routine are `jump`, `duck`, `hold`, `cheer0`, `cheer1`, and `show` from the same pack.
 
 | Folder | Character |
 | --- | --- |
@@ -44,12 +44,24 @@ The Player is the Male adventurer, the fast enemy is the Zombie, and the slow en
 - **Licence file:** [`assets/pickups/License_NewPlatformerPack.txt`](assets/pickups/License_NewPlatformerPack.txt)
 - **Used for:** [`assets/pickups/objective.png`](assets/pickups/objective.png) (`gem_yellow`, Double size)
 
-Kenney packs checked for this project did not include a matching fire-rate badge, shot, or cartoon spawn puff, so those arena sprites are original.
+Kenney packs checked for this project did not include a matching fire-rate badge, maraca, shot, or cartoon spawn puff, so those arena sprites are original.
 
 ## Original cartoon floors and arena sprites
 
 The grass, mud, and sand floors in [`assets/floors/`](assets/floors/) are original smooth cartoon paintings made for this project. Each is a single 1280×720 image with gentle ground variation: tufts and pale flowers on grass, soft puddles and stones on mud, and ripples and pebbles on sand. They are background only.
 
 The fire-rate power-up, bullets, and spawn puffs in [`assets/sprites/`](assets/sprites/) are original smooth cartoon art in the same style. Rebuild them with [`tools/generate_toon_art.py`](tools/generate_toon_art.py).
+
+The maraca in [`assets/sprites/maraca.png`](assets/sprites/maraca.png) is original cartoon art made for this project. Rebuild it with [`tools/generate_maraca_art.py`](tools/generate_maraca_art.py).
+
+## Original maraca audio
+
+These clips are original synthesised audio made for this project. They are not sampled from a recording, and the tune is not a traditional or copyrighted song. Rebuild them with [`tools/generate_maraca_audio.py`](tools/generate_maraca_audio.py). Licence: original work, free to use with this project (treat as CC0).
+
+| File | Use |
+| --- | --- |
+| [`assets/audio/maraca_fiesta.wav`](assets/audio/maraca_fiesta.wav) | Short Mexican-style fiesta tune during the dance, with a closing flourish |
+| [`assets/audio/maraca_shake.wav`](assets/audio/maraca_shake.wav) | Looping maraca shake locked to the same beat |
+| [`assets/audio/overlord_surge.wav`](assets/audio/overlord_surge.wav) | Ominous sting when the dance ends and the surge begins |
 
 Kenney floor and tile packs that were checked, including New Platformer Pack backgrounds, Top-down Tanks Remastered tiles, and Top-down Shooter / RPG / Tower Defense ground tiles, were either side-view, visibly tiled, or a different drawing style, so they were not used.

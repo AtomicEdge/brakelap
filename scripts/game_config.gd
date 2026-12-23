@@ -38,6 +38,28 @@ const BULLET_DRAW_SCALE := 0.55
 const SPAWN_DRAW_SCALE := 0.62
 const POWERUP_DURATION := 8.0
 const POWERUP_RESPAWN := 9.0
+const MARACA_DRAW_SCALE := 0.46
+const MARACA_HAND_SCALE := 0.28
+
+# --- Maraca power-up ---
+# Roughly 1 in 6 power-up appearances is the maraca. The rest stay rapid fire.
+const MARACA_CHANCE := 1.0 / 6.0
+const MARACA_DURATION := 5.0
+const MARACA_BPM := 120.0
+const MARACA_CUE_TIME := 0.70
+const MARACA_RESUME_GRACE := 0.55
+# Change this in one place if the dance ending should do something else later.
+const MARACA_END_MODE := "resume"
+const MARACA_MUSIC_DB := -9.0
+const MARACA_SHAKE_DB := -14.0
+const MARACA_DANCE_HOP := 7.0
+const MARACA_DANCE_TILT := 0.16
+const MARACA_SHAKE_ANGLE := 0.55
+
+# --- Overlord surge, starts only after a maraca dance ---
+const SURGE_DURATION := 5.0
+const SURGE_SPAWN_COOLDOWN := 0.16
+const SURGE_SOUND_DB := -8.0
 const PICKUP_EDGE_CHANCE := 0.82
 const PICKUP_EDGE_BAND := 108.0
 const PICKUP_INSET := 54.0

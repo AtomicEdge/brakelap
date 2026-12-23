@@ -18,6 +18,7 @@ var hit_pose_left: float = 0.0
 
 @onready var muzzle: Marker2D = $Muzzle
 @onready var sprite: Sprite2D = $Sprite
+@onready var maraca_sprite: Sprite2D = $Maraca
 
 
 func _ready() -> void:
@@ -31,6 +32,8 @@ func _ready() -> void:
 	if shape != null:
 		shape.radius = GameConfig.PLAYER_RADIUS
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	if maraca_sprite != null:
+		maraca_sprite.visible = false
 	_update_sprite()
 
 
@@ -38,6 +41,7 @@ func _physics_process(delta: float) -> void:
 	if defeated or celebrating:
 		velocity = Vector2.ZERO
 		_update_sprite()
+		_update_maraca()
 		queue_redraw()
 		return
 
@@ -47,6 +51,7 @@ func _physics_process(delta: float) -> void:
 		hit_pose_left = maxf(hit_pose_left - delta, 0.0)
 	if powerup_left > 0.0:
 		powerup_left = maxf(powerup_left - delta, 0.0)
+	_update_maraca()
 	if fire_cooldown > 0.0:
 		fire_cooldown = maxf(fire_cooldown - delta, 0.0)
 
@@ -132,6 +137,7 @@ func _update_sprite() -> void:
 	var blink := invuln_left > 0.0 and int(invuln_left * 12.0) % 2 == 0 and not defeated
 	sprite.visible = not blink
 	var choice := {"pose": "idle", "flip": facing == "left"}
+	var dancing_still := _maraca_dancing() and velocity.length() <= 12.0 and PadInput.right_stick(Session.player_device) == Vector2.ZERO
 	if defeated:
 		choice = {"pose": "fallDown", "flip": facing == "left"}
 	elif celebrating:
@@ -140,17 +146,66 @@ func _update_sprite() -> void:
 		choice = {"pose": "hurt" if facing == "up" else "hit", "flip": facing == "left"}
 	elif PadInput.right_stick(Session.player_device) != Vector2.ZERO:
 		choice = ToonAnim.fire_pose(facing)
+	elif dancing_still:
+		var dance_party := _maraca_party()
+		var step: int = int(dance_party.dance_step()) if dance_party != null and dance_party.has_method("dance_step") else 0
+		choice = ToonAnim.dance_pose("player", step)
 	else:
 		var moving := velocity.length() > 12.0
 		choice = ToonAnim.move_pose("player", facing, moving, walk_phase)
 	ToonAnim.apply(sprite, "player", String(choice["pose"]), bool(choice["flip"]), GameConfig.PLAYER_DRAW_SCALE, GameConfig.PLAYER_RADIUS)
 	sprite.set_meta("pose", choice["pose"])
+	sprite.rotation = 0.0
+	sprite.position = Vector2.ZERO
+	if dancing_still:
+		var beat_party := _maraca_party()
+		var beat_now: float = float(beat_party.beat_phase()) if beat_party != null and beat_party.has_method("beat_phase") else 0.0
+		var motion := ToonAnim.dance_transform(beat_now)
+		sprite.rotation = float(motion["tilt"]) * (-1.0 if bool(choice["flip"]) else 1.0)
+		sprite.position.y = -float(motion["hop"])
+		sprite.scale = Vector2(GameConfig.PLAYER_DRAW_SCALE * float(motion["squash"]), GameConfig.PLAYER_DRAW_SCALE / float(motion["squash"]))
 	if powerup_left > 0.0:
 		sprite.modulate = Color(0.82, 0.96, 1.12, 1.0)
 	else:
 		sprite.modulate = Color.WHITE
 	if muzzle != null:
 		muzzle.position = ToonAnim.hand_offset(facing, GameConfig.PLAYER_DRAW_SCALE)
+	_update_maraca()
+
+
+func _maraca_party() -> Node:
+	return get_tree().get_first_node_in_group("maraca_party")
+
+
+func _maraca_dancing() -> bool:
+	var party := _maraca_party()
+	return party != null and party.has_method("is_dancing") and party.is_dancing()
+
+
+func _update_maraca() -> void:
+	if maraca_sprite == null:
+		return
+	var shaking := _maraca_dancing() and not defeated
+	maraca_sprite.visible = shaking
+	if not shaking:
+		return
+	maraca_sprite.texture = load("res://assets/sprites/maraca.png")
+	maraca_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	var hand := ToonAnim.hand_offset(facing, GameConfig.PLAYER_DRAW_SCALE)
+	if facing == "up":
+		hand = Vector2(12.0, -18.0)
+	elif facing == "down":
+		hand = Vector2(16.0, 2.0)
+	maraca_sprite.position = hand
+	maraca_sprite.flip_h = facing == "left"
+	var party := _maraca_party()
+	var beat: float = 0.0
+	if party != null and party.has_method("beat_phase"):
+		beat = float(party.beat_phase())
+	var shake := sin(beat * TAU * 2.0) * GameConfig.MARACA_SHAKE_ANGLE
+	maraca_sprite.rotation = shake * (-1.0 if facing == "left" else 1.0)
+	maraca_sprite.scale = Vector2(GameConfig.MARACA_HAND_SCALE, GameConfig.MARACA_HAND_SCALE)
+	maraca_sprite.z_index = 2
 
 
 func _draw() -> void:
