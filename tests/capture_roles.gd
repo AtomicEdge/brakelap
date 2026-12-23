@@ -46,14 +46,32 @@ func _capture_wins(size: Vector2i, suffix: String) -> void:
 	await _tap_joy(1, JOY_BUTTON_B)
 	await _tap_joy(0, JOY_BUTTON_START)
 	await _wait_frames(8)
-	Session.finish_round("player")
-	await _wait_seconds(1.35)
+	await _win_as_champion()
+	await _wait_seconds(GameConfig.ROUND_END_HOLD + 1.35)
 	await _save_shot("win_champion%s.png" % suffix)
 	await _tap_joy(0, JOY_BUTTON_A)
 	await _wait_frames(8)
-	Session.finish_round("director")
-	await _wait_seconds(1.35)
+	await _win_as_overlord()
+	await _wait_seconds(GameConfig.ROUND_END_HOLD + 1.35)
 	await _save_shot("win_overlord%s.png" % suffix)
+
+
+func _win_as_champion() -> void:
+	var arena := Session.current_screen()
+	var player: Node2D = arena.get_node("Player")
+	for node in get_tree().get_nodes_in_group("objectives"):
+		player.global_position = (node as Node2D).global_position
+		await get_tree().physics_frame
+		await get_tree().physics_frame
+		await get_tree().physics_frame
+		await get_tree().physics_frame
+
+
+func _win_as_overlord() -> void:
+	var player := Session.current_screen().get_node("Player")
+	player.lives = 1
+	player.invuln_left = 0.0
+	player.try_hit(player.global_position)
 
 
 func _goto_title() -> void:
