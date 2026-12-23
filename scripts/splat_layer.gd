@@ -15,6 +15,7 @@ var _bake_root: Node2D = null
 var _bake_camera: Camera2D = null
 var _display: Sprite2D = null
 var _dirty := true
+var _spreads: Array[Dictionary] = []
 
 
 func _ready() -> void:
@@ -29,7 +30,10 @@ func _ready() -> void:
 		ResolutionSettings.resolution_changed.connect(_on_resolution_changed)
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
+	if not _spreads.is_empty():
+		_advance_spreads(delta)
+		_dirty = true
 	if _dirty:
 		_refresh_bake()
 
@@ -53,9 +57,18 @@ func add_splat(kind: String, world_pos: Vector2) -> Node2D:
 		stamp.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 		stamp.rotation = rotation
 		var tex_size := float(texture.get_width())
-		stamp.scale = Vector2.ONE * (world_size / maxf(tex_size, 1.0))
+		var full_scale := Vector2.ONE * (world_size / maxf(tex_size, 1.0))
+		stamp.scale = full_scale
 		stamp.position = world_pos
 		_bake_root.add_child(stamp)
+		if kind == KIND_PLAYER_DEATH:
+			stamp.scale = full_scale * GameConfig.SPLAT_DEATH_SPREAD_START
+			_spreads.append({
+				"stamp": stamp,
+				"full": full_scale,
+				"elapsed": 0.0,
+			})
+			mark.set_meta("splat_spread", GameConfig.SPLAT_DEATH_SPREAD_START)
 	_dirty = true
 	_spawn_splash(kind, world_pos)
 	return mark
@@ -74,6 +87,7 @@ func splats_of_kind(kind: String) -> Array:
 
 
 func clear_splats() -> void:
+	_spreads.clear()
 	if _bake_root != null:
 		for child in _bake_root.get_children():
 			child.queue_free()
@@ -82,6 +96,27 @@ func clear_splats() -> void:
 			continue
 		child.queue_free()
 	_dirty = true
+
+
+func death_spread_finished() -> bool:
+	return _spreads.is_empty()
+
+
+func _advance_spreads(delta: float) -> void:
+	var remain: Array[Dictionary] = []
+	for item in _spreads:
+		var stamp: Sprite2D = item["stamp"]
+		if stamp == null or not is_instance_valid(stamp):
+			continue
+		var elapsed := float(item["elapsed"]) + delta
+		item["elapsed"] = elapsed
+		var u := clampf(elapsed / GameConfig.SPLAT_DEATH_SPREAD_TIME, 0.0, 1.0)
+		var eased := 1.0 - pow(1.0 - u, 3.0)
+		var amount := lerpf(GameConfig.SPLAT_DEATH_SPREAD_START, 1.0, eased)
+		stamp.scale = item["full"] * amount
+		if u < 1.0:
+			remain.append(item)
+	_spreads = remain
 
 
 func _setup_bake() -> void:

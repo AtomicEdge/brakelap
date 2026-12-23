@@ -9,15 +9,16 @@ var droplets: Array[Dictionary] = []
 
 func setup(splat_kind: String, death: bool) -> void:
 	kind = splat_kind
-	var count := 9 if death else 5
-	var reach := 78.0 if death else 36.0
+	life = GameConfig.SPLAT_DEATH_SPLASH_TIME if death else GameConfig.SPLAT_SPLASH_TIME
+	var count := 26 if death else 5
+	var reach := 210.0 if death else 36.0
 	for i in range(count):
 		var ang := randf() * TAU
-		var speed := randf_range(reach * 1.6, reach * 3.4)
+		var speed := randf_range(reach * 1.8, reach * (4.2 if death else 3.4))
 		droplets.append({
 			"pos": Vector2.ZERO,
 			"vel": Vector2(cos(ang), sin(ang)) * speed,
-			"scale": randf_range(0.28, 0.52) * (1.35 if death else 1.0),
+			"scale": randf_range(0.28, 0.52) * (1.7 if death else 1.0),
 			"spin": randf_range(-6.0, 6.0),
 			"rot": randf() * TAU,
 		})
@@ -39,7 +40,8 @@ func _draw() -> void:
 	var tex: Texture2D = load("res://assets/splats/droplet_%s.png" % kind)
 	if tex == null:
 		return
-	var fade := clampf(life / GameConfig.SPLAT_SPLASH_TIME, 0.0, 1.0)
+	var span := GameConfig.SPLAT_DEATH_SPLASH_TIME if droplets.size() > 9 else GameConfig.SPLAT_SPLASH_TIME
+	var fade := clampf(life / span, 0.0, 1.0)
 	var tex_size := Vector2(tex.get_width(), tex.get_height())
 	for drop in droplets:
 		var size := 18.0 * float(drop["scale"])

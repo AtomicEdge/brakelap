@@ -45,7 +45,7 @@ Each role reads only its own controller device ID. One pad never drives the othe
 | Move | Left stick (D-pad also works) |
 | Aim and fire | Right stick (twin-stick; firing while the stick is held out) |
 
-The Player has 3 lives and a short invulnerability flash after a hit. A hit leaves a small red splat; losing the last life leaves a much larger pool. A blue lightning pickup raises fire rate for a few seconds.
+The Player has 3 lives and a short invulnerability flash after a hit. A hit leaves a small red splat; losing the last life leaves a wide pool that spreads out with long splashes and droplets. A blue lightning pickup raises fire rate for a few seconds.
 
 ### Director
 

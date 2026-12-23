@@ -40,8 +40,10 @@ func _run() -> void:
 	await _check_splat_pixels(Vector2i(1920, 1080))
 	await _check_splat_pixels(Vector2i(3840, 2160))
 
-	await _shot_death_pool(Vector2i(1280, 720))
-	await _shot_death_pool(Vector2i(3840, 2160))
+	for kind in GameConfig.FLOOR_KINDS:
+		await _shot_death_pool(kind, Vector2i(1280, 720), false)
+	await _shot_death_pool("sand", Vector2i(1280, 720), true)
+	await _shot_death_pool("sand", Vector2i(3840, 2160), false)
 	await _record_gameplay_clip()
 	await _measure_many_splats(Vector2i(1280, 720))
 	await _measure_many_splats(Vector2i(3840, 2160))
@@ -128,10 +130,10 @@ func _check_splat_pixels(size: Vector2i) -> void:
 	player.visible = true
 
 
-func _shot_death_pool(size: Vector2i) -> void:
+func _shot_death_pool(kind: String, size: Vector2i, result_shot: bool) -> void:
 	ResolutionSettings.set_resolution(size, false)
 	await _wait_frames(4)
-	Session.forced_floor_kind = "sand"
+	Session.forced_floor_kind = kind
 	Session.start_round()
 	await _wait_frames(10)
 	var arena := Session.current_screen()
@@ -140,10 +142,19 @@ func _shot_death_pool(size: Vector2i) -> void:
 	player.invuln_left = 0.0
 	player.lives = 1
 	player.try_hit(player.global_position + Vector2(10, 0))
-	await _wait_seconds(0.36)
-	await _save_shot("combined_death_pool_%dx%d.png" % [size.x, size.y])
-	await _wait_seconds(GameConfig.ROUND_END_HOLD + 0.12)
-	await _save_shot("combined_death_pool_result_%dx%d.png" % [size.x, size.y])
+	player.knockback = Vector2.ZERO
+	player.global_position = Vector2(640, 400)
+	await _wait_seconds(GameConfig.SPLAT_DEATH_SPREAD_TIME + 0.08)
+	player.knockback = Vector2.ZERO
+	player.global_position = Vector2(640, 400)
+	if player.has_method("_update_sprite"):
+		player._update_sprite()
+	await _wait_frames(2)
+	if result_shot:
+		await _wait_seconds(GameConfig.ROUND_END_HOLD)
+		await _save_shot("death_pool_result_%s_%dx%d.png" % [kind, size.x, size.y])
+	else:
+		await _save_shot("death_pool_%s_%dx%d.png" % [kind, size.x, size.y])
 
 
 func _record_gameplay_clip() -> void:

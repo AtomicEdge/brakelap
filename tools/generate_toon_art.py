@@ -13,6 +13,7 @@ from __future__ import annotations
 import math
 import os
 import random
+import sys
 
 from PIL import Image, ImageDraw, ImageFilter
 
@@ -268,6 +269,93 @@ def _blob(draw: ImageDraw.ImageDraw, cx: float, cy: float, rx: float, ry: float,
     draw.ellipse((cx - rx, cy - ry, cx + rx, cy + ry), fill=fill)
 
 
+def _streak(draw: ImageDraw.ImageDraw, cx: float, cy: float, ang: float, length: float, width: float, fill) -> None:
+    dx = math.cos(ang)
+    dy = math.sin(ang) * 0.90
+    span = math.hypot(dx, dy)
+    dx /= span
+    dy /= span
+    px = -dy
+    py = dx
+    left = []
+    right = []
+    steps = 14
+    for i in range(steps):
+        t = i / float(steps - 1)
+        radius = width * (1.0 - t * 0.72)
+        x = cx + dx * length * t
+        y = cy + dy * length * t
+        left.append((x + px * radius, y + py * radius))
+        right.append((x - px * radius, y - py * radius))
+    draw.polygon(left + right[::-1], fill=fill)
+    _blob(draw, cx, cy, width, width * 0.82, fill)
+    tip_x = cx + dx * length
+    tip_y = cy + dy * length
+    tip_r = width * 0.30
+    _blob(draw, tip_x, tip_y, tip_r, tip_r * 0.82, fill)
+
+
+def make_death_pool(variant: int) -> Image.Image:
+    # Larger canvas than the hit splats so the wide pool and far droplets stay sharp at 4K.
+    size = 1024
+    rng = _rng(2400 + variant * 53)
+    pal = _splat_palette("red")
+    im = _new((size * SCALE, size * SCALE), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(im)
+    cx = cy = size * SCALE / 2.0
+    body = 0.30 * size * SCALE
+    outline_pad = 8.0 * SCALE
+
+    lobes = []
+    for i in range(11):
+        ang = (i / 11.0) * math.tau + rng.uniform(-0.34, 0.34) + variant * 0.41
+        dist = body * rng.uniform(0.10, 0.62)
+        rx = body * rng.uniform(0.34, 0.78)
+        ry = rx * rng.uniform(0.58, 1.02)
+        lobes.append((ang, dist, rx, ry))
+
+    splashes = []
+    for i in range(8):
+        ang = (i / 8.0) * math.tau + rng.uniform(-0.22, 0.22) + variant * 0.27
+        length = body * rng.uniform(1.22, 1.62)
+        width = body * rng.uniform(0.16, 0.28)
+        splashes.append((ang, length, width))
+
+    drops = []
+    for i in range(28):
+        ang = rng.uniform(0.0, math.tau)
+        dist = body * rng.uniform(1.26, 1.58)
+        rr = body * rng.uniform(0.045, 0.12)
+        drops.append((ang, dist, rr))
+
+    def _paint(pad: float, fill) -> None:
+        _blob(draw, cx, cy, body * 0.78 + pad, body * 0.66 + pad, fill)
+        for ang, dist, rx, ry in lobes:
+            px = cx + math.cos(ang) * dist
+            py = cy + math.sin(ang) * dist * 0.88
+            _blob(draw, px, py, rx + pad, ry + pad, fill)
+        for ang, length, width in splashes:
+            _streak(draw, cx, cy, ang, length, width + pad, fill)
+            tip_x = cx + math.cos(ang) * length
+            tip_y = cy + math.sin(ang) * length * 0.90
+            _blob(draw, tip_x, tip_y, width * 0.55 + pad, width * 0.42 + pad, fill)
+        for ang, dist, rr in drops:
+            px = cx + math.cos(ang) * dist
+            py = cy + math.sin(ang) * dist * 0.90
+            _blob(draw, px, py, rr + pad * 0.55, rr * 0.84 + pad * 0.55, fill)
+
+    _paint(outline_pad, pal["outline"])
+    _paint(0.0, pal["fill"])
+    _blob(draw, cx - body * 0.10, cy + body * 0.08, body * 0.42, body * 0.32, pal["shade"])
+
+    hi = Image.new("RGBA", im.size, (0, 0, 0, 0))
+    hd = ImageDraw.Draw(hi)
+    _blob(hd, cx - body * 0.24, cy - body * 0.22, body * 0.30, body * 0.16, pal["highlight"])
+    im.alpha_composite(hi)
+    im = im.filter(ImageFilter.GaussianBlur(radius=1.45))
+    return _down(im, (size * SPRITE_OUT, size * SPRITE_OUT))
+
+
 def make_splat(kind: str, variant: int, death: bool = False) -> Image.Image:
     size = 512 if death else 256
     rng = _rng(1100 + variant * 37 + (80 if death else 0) + (0 if kind == "red" else 17 if kind == "green" else 41))
@@ -352,9 +440,19 @@ def main() -> None:
             make_splat(kind, variant, False).save(os.path.join(SPLAT_DIR, "splat_%s_%d.png" % (kind, variant)))
         make_droplet(kind).save(os.path.join(SPLAT_DIR, "droplet_%s.png" % kind))
     for variant in range(3):
-        make_splat("red", variant, True).save(os.path.join(SPLAT_DIR, "splat_red_death_%d.png" % variant))
+        make_death_pool(variant).save(os.path.join(SPLAT_DIR, "splat_red_death_%d.png" % variant))
     print("wrote floors, original arena sprites, and ground splats")
 
 
+def write_death_pools() -> None:
+    os.makedirs(SPLAT_DIR, exist_ok=True)
+    for variant in range(3):
+        make_death_pool(variant).save(os.path.join(SPLAT_DIR, "splat_red_death_%d.png" % variant))
+    print("wrote death pools")
+
+
 if __name__ == "__main__":
-    main()
+    if len(sys.argv) > 1 and sys.argv[1] == "--death-only":
+        write_death_pools()
+    else:
+        main()

@@ -44,9 +44,14 @@ const SPAWN_SOURCE_SIZE := 128.0
 const SPLAT_HIT_SIZE := 58.0
 const SPLAT_KILL_SIZE := 70.0
 const SPLAT_OIL_SIZE := 82.0
-const SPLAT_DEATH_SIZE := 196.0
+# Previous death mark was 196 wide. The pool is now about three times that,
+# with long splashes and droplets reaching the edge of this drawing.
+const SPLAT_DEATH_SIZE := 600.0
+const SPLAT_DEATH_SPREAD_TIME := 0.28
+const SPLAT_DEATH_SPREAD_START := 0.20
 const SPLAT_SIZE_JITTER := 0.16
 const SPLAT_SPLASH_TIME := 0.20
+const SPLAT_DEATH_SPLASH_TIME := 0.34
 const SPLAT_LAYER_Z := -10
 
 

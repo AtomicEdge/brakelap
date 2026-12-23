@@ -530,6 +530,17 @@ func _test_ground_splats() -> void:
 	if death_splats.size() == 1 and hit_radius > 0.0:
 		var death_radius := float(death_splats[0].get_meta("splat_radius"))
 		_check(death_radius > hit_radius * 2.2, "the death pool is dramatically larger than a hit splat")
+		_check(death_radius * 2.0 >= 196.0 * 2.7, "the death pool is about three times its previous width")
+		_check(float(death_splats[0].get_meta("splat_spread", 1.0)) < 0.45, "the death pool starts small and spreads from the body")
+	_check(is_equal_approx(GameConfig.SPLAT_HIT_SIZE, 58.0), "hit splats keep their previous size")
+	_check(is_equal_approx(GameConfig.SPLAT_KILL_SIZE, 70.0), "zombie blood keeps its previous size")
+	_check(is_equal_approx(GameConfig.SPLAT_OIL_SIZE, 82.0), "robot oil keeps its previous size")
+	var death_tex: Texture2D = load("res://assets/splats/splat_red_death_0.png")
+	_check(death_tex != null and death_tex.get_width() >= 2048, "the death pool art is large enough to stay sharp at 4K")
+
+	await _wait_seconds(GameConfig.SPLAT_DEATH_SPREAD_TIME + 0.06)
+	_check(arena.splat_layer.death_spread_finished(), "the death pool finishes spreading before the result screen")
+	_check(arena.splat_layer.splats_of_kind("player_death").size() == 1, "the spread death pool stays for the rest of the round")
 
 	await _wait_seconds(GameConfig.ROUND_END_HOLD + 0.12)
 	_check(_current_scene_name() == "Result", "death still reaches the result screen")
