@@ -53,3 +53,11 @@ The grass, mud, and sand floors in [`assets/floors/`](assets/floors/) are origin
 The fire-rate power-up, bullets, and spawn puffs in [`assets/sprites/`](assets/sprites/) are original smooth cartoon art in the same style, baked at 3× so they hold up at 4K. Rebuild them with [`tools/generate_toon_art.py`](tools/generate_toon_art.py).
 
 Kenney floor and tile packs that were checked, including New Platformer Pack backgrounds, Top-down Tanks Remastered tiles, and Top-down Shooter / RPG / Tower Defense ground tiles, were either side-view, visibly tiled, or a different drawing style, so they were not used.
+
+## Original ability art and sounds
+
+The freeze, flame, lightning, and horde icons, plus the flame blob, warning ring, ice overlay, and spark, are original smooth cartoon drawings in [`assets/abilities/`](assets/abilities/). Rebuild them with [`tools/generate_ability_art.py`](tools/generate_ability_art.py). Ice and sparks are drawn over the supplied Kenney character poses; those poses are not redrawn.
+
+The D-pad pop-up uses Kenney Input Prompts art already in [`assets/input_prompts/xbox/xbox_dpad.png`](assets/input_prompts/xbox/xbox_dpad.png).
+
+The ready chime and the four ability sounds in [`assets/sfx/`](assets/sfx/) are original WAV tones made for this project. Rebuild them with [`tools/generate_ability_sfx.py`](tools/generate_ability_sfx.py).
