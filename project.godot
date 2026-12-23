@@ -23,12 +23,15 @@ EnemyCatalog="*res://scripts/enemy_catalog.gd"
 PickupPlacer="*res://scripts/pickup_placer.gd"
 Session="*res://scripts/session.gd"
 PadInput="*res://scripts/pad_input.gd"
+ResolutionSettings="*res://scripts/resolution_settings.gd"
 
 [display]
 
 window/size/viewport_width=1280
 window/size/viewport_height=720
-window/stretch/mode="canvas_items"
+window/size/window_width_override=1280
+window/size/window_height_override=720
+window/stretch/mode="disabled"
 
 [input]
 

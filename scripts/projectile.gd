@@ -13,7 +13,8 @@ func _ready() -> void:
 	if sprite != null:
 		sprite.texture = load("res://assets/sprites/bullet.png")
 		sprite.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-		sprite.scale = Vector2(GameConfig.BULLET_DRAW_SCALE, GameConfig.BULLET_DRAW_SCALE)
+		var draw_scale := GameConfig.draw_scale_for_texture(sprite.texture, GameConfig.BULLET_DRAW_SCALE, GameConfig.BULLET_SOURCE_SIZE)
+		sprite.scale = Vector2(draw_scale, draw_scale)
 
 
 func _physics_process(delta: float) -> void:

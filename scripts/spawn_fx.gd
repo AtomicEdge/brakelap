@@ -17,7 +17,8 @@ func _ready() -> void:
 	]
 	sprite.texture = frames[0]
 	sprite.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-	sprite.scale = Vector2(GameConfig.SPAWN_DRAW_SCALE, GameConfig.SPAWN_DRAW_SCALE)
+	var draw_scale := GameConfig.draw_scale_for_texture(sprite.texture, GameConfig.SPAWN_DRAW_SCALE, GameConfig.SPAWN_SOURCE_SIZE)
+	sprite.scale = Vector2(draw_scale, draw_scale)
 
 
 func _process(delta: float) -> void:

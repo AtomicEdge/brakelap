@@ -1,10 +1,14 @@
-[gd_scene load_steps=6 format=3]
+[gd_scene load_steps=10 format=3]
 
 [ext_resource type="Script" path="res://scripts/title.gd" id="1_title"]
 [ext_resource type="Texture2D" path="res://assets/input_prompts/xbox/xbox_button_a.png" id="2_a"]
 [ext_resource type="Texture2D" path="res://assets/input_prompts/xbox/xbox_button_b.png" id="3_b"]
 [ext_resource type="Texture2D" path="res://assets/input_prompts/xbox/xbox_button_menu.png" id="4_start"]
 [ext_resource type="Texture2D" path="res://assets/input_prompts/xbox/xbox_button_x.png" id="5_x"]
+[ext_resource type="Texture2D" path="res://assets/input_prompts/xbox/xbox_dpad_left.png" id="6_dleft"]
+[ext_resource type="Texture2D" path="res://assets/input_prompts/xbox/xbox_dpad_right.png" id="7_dright"]
+[ext_resource type="Texture2D" path="res://assets/input_prompts/keyboard/keyboard_arrow_left.png" id="8_kleft"]
+[ext_resource type="Texture2D" path="res://assets/input_prompts/keyboard/keyboard_arrow_right.png" id="9_kright"]
 
 [node name="Title" type="Control"]
 layout_mode = 3
@@ -210,13 +214,75 @@ theme_override_font_sizes/font_size = 14
 text = "The two roles must use different controllers."
 autowrap_mode = 3
 
+[node name="ResolutionLeftPad" type="TextureRect" parent="."]
+layout_mode = 0
+offset_left = 392.0
+offset_top = 612.0
+offset_right = 436.0
+offset_bottom = 656.0
+texture = ExtResource("6_dleft")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="ResolutionLeftKey" type="TextureRect" parent="."]
+layout_mode = 0
+offset_left = 440.0
+offset_top = 612.0
+offset_right = 484.0
+offset_bottom = 656.0
+texture = ExtResource("8_kleft")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="ResolutionCaption" type="Label" parent="."]
+layout_mode = 0
+offset_left = 492.0
+offset_top = 608.0
+offset_right = 612.0
+offset_bottom = 632.0
+theme_override_colors/font_color = Color(0.62, 0.72, 0.8, 1)
+theme_override_font_sizes/font_size = 14
+text = "Resolution"
+horizontal_alignment = 1
+
+[node name="ResolutionLabel" type="Label" parent="."]
+layout_mode = 0
+offset_left = 492.0
+offset_top = 628.0
+offset_right = 788.0
+offset_bottom = 660.0
+theme_override_colors/font_color = Color(0.95, 0.95, 0.92, 1)
+theme_override_font_sizes/font_size = 22
+text = "1280 × 720"
+horizontal_alignment = 1
+
+[node name="ResolutionRightKey" type="TextureRect" parent="."]
+layout_mode = 0
+offset_left = 796.0
+offset_top = 612.0
+offset_right = 840.0
+offset_bottom = 656.0
+texture = ExtResource("9_kright")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="ResolutionRightPad" type="TextureRect" parent="."]
+layout_mode = 0
+offset_left = 844.0
+offset_top = 612.0
+offset_right = 888.0
+offset_bottom = 656.0
+texture = ExtResource("7_dright")
+expand_mode = 1
+stretch_mode = 5
+
 [node name="KeyboardHint" type="Label" parent="."]
 layout_mode = 0
-offset_left = 80.0
+offset_left = 40.0
 offset_top = 668.0
-offset_right = 1200.0
+offset_right = 1240.0
 offset_bottom = 704.0
 theme_override_colors/font_color = Color(0.5, 0.56, 0.62, 1)
 theme_override_font_sizes/font_size = 14
-text = "Keyboard test fallback:  1 = Player,  2 = Director,  Enter = Start,  Backspace = clear roles"
+text = "Keyboard test fallback:  1 = Player,  2 = Director,  Enter = Start,  Backspace = clear roles,  Left / Right = resolution"
 horizontal_alignment = 1
