@@ -36,7 +36,11 @@ const PICKUP_DRAW_SCALE := 0.34
 const POWERUP_DRAW_SCALE := 0.42
 const BULLET_DRAW_SCALE := 0.55
 const SPAWN_DRAW_SCALE := 0.62
-# Ground marks are world-sized, so they stay put if the window or output scale changes.
+const POWERUP_SOURCE_SIZE := 96.0
+const BULLET_SOURCE_SIZE := 48.0
+const SPAWN_SOURCE_SIZE := 128.0
+# Ground marks are world-sized in the 1280x720 design space, so they stay put
+# when the internal viewport draws at 720p, 1080p, or 4K.
 const SPLAT_HIT_SIZE := 58.0
 const SPLAT_KILL_SIZE := 70.0
 const SPLAT_OIL_SIZE := 82.0
@@ -44,6 +48,13 @@ const SPLAT_DEATH_SIZE := 196.0
 const SPLAT_SIZE_JITTER := 0.16
 const SPLAT_SPLASH_TIME := 0.20
 const SPLAT_LAYER_Z := -10
+
+
+static func draw_scale_for_texture(texture: Texture2D, base_scale: float, source_size: float) -> float:
+	if texture == null or texture.get_width() <= 0:
+		return base_scale
+	return base_scale * source_size / float(texture.get_width())
+
 const POWERUP_DURATION := 8.0
 const POWERUP_RESPAWN := 9.0
 const PICKUP_EDGE_CHANCE := 0.82

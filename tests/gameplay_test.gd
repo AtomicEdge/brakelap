@@ -552,6 +552,19 @@ func _test_ground_splats() -> void:
 	await _wait_seconds(0.35)
 	_check(_arena().splat_count() == 240, "old splats are still present after waiting")
 
+	# Output resolution must not move a mark in the 1280x720 design space.
+	var placed := Vector2(412, 318)
+	for size in ResolutionSettings.RESOLUTIONS:
+		ResolutionSettings.set_resolution(size, false)
+		await _wait_frames(3)
+		await _start_standard_round()
+		var sized_arena := _arena()
+		var mark: Node2D = sized_arena.splat_layer.add_splat("zombie", placed)
+		_check(ResolutionSettings.render_viewport().size == size, "splat round draws at %s" % ResolutionSettings.label_for(size))
+		_check(mark.global_position.distance_to(placed) < 0.5, "splat stays at the kill position at %s" % ResolutionSettings.label_for(size))
+		_check(sized_arena.splat_count() == 1, "resolution change does not drop the splat at %s" % ResolutionSettings.label_for(size))
+	ResolutionSettings.set_resolution(ResolutionSettings.DEFAULT_SIZE, false)
+
 
 func _goto_title() -> void:
 	get_tree().paused = false

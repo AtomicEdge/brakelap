@@ -9,7 +9,7 @@ Third-party art used by this project.
 - **Source:** https://kenney.nl/assets/input-prompts
 - **Original licence file:** [`assets/input_prompts/License.txt`](assets/input_prompts/License.txt)
 
-This repository keeps only the Default PNG icons needed for a Windows PC + Xbox controller game. Other platforms, Double-size variants, vector files, fonts, and sprite sheets from the pack are omitted.
+This repository keeps the PNG icons needed for a Windows PC + Xbox controller game. Face buttons, shoulder buttons, D-pad arrows, and keyboard arrows used on screen are the pack’s Double (128×128) files so they stay readable at 1080p and 4K. Other platforms, remaining Default files, vector files, fonts, and sprite sheets from the pack are omitted.
 
 | Folder | Contents |
 | --- | --- |
@@ -48,12 +48,12 @@ Kenney packs checked for this project did not include a matching fire-rate badge
 
 ## Original cartoon floors and arena sprites
 
-The grass, mud, and sand floors in [`assets/floors/`](assets/floors/) are original smooth cartoon paintings made for this project. Each is a single 1280×720 image with gentle ground variation: tufts and pale flowers on grass, soft puddles and stones on mud, and ripples and pebbles on sand. They are background only.
+The grass, mud, and sand floors in [`assets/floors/`](assets/floors/) are original smooth cartoon paintings made for this project. Each is a single 3840×2160 image with gentle ground variation: tufts and pale flowers on grass, soft puddles and stones on mud, and ripples and pebbles on sand. They are background only and are scaled to the 1280×720 arena.
 
-The fire-rate power-up, bullets, and spawn puffs in [`assets/sprites/`](assets/sprites/) are original smooth cartoon art in the same style. Rebuild them with [`tools/generate_toon_art.py`](tools/generate_toon_art.py).
+The fire-rate power-up, bullets, and spawn puffs in [`assets/sprites/`](assets/sprites/) are original smooth cartoon art in the same style, baked at 3× so they hold up at 4K. Rebuild them with [`tools/generate_toon_art.py`](tools/generate_toon_art.py).
 
 ## Original ground splats
 
-The lasting marks in [`assets/splats/`](assets/splats/) are original smooth cartoon art made for this project, not third-party sprites. Zombie kills use bright green blood with a dark rim so the mark stays readable on grass. Robot kills use near-black oil with a cool sheen so it is not mistaken for blood or for the brown mud floor. Player hits and death use red blood; the death pool is a larger drawing. Rebuild them with [`tools/generate_toon_art.py`](tools/generate_toon_art.py).
+The lasting marks in [`assets/splats/`](assets/splats/) are original smooth cartoon art made for this project, not third-party sprites. They are baked at 3× so they stay sharp at 4K, then drawn at the same world size in the 1280×720 arena. Zombie kills use bright green blood with a dark rim so the mark stays readable on grass. Robot kills use near-black oil with a cool sheen so it is not mistaken for blood or for the brown mud floor. Player hits and death use red blood; the death pool is a larger drawing. Rebuild them with [`tools/generate_toon_art.py`](tools/generate_toon_art.py).
 
 Kenney floor and tile packs that were checked, including New Platformer Pack backgrounds, Top-down Tanks Remastered tiles, and Top-down Shooter / RPG / Tower Defense ground tiles, were either side-view, visibly tiled, or a different drawing style, so they were not used.

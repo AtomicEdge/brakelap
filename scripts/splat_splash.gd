@@ -40,8 +40,10 @@ func _draw() -> void:
 	if tex == null:
 		return
 	var fade := clampf(life / GameConfig.SPLAT_SPLASH_TIME, 0.0, 1.0)
+	var tex_size := Vector2(tex.get_width(), tex.get_height())
 	for drop in droplets:
 		var size := 18.0 * float(drop["scale"])
-		draw_set_transform(drop["pos"], float(drop["rot"]), Vector2(size / 48.0, size / 48.0))
-		draw_texture(tex, Vector2(-24.0, -24.0), Color(1, 1, 1, fade))
+		var draw_scale := size / maxf(tex_size.x, 1.0)
+		draw_set_transform(drop["pos"], float(drop["rot"]), Vector2(draw_scale, draw_scale))
+		draw_texture(tex, -tex_size * 0.5, Color(1, 1, 1, fade))
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)

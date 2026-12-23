@@ -31,15 +31,27 @@ func _run() -> void:
 	Session.assign_director(1)
 
 	for kind in GameConfig.FLOOR_KINDS:
-		await _shot_floor_marks(kind)
+		await _shot_floor_marks(kind, Vector2i(1280, 720))
 
-	await _shot_death_pool()
+	await _shot_floor_marks("grass", Vector2i(1920, 1080))
+	await _shot_floor_marks("mud", Vector2i(3840, 2160))
+	await _shot_floor_marks("sand", Vector2i(3840, 2160))
+	await _check_splat_pixels(Vector2i(1280, 720))
+	await _check_splat_pixels(Vector2i(1920, 1080))
+	await _check_splat_pixels(Vector2i(3840, 2160))
+
+	await _shot_death_pool(Vector2i(1280, 720))
+	await _shot_death_pool(Vector2i(3840, 2160))
 	await _record_gameplay_clip()
-	await _measure_many_splats()
+	await _measure_many_splats(Vector2i(1280, 720))
+	await _measure_many_splats(Vector2i(3840, 2160))
+	ResolutionSettings.set_resolution(ResolutionSettings.DEFAULT_SIZE, false)
 	get_tree().quit()
 
 
-func _shot_floor_marks(kind: String) -> void:
+func _shot_floor_marks(kind: String, size: Vector2i) -> void:
+	ResolutionSettings.set_resolution(size, false)
+	await _wait_frames(4)
 	Session.forced_floor_kind = kind
 	Session.start_round()
 	await _wait_frames(10)
@@ -80,10 +92,45 @@ func _shot_floor_marks(kind: String) -> void:
 	if player.has_method("_update_sprite"):
 		player._update_sprite()
 	await _wait_frames(3)
-	await _save_shot("splat_%s_zombie_robot_player.png" % kind)
+	await _save_shot("combined_splat_%s_%dx%d.png" % [kind, size.x, size.y])
 
 
-func _shot_death_pool() -> void:
+func _check_splat_pixels(size: Vector2i) -> void:
+	ResolutionSettings.set_resolution(size, false)
+	await _wait_frames(4)
+	Session.forced_floor_kind = "sand"
+	Session.start_round()
+	await _wait_frames(8)
+	var arena := Session.current_screen()
+	_clear_enemies()
+	var player: Node2D = arena.get_node("Player")
+	player.visible = false
+	var spots := {
+		"zombie": Vector2(320, 240),
+		"robot": Vector2(960, 240),
+		"player_hit": Vector2(640, 520),
+	}
+	for kind in spots.keys():
+		arena.splat_layer.add_splat(kind, spots[kind])
+	await _wait_seconds(GameConfig.SPLAT_SPLASH_TIME + 0.05)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	var image := ResolutionSettings.capture_image()
+	var scale := float(size.x) / 1280.0
+	print("pixel_check size=", image.get_width(), "x", image.get_height(), " expected=", size.x, "x", size.y)
+	for kind in spots.keys():
+		var design: Vector2 = spots[kind]
+		var px := int(round(design.x * scale))
+		var py := int(round(design.y * scale))
+		var sample := image.get_pixel(clampi(px, 0, image.get_width() - 1), clampi(py, 0, image.get_height() - 1))
+		print("pixel_check ", kind, " at ", px, ",", py, " rgba=", sample)
+	await _save_shot("combined_splat_place_%dx%d.png" % [size.x, size.y])
+	player.visible = true
+
+
+func _shot_death_pool(size: Vector2i) -> void:
+	ResolutionSettings.set_resolution(size, false)
+	await _wait_frames(4)
 	Session.forced_floor_kind = "sand"
 	Session.start_round()
 	await _wait_frames(10)
@@ -94,13 +141,15 @@ func _shot_death_pool() -> void:
 	player.lives = 1
 	player.try_hit(player.global_position + Vector2(10, 0))
 	await _wait_seconds(0.36)
-	await _save_shot("splat_death_pool.png")
+	await _save_shot("combined_death_pool_%dx%d.png" % [size.x, size.y])
 	await _wait_seconds(GameConfig.ROUND_END_HOLD + 0.12)
-	await _save_shot("splat_death_pool_behind_result.png")
+	await _save_shot("combined_death_pool_result_%dx%d.png" % [size.x, size.y])
 
 
 func _record_gameplay_clip() -> void:
 	_frame = 0
+	ResolutionSettings.set_resolution(Vector2i(1280, 720), false)
+	await _wait_frames(4)
 	Session.forced_floor_kind = "grass"
 	Session.start_round()
 	await _wait_frames(8)
@@ -145,7 +194,9 @@ func _record_gameplay_clip() -> void:
 	print("captured ", _frame, " gameplay frames")
 
 
-func _measure_many_splats() -> void:
+func _measure_many_splats(size: Vector2i) -> void:
+	ResolutionSettings.set_resolution(size, false)
+	await _wait_frames(4)
 	Session.forced_floor_kind = "mud"
 	Session.start_round()
 	await _wait_frames(8)
@@ -163,8 +214,8 @@ func _measure_many_splats() -> void:
 	var frame_start := Time.get_ticks_usec()
 	await _wait_frames(30)
 	var frame_ms := float(Time.get_ticks_usec() - frame_start) / 1000.0 / 30.0
-	print("PERF  splats=", arena.splat_count(), " add_ms=", snapped(add_ms, 0.01), " baseline_frame_ms=", snapped(base_ms, 0.01), " avg_frame_ms=", snapped(frame_ms, 0.01))
-	await _save_shot("splat_many_marks.png")
+	print("PERF  res=", size.x, "x", size.y, " splats=", arena.splat_count(), " add_ms=", snapped(add_ms, 0.01), " baseline_frame_ms=", snapped(base_ms, 0.01), " avg_frame_ms=", snapped(frame_ms, 0.01))
+	await _save_shot("combined_many_marks_%dx%d.png" % [size.x, size.y])
 
 
 func _clear_enemies() -> void:
@@ -182,7 +233,7 @@ func _latest_enemy() -> Node2D:
 func _capture_frames(count: int) -> void:
 	for i in range(count):
 		await get_tree().process_frame
-		var image := get_tree().root.get_viewport().get_texture().get_image()
+		var image := ResolutionSettings.capture_image()
 		image.save_png(FRAME_DIR.path_join("frame_%04d.png" % _frame))
 		_frame += 1
 
@@ -190,7 +241,7 @@ func _capture_frames(count: int) -> void:
 func _save_shot(filename: String) -> void:
 	await get_tree().process_frame
 	await get_tree().process_frame
-	var image := get_tree().root.get_viewport().get_texture().get_image()
+	var image := ResolutionSettings.capture_image()
 	var path := OUT_DIR.path_join(filename)
 	var err := image.save_png(path)
 	print("screenshot ", path, " err=", err, " size=", image.get_width(), "x", image.get_height())

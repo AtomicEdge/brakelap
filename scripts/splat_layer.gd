@@ -1,6 +1,8 @@
 extends Node2D
 
 ## Persistent round marks. Visual only: no collision, slip, or slow.
+## Lasting marks are baked into one texture at the current output resolution,
+## so hundreds of splats stay a single draw and remain sharp at 720p, 1080p, and 4K.
 
 const KIND_PLAYER_HIT := "player_hit"
 const KIND_PLAYER_DEATH := "player_death"
@@ -8,6 +10,11 @@ const KIND_ZOMBIE := "zombie"
 const KIND_ROBOT := "robot"
 
 var _textures: Dictionary = {}
+var _bake: SubViewport = null
+var _bake_root: Node2D = null
+var _bake_camera: Camera2D = null
+var _display: Sprite2D = null
+var _dirty := true
 
 
 func _ready() -> void:
@@ -17,26 +24,41 @@ func _ready() -> void:
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	add_to_group("splat_layer")
 	_load_textures()
+	_setup_bake()
+	if not ResolutionSettings.resolution_changed.is_connected(_on_resolution_changed):
+		ResolutionSettings.resolution_changed.connect(_on_resolution_changed)
 
 
-func add_splat(kind: String, world_pos: Vector2) -> Sprite2D:
-	var sprite := Sprite2D.new()
-	sprite.add_to_group("ground_splats")
-	sprite.centered = true
-	sprite.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-	sprite.texture = _pick_texture(kind)
-	sprite.rotation = randf() * TAU
+func _process(_delta: float) -> void:
+	if _dirty:
+		_refresh_bake()
+
+
+func add_splat(kind: String, world_pos: Vector2) -> Node2D:
+	var mark := Node2D.new()
+	mark.add_to_group("ground_splats")
+	var texture := _pick_texture(kind)
+	var rotation := randf() * TAU
 	var base := _base_size(kind)
 	var jitter := 1.0 + randf_range(-GameConfig.SPLAT_SIZE_JITTER, GameConfig.SPLAT_SIZE_JITTER)
 	var world_size := base * jitter
-	var tex_size := float(sprite.texture.get_width()) if sprite.texture != null else 256.0
-	sprite.scale = Vector2.ONE * (world_size / tex_size)
-	sprite.set_meta("splat_kind", kind)
-	sprite.set_meta("splat_radius", world_size * 0.5)
-	add_child(sprite)
-	sprite.global_position = world_pos
+	mark.set_meta("splat_kind", kind)
+	mark.set_meta("splat_radius", world_size * 0.5)
+	add_child(mark)
+	mark.global_position = world_pos
+	if texture != null and _bake_root != null:
+		var stamp := Sprite2D.new()
+		stamp.centered = true
+		stamp.texture = texture
+		stamp.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		stamp.rotation = rotation
+		var tex_size := float(texture.get_width())
+		stamp.scale = Vector2.ONE * (world_size / maxf(tex_size, 1.0))
+		stamp.position = world_pos
+		_bake_root.add_child(stamp)
+	_dirty = true
 	_spawn_splash(kind, world_pos)
-	return sprite
+	return mark
 
 
 func splat_count() -> int:
@@ -52,8 +74,70 @@ func splats_of_kind(kind: String) -> Array:
 
 
 func clear_splats() -> void:
+	if _bake_root != null:
+		for child in _bake_root.get_children():
+			child.queue_free()
 	for child in get_children():
+		if child == _bake or child == _display:
+			continue
 		child.queue_free()
+	_dirty = true
+
+
+func _setup_bake() -> void:
+	_bake = SubViewport.new()
+	_bake.name = "SplatBake"
+	_bake.disable_3d = true
+	_bake.transparent_bg = true
+	_bake.handle_input_locally = false
+	_bake.render_target_update_mode = SubViewport.UPDATE_DISABLED
+	add_child(_bake)
+
+	_bake_camera = Camera2D.new()
+	_bake_camera.name = "BakeCamera"
+	_bake_camera.enabled = true
+	_bake.add_child(_bake_camera)
+
+	_bake_root = Node2D.new()
+	_bake_root.name = "BakeRoot"
+	_bake.add_child(_bake_root)
+
+	_display = Sprite2D.new()
+	_display.name = "SplatSurface"
+	_display.centered = false
+	_display.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	add_child(_display)
+	_sync_bake_size()
+
+
+func _on_resolution_changed(_size: Vector2i) -> void:
+	_dirty = true
+
+
+func _sync_bake_size() -> void:
+	if _bake == null or _display == null or _bake_camera == null:
+		return
+	var size := ResolutionSettings.current_size
+	if size.x < 2 or size.y < 2:
+		size = ResolutionSettings.DESIGN_SIZE
+	_bake.size = size
+	var zoom := float(size.x) / float(ResolutionSettings.DESIGN_SIZE.x)
+	_bake_camera.zoom = Vector2(zoom, zoom)
+	_bake_camera.position = Vector2(ResolutionSettings.DESIGN_SIZE) * 0.5
+	_bake_camera.enabled = true
+	_bake_camera.make_current()
+	_display.texture = _bake.get_texture()
+	_display.scale = Vector2(
+		float(ResolutionSettings.DESIGN_SIZE.x) / float(size.x),
+		float(ResolutionSettings.DESIGN_SIZE.y) / float(size.y)
+	)
+
+
+func _refresh_bake() -> void:
+	_sync_bake_size()
+	if _bake != null:
+		_bake.render_target_update_mode = SubViewport.UPDATE_ONCE
+	_dirty = false
 
 
 func _base_size(kind: String) -> float:

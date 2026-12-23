@@ -119,7 +119,7 @@ func _joy_button(device: int, button: JoyButton, pressed: bool) -> void:
 func _save_shot(filename: String) -> void:
 	await get_tree().process_frame
 	await get_tree().process_frame
-	var image := get_tree().root.get_viewport().get_texture().get_image()
+	var image := ResolutionSettings.capture_image()
 	var path := OUT_DIR.path_join(filename)
 	var err := image.save_png(path)
 	print("screenshot ", path, " err=", err, " size=", image.get_width(), "x", image.get_height())
