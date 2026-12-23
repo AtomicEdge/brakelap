@@ -1,0 +1,115 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/hud.gd" id="1_hud"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_mana_bg"]
+bg_color = Color(0.12, 0.16, 0.22, 1)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_radius_bottom_left = 4
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_mana_fill"]
+bg_color = Color(0.35, 0.72, 0.98, 1)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_radius_bottom_left = 4
+
+[node name="HUD" type="CanvasLayer"]
+script = ExtResource("1_hud")
+
+[node name="Root" type="Control" parent="."]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="Bar" type="ColorRect" parent="Root"]
+offset_right = 1280.0
+offset_bottom = 72.0
+mouse_filter = 2
+color = Color(0.04, 0.06, 0.09, 0.92)
+
+[node name="Lives" type="Label" parent="Root"]
+offset_left = 18.0
+offset_top = 10.0
+offset_right = 280.0
+offset_bottom = 36.0
+theme_override_colors/font_color = Color(0.98, 0.55, 0.55, 1)
+theme_override_font_sizes/font_size = 20
+text = "Lives  ♥ ♥ ♥"
+
+[node name="Objectives" type="Label" parent="Root"]
+offset_left = 18.0
+offset_top = 38.0
+offset_right = 280.0
+offset_bottom = 64.0
+theme_override_colors/font_color = Color(0.98, 0.84, 0.32, 1)
+theme_override_font_sizes/font_size = 18
+text = "Objectives  0 / 5"
+
+[node name="ManaLabel" type="Label" parent="Root"]
+offset_left = 360.0
+offset_top = 8.0
+offset_right = 760.0
+offset_bottom = 32.0
+theme_override_colors/font_color = Color(0.7, 0.86, 1, 1)
+theme_override_font_sizes/font_size = 16
+text = "Director mana  58 / 100"
+
+[node name="ManaBar" type="ProgressBar" parent="Root"]
+offset_left = 360.0
+offset_top = 36.0
+offset_right = 760.0
+offset_bottom = 58.0
+max_value = 100.0
+value = 58.0
+show_percentage = false
+theme_override_styles/background = SubResource("StyleBoxFlat_mana_bg")
+theme_override_styles/fill = SubResource("StyleBoxFlat_mana_fill")
+
+[node name="LbIcon" type="TextureRect" parent="Root"]
+offset_left = 790.0
+offset_top = 16.0
+offset_right = 826.0
+offset_bottom = 52.0
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Enemy" type="Label" parent="Root"]
+offset_left = 832.0
+offset_top = 18.0
+offset_right = 1188.0
+offset_bottom = 50.0
+theme_override_colors/font_color = Color(0.95, 0.95, 0.92, 1)
+theme_override_font_sizes/font_size = 18
+text = "Spawn  Goblin   cost 12"
+
+[node name="RbIcon" type="TextureRect" parent="Root"]
+offset_left = 1194.0
+offset_top = 16.0
+offset_right = 1230.0
+offset_bottom = 52.0
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Powerup" type="Label" parent="Root"]
+offset_left = 18.0
+offset_top = 78.0
+offset_right = 340.0
+offset_bottom = 104.0
+theme_override_colors/font_color = Color(0.7, 0.74, 0.78, 1)
+theme_override_font_sizes/font_size = 16
+text = "Power-up  none"
+
+[node name="Feedback" type="Label" parent="Root"]
+offset_left = 360.0
+offset_top = 78.0
+offset_right = 760.0
+offset_bottom = 108.0
+theme_override_colors/font_color = Color(1, 0.4, 0.35, 1)
+theme_override_font_sizes/font_size = 18
+text = ""

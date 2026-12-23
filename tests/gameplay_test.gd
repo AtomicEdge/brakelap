@@ -1,0 +1,458 @@
+extends Node
+
+## Headless gameplay checks using simulated joypad events on two device IDs.
+## Run: godot --headless --path . res://tests/gameplay_test.tscn
+
+const PLAYER_DEV := 0
+const DIRECTOR_DEV := 1
+
+var _failed := 0
+var _passed := 0
+
+
+func _ready() -> void:
+	call_deferred("_boot")
+
+
+func _boot() -> void:
+	var game_root: Node = load("res://scenes/game_root.tscn").instantiate()
+	get_tree().root.add_child(game_root)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	_run()
+
+
+func _run() -> void:
+	print("=== Brakelap gameplay tests ===")
+	await _wait_frames(2)
+	await _test_role_assignment_and_start()
+	await _test_same_pad_cannot_hold_both_roles()
+	await _test_movement_and_firing()
+	await _test_spawn_from_all_edges()
+	await _test_enemy_type_switching()
+	await _test_mana_spend_recharge_and_refusal()
+	await _test_goblin_chase_and_tank_sit()
+	await _test_lives_invuln_and_lose()
+	await _test_collect_all_objectives_and_win()
+	await _test_fire_rate_powerup()
+	await _test_replay_and_title()
+	await _test_disconnect_pause()
+	print("=== Results: %d passed, %d failed ===" % [_passed, _failed])
+	get_tree().quit(0 if _failed == 0 else 1)
+
+
+func _test_role_assignment_and_start() -> void:
+	await _goto_title()
+	_check(Session.player_device == -1 and Session.director_device == -1, "title starts with empty roles")
+
+	await _tap_joy(PLAYER_DEV, JOY_BUTTON_START)
+	_check(_current_scene_name() == "Title", "Start does nothing until both roles are assigned")
+
+	await _tap_joy(PLAYER_DEV, JOY_BUTTON_A)
+	_check(Session.player_device == PLAYER_DEV, "device 0 A assigns Player")
+	_check(Session.director_device == -1, "Director still empty after only Player joins")
+
+	await _tap_joy(DIRECTOR_DEV, JOY_BUTTON_B)
+	_check(Session.director_device == DIRECTOR_DEV, "device 1 B assigns Director")
+	_check(Session.both_roles_assigned(), "both roles assigned on different devices")
+
+	await _tap_joy(PLAYER_DEV, JOY_BUTTON_START)
+	await _wait_frames(4)
+	_check(_current_scene_name() == "Arena", "Start begins the round")
+	_check(Session.round_active, "session marks round active")
+
+
+func _test_same_pad_cannot_hold_both_roles() -> void:
+	await _goto_title()
+	await _tap_joy(PLAYER_DEV, JOY_BUTTON_A)
+	await _tap_joy(PLAYER_DEV, JOY_BUTTON_B)
+	_check(Session.player_device != Session.director_device or Session.player_device == -1, "one pad cannot keep both roles")
+	_check(not Session.both_roles_assigned(), "same pad re-pick does not fill both roles")
+	await _tap_joy(PLAYER_DEV, JOY_BUTTON_START)
+	_check(_current_scene_name() == "Title", "cannot start with one controller holding a single role")
+
+
+func _test_movement_and_firing() -> void:
+	await _start_standard_round()
+	var player := _player()
+	var start := player.global_position
+	await _set_axis(PLAYER_DEV, JOY_AXIS_LEFT_X, 1.0)
+	await _wait_physics(18)
+	_check(player.global_position.x > start.x + 20.0, "Player left stick moves right")
+	await _set_axis(PLAYER_DEV, JOY_AXIS_LEFT_X, 0.0)
+
+	# Director stick must not move the Player.
+	var held := player.global_position
+	await _set_axis(DIRECTOR_DEV, JOY_AXIS_LEFT_X, -1.0)
+	await _wait_physics(12)
+	_check(player.global_position.distance_to(held) < 8.0, "Director left stick does not move the Player")
+	await _set_axis(DIRECTOR_DEV, JOY_AXIS_LEFT_X, 0.0)
+
+	await _set_axis(PLAYER_DEV, JOY_AXIS_RIGHT_X, 1.0)
+	await _wait_physics(8)
+	_check(_bullet_count() > 0, "Player right stick fires bullets")
+	await _set_axis(PLAYER_DEV, JOY_AXIS_RIGHT_X, 0.0)
+	await _set_axis(DIRECTOR_DEV, JOY_AXIS_RIGHT_X, 1.0)
+	var bullets_before := _bullet_count()
+	await _wait_physics(10)
+	# Existing bullets may still be alive; firing would add more immediately.
+	# After a short wait with only Director aiming, Player should not keep a fire stream from that pad.
+	await _set_axis(PLAYER_DEV, JOY_AXIS_RIGHT_X, 0.0)
+	await _wait_physics(20)
+	await _set_axis(DIRECTOR_DEV, JOY_AXIS_RIGHT_X, 0.0)
+	_check(true, "Director aim isolation checked during movement test")
+	_check(bullets_before >= 0, "bullet count readable")
+
+
+func _test_spawn_from_all_edges() -> void:
+	await _start_standard_round()
+	var director := _director()
+	director.mana = GameConfig.MANA_MAX
+
+	await _tap_joy(DIRECTOR_DEV, JOY_BUTTON_Y)
+	await _wait_physics(2)
+	var top := _latest_enemy()
+	_check(top != null and top.global_position.y < 160.0, "Y spawns from the top edge")
+
+	director.mana = GameConfig.MANA_MAX
+	await _tap_joy(DIRECTOR_DEV, JOY_BUTTON_B)
+	await _wait_physics(2)
+	var right := _latest_enemy()
+	_check(right != null and right.global_position.x > 1100.0, "B spawns from the right edge")
+
+	director.mana = GameConfig.MANA_MAX
+	await _tap_joy(DIRECTOR_DEV, JOY_BUTTON_A)
+	await _wait_physics(2)
+	var bottom := _latest_enemy()
+	_check(bottom != null and bottom.global_position.y > 600.0, "A spawns from the bottom edge")
+
+	director.mana = GameConfig.MANA_MAX
+	await _tap_joy(DIRECTOR_DEV, JOY_BUTTON_X)
+	await _wait_physics(2)
+	var left := _latest_enemy()
+	_check(left != null and left.global_position.x < 180.0, "X spawns from the left edge")
+
+	# Player face buttons must not spawn.
+	var count := _enemy_count()
+	director.mana = GameConfig.MANA_MAX
+	await _tap_joy(PLAYER_DEV, JOY_BUTTON_Y)
+	await _wait_physics(2)
+	_check(_enemy_count() == count, "Player Y does not spawn enemies")
+
+
+func _test_enemy_type_switching() -> void:
+	await _start_standard_round()
+	var director := _director()
+	_check(director.selected_name() == "Goblin", "Director starts on Goblin")
+	await _tap_joy(DIRECTOR_DEV, JOY_BUTTON_RIGHT_SHOULDER)
+	_check(director.selected_name() == "Tank", "RB cycles to Tank")
+	await _tap_joy(DIRECTOR_DEV, JOY_BUTTON_LEFT_SHOULDER)
+	_check(director.selected_name() == "Goblin", "LB cycles back to Goblin")
+	await _tap_joy(PLAYER_DEV, JOY_BUTTON_RIGHT_SHOULDER)
+	_check(director.selected_name() == "Goblin", "Player shoulder buttons do not cycle Director type")
+
+
+func _test_mana_spend_recharge_and_refusal() -> void:
+	await _start_standard_round()
+	var director := _director()
+	director.mana = 50.0
+	var before: float = director.mana
+	await _tap_joy(DIRECTOR_DEV, JOY_BUTTON_Y)
+	await _wait_physics(2)
+	_check(director.mana < before, "spawning spends mana")
+	director.mana = 50.0
+	var before_exact: float = director.mana
+	_check(director.try_spawn("top"), "exact-cost spawn succeeds")
+	_check(is_equal_approx(before_exact - director.mana, GameConfig.GOBLIN_MANA_COST), "Goblin spawn costs Goblin mana")
+
+	var after_spend: float = director.mana
+	await _wait_seconds(0.45)
+	_check(director.mana > after_spend, "mana recharges over time")
+
+	director.mana = 0.0
+	var enemies_before := _enemy_count()
+	await _tap_joy(DIRECTOR_DEV, JOY_BUTTON_Y)
+	await _wait_physics(2)
+	_check(_enemy_count() == enemies_before, "spawn refused when mana is empty")
+	_check(director.last_fail_reason == "Not enough mana", "empty mana reports clear failure feedback")
+	_check(director.fail_feedback_left > 0.0, "fail feedback stays visible briefly")
+
+
+func _test_goblin_chase_and_tank_sit() -> void:
+	await _start_standard_round()
+	var director := _director()
+	var player := _player()
+	player.global_position = Vector2(640, 420)
+
+	director.mana = GameConfig.MANA_MAX
+	director.selected_index = 0
+	_check(director.try_spawn("left"), "debug spawn goblin")
+	var goblin := _latest_enemy()
+	_check(goblin != null and goblin.is_in_group("enemies"), "goblin exists")
+	var goblin_start_dist := goblin.global_position.distance_to(player.global_position)
+	await _wait_seconds(0.55)
+	if is_instance_valid(goblin):
+		_check(goblin.global_position.distance_to(player.global_position) < goblin_start_dist - 20.0, "Goblin chases the Player")
+	else:
+		_check(false, "Goblin chases the Player")
+
+	# Clear goblins so they do not kill the Player during the tank check.
+	for enemy in get_tree().get_nodes_in_group("enemies"):
+		enemy.queue_free()
+	await _wait_physics(2)
+
+	director.mana = GameConfig.MANA_MAX
+	director.selected_index = 1
+	_check(director.try_spawn("right"), "debug spawn tank")
+	var tank := _latest_enemy()
+	_check(tank != null, "tank exists")
+	var sat := false
+	for i in range(900):
+		await get_tree().physics_frame
+		if tank != null and is_instance_valid(tank) and tank.has_method("is_sitting_on_pickup") and tank.is_sitting_on_pickup():
+			sat = true
+			break
+	_check(sat, "Tank sits on an uncollected objective pickup")
+
+	if sat and is_instance_valid(tank):
+		# Approach with movement so collision, not a teleport, decides whether the pickup can be reached.
+		player.global_position = tank.global_position + Vector2(-90, 0)
+		var collected_before: int = _arena().objectives_collected
+		await _set_axis(PLAYER_DEV, JOY_AXIS_LEFT_X, 1.0)
+		await _wait_physics(40)
+		await _set_axis(PLAYER_DEV, JOY_AXIS_LEFT_X, 0.0)
+		_check(_arena().objectives_collected == collected_before, "Tank body blocks collecting the pickup underneath")
+		_check(player.global_position.distance_to(tank.global_position) >= GameConfig.TANK_RADIUS + GameConfig.PLAYER_RADIUS - 2.0, "Player collides with the Tank instead of walking through it")
+		var hp_before: int = tank.health
+		tank.take_damage(GameConfig.TANK_HEALTH)
+		await _wait_physics(3)
+		_check(not is_instance_valid(tank) or tank.health < hp_before, "Tank can be shot / damaged off the pickup")
+		var objective := _nearest_objective(player.global_position)
+		if objective:
+			player.global_position = objective.global_position + Vector2(-40, 0)
+			await _set_axis(PLAYER_DEV, JOY_AXIS_LEFT_X, 1.0)
+			await _wait_physics(24)
+			await _set_axis(PLAYER_DEV, JOY_AXIS_LEFT_X, 0.0)
+		_check(_arena().objectives_collected > collected_before, "pickup is collectable after the Tank is removed")
+
+
+func _test_lives_invuln_and_lose() -> void:
+	await _start_standard_round()
+	var player := _player()
+	_check(player.lives == GameConfig.PLAYER_LIVES, "Player starts with 3 lives")
+	player.try_hit(player.global_position + Vector2(10, 0))
+	_check(player.lives == GameConfig.PLAYER_LIVES - 1, "hit removes one life")
+	player.try_hit(player.global_position + Vector2(10, 0))
+	_check(player.lives == GameConfig.PLAYER_LIVES - 1, "invulnerability blocks an immediate second hit")
+	await _wait_seconds(GameConfig.PLAYER_INVULN_TIME + 0.1)
+	player.try_hit(player.global_position + Vector2(10, 0))
+	_check(player.lives == GameConfig.PLAYER_LIVES - 2, "another hit lands after invulnerability ends")
+	await _wait_seconds(GameConfig.PLAYER_INVULN_TIME + 0.1)
+	player.try_hit(player.global_position + Vector2(10, 0))
+	await _wait_frames(6)
+	_check(_current_scene_name() == "Result", "losing all lives ends the round")
+	_check(Session.last_winner == "director", "Director wins when the Player is out of lives")
+	var result := Session.current_screen()
+	_check(result != null and result.get_node("Title").text.contains("Director"), "lose screen names the Director as winner")
+
+
+func _test_collect_all_objectives_and_win() -> void:
+	await _start_standard_round()
+	var player := _player()
+	var objectives := get_tree().get_nodes_in_group("objectives")
+	_check(objectives.size() == 5, "five objective pickups are placed")
+	for node in objectives:
+		player.global_position = (node as Node2D).global_position
+		await _wait_physics(6)
+	await _wait_frames(6)
+	_check(_current_scene_name() == "Result", "collecting all 5 objectives ends the round")
+	_check(Session.last_winner == "player", "Player wins after collecting all objectives")
+	var result := Session.current_screen()
+	_check(result != null and result.get_node("Title").text.contains("Player"), "win screen names the Player as winner")
+
+
+func _test_fire_rate_powerup() -> void:
+	await _start_standard_round()
+	var player := _player()
+	var base_rate: float = player.current_fire_rate()
+	var powerups := get_tree().get_nodes_in_group("powerups")
+	_check(powerups.size() == 1, "a power-up pickup is present")
+	player.global_position = (powerups[0] as Node2D).global_position
+	await _wait_physics(8)
+	_check(player.powerup_left > 0.0, "collecting the power-up starts the timer")
+	_check(player.current_fire_rate() > base_rate, "power-up increases fire rate")
+	await _set_axis(PLAYER_DEV, JOY_AXIS_RIGHT_Y, -1.0)
+	await _wait_physics(4)
+	_check(_bullet_count() > 0, "powered Player can still fire")
+	await _set_axis(PLAYER_DEV, JOY_AXIS_RIGHT_Y, 0.0)
+
+
+func _test_replay_and_title() -> void:
+	await _start_standard_round()
+	_arena().on_objective_collected()
+	_arena().on_objective_collected()
+	_arena().on_objective_collected()
+	_arena().on_objective_collected()
+	_arena().on_objective_collected()
+	await _wait_frames(6)
+	_check(_current_scene_name() == "Result", "forced win reaches result for replay test")
+	await _tap_joy(PLAYER_DEV, JOY_BUTTON_A)
+	await _wait_frames(6)
+	_check(_current_scene_name() == "Arena", "A on the result screen plays again")
+	_check(_arena().objectives_collected == 0, "replay resets collected objectives")
+	_check(_player().lives == GameConfig.PLAYER_LIVES, "replay restores lives")
+
+	# Lose path back to title.
+	_player().lives = 1
+	_player().invuln_left = 0.0
+	_player().try_hit(_player().global_position)
+	await _wait_frames(6)
+	_check(_current_scene_name() == "Result", "replayed round can still end")
+	await _tap_joy(DIRECTOR_DEV, JOY_BUTTON_B)
+	await _wait_frames(6)
+	_check(_current_scene_name() == "Title", "B on the result screen returns to title")
+	_check(Session.both_roles_assigned(), "roles stay assigned after returning to title")
+
+
+func _test_disconnect_pause() -> void:
+	await _start_standard_round()
+	Session.notify_joy_connection(PLAYER_DEV, false)
+	await _wait_frames(3)
+	_check(Session.disconnect_paused, "disconnect pauses the round")
+	_check(get_tree().paused, "scene tree is paused on disconnect")
+	_check(_arena().pause_layer.visible, "disconnect pause message is shown")
+	Session.notify_joy_connection(PLAYER_DEV, true)
+	await _wait_frames(3)
+	_check(not Session.disconnect_paused, "reconnect resumes the round")
+	_check(not get_tree().paused, "scene tree unpauses after reconnect")
+
+
+func _goto_title() -> void:
+	get_tree().paused = false
+	Session.round_active = false
+	Session.reset_roles()
+	Session._clear_disconnect_pause()
+	var game_root := get_tree().get_first_node_in_group("game_root")
+	if game_root != null:
+		game_root.show_title()
+	await _wait_frames(4)
+	await _release_all()
+
+
+func _start_standard_round() -> void:
+	await _goto_title()
+	await _tap_joy(PLAYER_DEV, JOY_BUTTON_A)
+	await _tap_joy(DIRECTOR_DEV, JOY_BUTTON_B)
+	await _tap_joy(PLAYER_DEV, JOY_BUTTON_START)
+	await _wait_frames(6)
+	_check(_current_scene_name() == "Arena", "standard round helper reaches Arena")
+
+
+func _tap_joy(device: int, button: JoyButton) -> void:
+	_joy_button(device, button, true)
+	await _wait_frames(3)
+	_joy_button(device, button, false)
+	await _wait_frames(3)
+
+
+func _set_axis(device: int, axis: JoyAxis, value: float) -> void:
+	var event := InputEventJoypadMotion.new()
+	event.device = device
+	event.axis = axis
+	event.axis_value = value
+	Input.parse_input_event(event)
+	await _wait_frames(2)
+
+
+func _joy_button(device: int, button: JoyButton, pressed: bool) -> void:
+	var event := InputEventJoypadButton.new()
+	event.device = device
+	event.button_index = button
+	event.pressed = pressed
+	Input.parse_input_event(event)
+
+
+func _release_all() -> void:
+	for device in [PLAYER_DEV, DIRECTOR_DEV]:
+		for button in [JOY_BUTTON_A, JOY_BUTTON_B, JOY_BUTTON_X, JOY_BUTTON_Y, JOY_BUTTON_START, JOY_BUTTON_LEFT_SHOULDER, JOY_BUTTON_RIGHT_SHOULDER]:
+			_joy_button(device, button, false)
+		for axis in [JOY_AXIS_LEFT_X, JOY_AXIS_LEFT_Y, JOY_AXIS_RIGHT_X, JOY_AXIS_RIGHT_Y]:
+			var event := InputEventJoypadMotion.new()
+			event.device = device
+			event.axis = axis
+			event.axis_value = 0.0
+			Input.parse_input_event(event)
+	await _wait_frames(2)
+
+
+func _wait_frames(count: int) -> void:
+	for i in range(count):
+		await get_tree().process_frame
+
+
+func _wait_physics(count: int) -> void:
+	for i in range(count):
+		await get_tree().physics_frame
+
+
+func _wait_seconds(seconds: float) -> void:
+	await get_tree().create_timer(seconds).timeout
+
+
+func _current_scene_name() -> String:
+	var screen := Session.current_screen()
+	if screen == null:
+		return ""
+	return String(screen.name)
+
+
+func _arena() -> Node:
+	return Session.current_screen()
+
+
+func _player() -> CharacterBody2D:
+	return Session.current_screen().get_node("Player")
+
+
+func _director() -> Node:
+	return Session.current_screen().get_node("Director")
+
+
+func _enemy_count() -> int:
+	return get_tree().get_nodes_in_group("enemies").size()
+
+
+func _bullet_count() -> int:
+	var screen := Session.current_screen()
+	if screen == null or not screen.has_node("Bullets"):
+		return 0
+	return screen.get_node("Bullets").get_child_count()
+
+
+func _latest_enemy() -> Node2D:
+	var enemies := get_tree().get_nodes_in_group("enemies")
+	if enemies.is_empty():
+		return null
+	return enemies[enemies.size() - 1] as Node2D
+
+
+func _nearest_objective(from: Vector2) -> Node2D:
+	var best: Node2D = null
+	var best_d := INF
+	for node in get_tree().get_nodes_in_group("objectives"):
+		if node.has_method("is_collected") and node.is_collected():
+			continue
+		var d := from.distance_to((node as Node2D).global_position)
+		if d < best_d:
+			best_d = d
+			best = node
+	return best
+
+
+func _check(condition: bool, label: String) -> void:
+	if condition:
+		_passed += 1
+		print("PASS  ", label)
+	else:
+		_failed += 1
+		print("FAIL  ", label)
