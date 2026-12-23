@@ -8,12 +8,12 @@ var damage := GameConfig.BULLET_DAMAGE
 func _ready() -> void:
 	body_entered.connect(_on_body_entered)
 	area_entered.connect(_on_area_entered)
-	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	var sprite := get_node_or_null("Sprite") as Sprite2D
 	if sprite != null:
 		sprite.texture = load("res://assets/sprites/bullet.png")
-		sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-		sprite.scale = Vector2(GameConfig.SPRITE_SCALE, GameConfig.SPRITE_SCALE)
+		sprite.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		sprite.scale = Vector2(GameConfig.BULLET_DRAW_SCALE, GameConfig.BULLET_DRAW_SCALE)
 
 
 func _physics_process(delta: float) -> void:

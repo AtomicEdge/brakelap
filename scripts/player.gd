@@ -11,7 +11,10 @@ var powerup_left: float = 0.0
 var aim_dir := Vector2.RIGHT
 var walk_phase: float = 0.0
 var knockback := Vector2.ZERO
-var facing := 1.0
+var facing := "right"
+var defeated := false
+var celebrating := false
+var hit_pose_left: float = 0.0
 
 @onready var muzzle: Marker2D = $Muzzle
 @onready var sprite: Sprite2D = $Sprite
@@ -24,15 +27,24 @@ func _ready() -> void:
 	collision_mask = 2 + 16
 	lives = GameConfig.PLAYER_LIVES
 	lives_changed.emit(lives)
-	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	sprite.scale = Vector2(GameConfig.SPRITE_SCALE, GameConfig.SPRITE_SCALE)
+	var shape := get_node("CollisionShape2D").shape as CircleShape2D
+	if shape != null:
+		shape.radius = GameConfig.PLAYER_RADIUS
+	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	_update_sprite()
 
 
 func _physics_process(delta: float) -> void:
+	if defeated or celebrating:
+		velocity = Vector2.ZERO
+		_update_sprite()
+		queue_redraw()
+		return
+
 	if invuln_left > 0.0:
 		invuln_left = maxf(invuln_left - delta, 0.0)
+	if hit_pose_left > 0.0:
+		hit_pose_left = maxf(hit_pose_left - delta, 0.0)
 	if powerup_left > 0.0:
 		powerup_left = maxf(powerup_left - delta, 0.0)
 	if fire_cooldown > 0.0:
@@ -42,7 +54,9 @@ func _physics_process(delta: float) -> void:
 	var aim := PadInput.right_stick(Session.player_device)
 	if aim != Vector2.ZERO:
 		aim_dir = aim.normalized()
-		facing = signf(aim_dir.x) if absf(aim_dir.x) > 0.1 else facing
+		facing = ToonAnim.facing_of(aim_dir, facing)
+	elif move.length() > 0.08:
+		facing = ToonAnim.facing_of(move, facing)
 
 	velocity = move * GameConfig.PLAYER_SPEED + knockback
 	knockback = knockback.lerp(Vector2.ZERO, 1.0 - exp(-10.0 * delta))
@@ -50,11 +64,9 @@ func _physics_process(delta: float) -> void:
 	_clamp_to_arena()
 
 	if move.length() > 0.08:
-		walk_phase += delta * 10.0
-		if aim == Vector2.ZERO and absf(move.x) > 0.1:
-			facing = signf(move.x)
+		walk_phase += delta * GameConfig.PLAYER_MOVE_FPS
 	else:
-		walk_phase = lerpf(walk_phase, 0.0, 1.0 - exp(-8.0 * delta))
+		walk_phase = 0.0
 
 	if aim != Vector2.ZERO:
 		_try_fire()
@@ -73,17 +85,28 @@ func apply_powerup() -> void:
 	powerup_left = GameConfig.POWERUP_DURATION
 
 
+func play_celebrate() -> void:
+	celebrating = true
+	defeated = false
+
+
+func current_pose() -> String:
+	return String(sprite.get_meta("pose", ""))
+
+
 func try_hit(from_position: Vector2) -> void:
-	if invuln_left > 0.0 or lives <= 0:
+	if invuln_left > 0.0 or lives <= 0 or defeated:
 		return
 	lives -= 1
 	invuln_left = GameConfig.PLAYER_INVULN_TIME
+	hit_pose_left = 0.28
 	lives_changed.emit(lives)
 	var away := global_position - from_position
 	if away.length() < 0.1:
 		away = Vector2.RIGHT
 	knockback = away.normalized() * GameConfig.PLAYER_HIT_KNOCKBACK
 	if lives <= 0:
+		defeated = true
 		died.emit()
 
 
@@ -93,7 +116,7 @@ func _try_fire() -> void:
 	fire_cooldown = 1.0 / current_fire_rate()
 	var arena := get_tree().get_first_node_in_group("arena")
 	if arena != null and arena.has_method("spawn_bullet"):
-		var origin := global_position + aim_dir * (GameConfig.PLAYER_RADIUS + 8.0)
+		var origin := global_position + ToonAnim.hand_offset(facing, GameConfig.PLAYER_DRAW_SCALE)
 		arena.spawn_bullet(origin, aim_dir)
 		fired.emit()
 
@@ -106,27 +129,33 @@ func _clamp_to_arena() -> void:
 
 
 func _update_sprite() -> void:
-	var blink := invuln_left > 0.0 and int(invuln_left * 12.0) % 2 == 0
+	var blink := invuln_left > 0.0 and int(invuln_left * 12.0) % 2 == 0 and not defeated
 	sprite.visible = not blink
-	var face := _aim_facing()
-	var frame := 1 if absf(sin(walk_phase)) > 0.45 else 0
-	sprite.texture = load("res://assets/sprites/player_%s_%d.png" % [face, frame])
+	var choice := {"pose": "idle", "flip": facing == "left"}
+	if defeated:
+		choice = {"pose": "fallDown", "flip": facing == "left"}
+	elif celebrating:
+		choice = {"pose": "cheer0" if int(Time.get_ticks_msec() / 180) % 2 == 0 else "cheer1", "flip": false}
+	elif hit_pose_left > 0.0:
+		choice = {"pose": "hurt" if facing == "up" else "hit", "flip": facing == "left"}
+	elif PadInput.right_stick(Session.player_device) != Vector2.ZERO:
+		choice = ToonAnim.fire_pose(facing)
+	else:
+		var moving := velocity.length() > 12.0
+		choice = ToonAnim.move_pose("player", facing, moving, walk_phase)
+	ToonAnim.apply(sprite, "player", String(choice["pose"]), bool(choice["flip"]), GameConfig.PLAYER_DRAW_SCALE, GameConfig.PLAYER_RADIUS)
+	sprite.set_meta("pose", choice["pose"])
 	if powerup_left > 0.0:
-		sprite.modulate = Color(0.75, 0.95, 1.15, 1.0)
+		sprite.modulate = Color(0.82, 0.96, 1.12, 1.0)
 	else:
 		sprite.modulate = Color.WHITE
-
-
-func _aim_facing() -> String:
-	if absf(aim_dir.x) > absf(aim_dir.y):
-		return "right" if aim_dir.x >= 0.0 else "left"
-	if aim_dir.y < 0.0:
-		return "up"
-	if aim_dir.y > 0.0:
-		return "down"
-	return "right" if facing >= 0.0 else "left"
+	if muzzle != null:
+		muzzle.position = ToonAnim.hand_offset(facing, GameConfig.PLAYER_DRAW_SCALE)
 
 
 func _draw() -> void:
-	# Pixel shadow under the sprite so the figure reads on every floor.
-	draw_rect(Rect2(-8, 16, 16, 4), Color(0, 0, 0, 0.28), true)
+	# Soft oval shadow under the feet so the figure reads on every floor.
+	var feet_y := GameConfig.PLAYER_RADIUS - 1.0
+	draw_set_transform(Vector2(0.0, feet_y), 0.0, Vector2(1.0, 0.38))
+	draw_circle(Vector2.ZERO, 13.0, Color(0.05, 0.06, 0.05, 0.32))
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)

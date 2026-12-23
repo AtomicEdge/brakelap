@@ -18,7 +18,10 @@ func _ready() -> void:
 	monitorable = true
 	collision_layer = 8
 	collision_mask = 1
-	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	var shape := get_node("CollisionShape2D").shape as CircleShape2D
+	if shape != null:
+		shape.radius = GameConfig.OBJECTIVE_RADIUS if kind == Kind.OBJECTIVE else GameConfig.POWERUP_RADIUS
+	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	_update_sprite()
 
 
@@ -61,17 +64,20 @@ func _update_sprite() -> void:
 	if sprite == null:
 		return
 	sprite.visible = not collected
-	sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	sprite.scale = Vector2(GameConfig.SPRITE_SCALE, GameConfig.SPRITE_SCALE)
-	var frame := 1 if sin(pulse) > 0.0 else 0
+	sprite.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	var bob := 1.0 + 0.06 * sin(pulse)
 	if kind == Kind.OBJECTIVE:
-		sprite.texture = load("res://assets/sprites/objective_%d.png" % frame)
+		sprite.texture = load("res://assets/pickups/objective.png")
+		sprite.scale = Vector2(GameConfig.PICKUP_DRAW_SCALE, GameConfig.PICKUP_DRAW_SCALE) * bob
 	else:
-		sprite.texture = load("res://assets/sprites/powerup_%d.png" % frame)
-	sprite.position.y = -2.0 * float(frame)
+		sprite.texture = load("res://assets/sprites/powerup.png")
+		sprite.scale = Vector2(GameConfig.POWERUP_DRAW_SCALE, GameConfig.POWERUP_DRAW_SCALE) * bob
+	sprite.position.y = -2.0 * sin(pulse)
 
 
 func _draw() -> void:
 	if collected:
 		return
-	draw_rect(Rect2(-10, 12, 20, 4), Color(0, 0, 0, 0.25), true)
+	draw_set_transform(Vector2(0.0, 12.0), 0.0, Vector2(1.0, 0.4))
+	draw_circle(Vector2.ZERO, 11.0, Color(0.05, 0.05, 0.04, 0.28))
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)

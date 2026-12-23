@@ -1,8 +1,0 @@
-16x16 tileset: water, grass and sand
-Author: Demetrius
-Source: https://opengameart.org/content/16x16-tileset-water-grass-and-sand
-Licence: CC0 1.0 Universal
-https://creativecommons.org/publicdomain/zero/1.0/
-
-The OpenGameArt page for this tileset lists the licence as CC0.
-Only the seamless sand fill tile is used for the sand arena floor.

@@ -13,11 +13,29 @@ const HUD_TOP := 78.0
 # PICKUP_EDGE_CHANCE is the chance a pickup lands in the edge band rather than
 # further in. Raise it to hug the walls more; lower it to allow more inner spots.
 const OBJECTIVE_COUNT := 5
-const OBJECTIVE_RADIUS := 12.0
-const OBJECTIVE_COLLECT_RADIUS := 20.0
-const POWERUP_RADIUS := 12.0
-const SPRITE_SCALE := 2.0
+const OBJECTIVE_RADIUS := 14.0
+const OBJECTIVE_COLLECT_RADIUS := 22.0
+const POWERUP_RADIUS := 14.0
 const FLOOR_KINDS: PackedStringArray = ["grass", "mud", "sand"]
+
+# --- Toon character drawing and animation ---
+# Scales fit the HD Kenney poses to readable arena sizes. Robot stays the big one.
+const PLAYER_DRAW_SCALE := 0.30
+const ZOMBIE_DRAW_SCALE := 0.30
+const ROBOT_DRAW_SCALE := 0.44
+const PLAYER_MOVE_FPS := 12.0
+const ZOMBIE_MOVE_FPS := 14.0
+const ROBOT_MOVE_FPS := 6.0
+const RUN_FRAMES: PackedStringArray = ["run0", "run1", "run2"]
+const ROBOT_WALK_FRAMES: PackedStringArray = ["walk0", "walk1", "walk2", "walk3", "walk4", "walk5", "walk6", "walk7"]
+const CLIMB_FRAMES: PackedStringArray = ["climb0", "climb1"]
+const DOWN_MOVE_FRAMES: PackedStringArray = ["idle", "wide"]
+const ROUND_END_HOLD := 0.55
+const ENEMY_DEFEAT_HOLD := 0.34
+const PICKUP_DRAW_SCALE := 0.34
+const POWERUP_DRAW_SCALE := 0.42
+const BULLET_DRAW_SCALE := 0.55
+const SPAWN_DRAW_SCALE := 0.62
 const POWERUP_DURATION := 8.0
 const POWERUP_RESPAWN := 9.0
 const PICKUP_EDGE_CHANCE := 0.82
@@ -31,7 +49,7 @@ const PICKUP_PLACE_ATTEMPTS := 80
 const PLAYER_SPEED := 255.0
 const PLAYER_LIVES := 3
 const PLAYER_INVULN_TIME := 1.4
-const PLAYER_RADIUS := 14.0
+const PLAYER_RADIUS := 16.0
 const PLAYER_SPAWN := Vector2(640, 400)
 const PLAYER_FIRE_RATE := 4.0
 const PLAYER_FIRE_RATE_POWERED := 9.0
@@ -53,13 +71,13 @@ const MANA_FAIL_FEEDBACK_TIME := 0.85
 const SPAWN_EDGE_INSET := 34.0
 const SPAWN_EDGE_PADDING := 90.0
 
-# --- Goblin: fast, fragile, chases the Player ---
+# --- Zombie (fast chaser; catalog id remains goblin) ---
 const GOBLIN_SPEED := 198.0
 const GOBLIN_HEALTH := 1
 const GOBLIN_MANA_COST := 12.0
-const GOBLIN_RADIUS := 14.0
+const GOBLIN_RADIUS := 16.0
 
-# --- Tank: slow, tough, blocks paths and sits on pickups ---
+# --- Robot (slow blocker; catalog id remains tank) ---
 const TANK_SPEED := 74.0
 const TANK_HEALTH := 8
 const TANK_MANA_COST := 36.0

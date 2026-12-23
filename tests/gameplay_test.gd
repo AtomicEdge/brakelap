@@ -38,7 +38,7 @@ func _run() -> void:
 	await _test_replay_and_title()
 	await _test_disconnect_pause()
 	await _test_floors_load_and_do_not_repeat()
-	await _test_pixel_sprites_and_collision()
+	await _test_sprites_animation_and_collision()
 	print("=== Results: %d passed, %d failed ===" % [_passed, _failed])
 	get_tree().quit(0 if _failed == 0 else 1)
 
@@ -145,13 +145,13 @@ func _test_spawn_from_all_edges() -> void:
 func _test_enemy_type_switching() -> void:
 	await _start_standard_round()
 	var director := _director()
-	_check(director.selected_name() == "Goblin", "Director starts on Goblin")
+	_check(director.selected_name() == "Zombie", "Director starts on Zombie")
 	await _tap_joy(DIRECTOR_DEV, JOY_BUTTON_RIGHT_SHOULDER)
-	_check(director.selected_name() == "Tank", "RB cycles to Tank")
+	_check(director.selected_name() == "Robot", "RB cycles to Robot")
 	await _tap_joy(DIRECTOR_DEV, JOY_BUTTON_LEFT_SHOULDER)
-	_check(director.selected_name() == "Goblin", "LB cycles back to Goblin")
+	_check(director.selected_name() == "Zombie", "LB cycles back to Zombie")
 	await _tap_joy(PLAYER_DEV, JOY_BUTTON_RIGHT_SHOULDER)
-	_check(director.selected_name() == "Goblin", "Player shoulder buttons do not cycle Director type")
+	_check(director.selected_name() == "Zombie", "Player shoulder buttons do not cycle Director type")
 
 
 func _test_mana_spend_recharge_and_refusal() -> void:
@@ -165,7 +165,7 @@ func _test_mana_spend_recharge_and_refusal() -> void:
 	director.mana = 50.0
 	var before_exact: float = director.mana
 	_check(director.try_spawn("top"), "exact-cost spawn succeeds")
-	_check(is_equal_approx(before_exact - director.mana, GameConfig.GOBLIN_MANA_COST), "Goblin spawn costs Goblin mana")
+	_check(is_equal_approx(before_exact - director.mana, GameConfig.GOBLIN_MANA_COST), "Zombie spawn costs Zombie mana")
 
 	var after_spend: float = director.mana
 	await _wait_seconds(0.45)
@@ -188,33 +188,33 @@ func _test_goblin_chase_and_tank_sit() -> void:
 
 	director.mana = GameConfig.MANA_MAX
 	director.selected_index = 0
-	_check(director.try_spawn("left"), "debug spawn goblin")
+	_check(director.try_spawn("left"), "debug spawn zombie")
 	var goblin := _latest_enemy()
-	_check(goblin != null and goblin.is_in_group("enemies"), "goblin exists")
+	_check(goblin != null and goblin.is_in_group("enemies"), "zombie exists")
 	var goblin_start_dist := goblin.global_position.distance_to(player.global_position)
 	await _wait_seconds(0.55)
 	if is_instance_valid(goblin):
-		_check(goblin.global_position.distance_to(player.global_position) < goblin_start_dist - 20.0, "Goblin chases the Player")
+		_check(goblin.global_position.distance_to(player.global_position) < goblin_start_dist - 20.0, "Zombie chases the Player")
 	else:
-		_check(false, "Goblin chases the Player")
+		_check(false, "Zombie chases the Player")
 
-	# Clear goblins so they do not kill the Player during the tank check.
+	# Clear zombies so they do not kill the Player during the robot check.
 	for enemy in get_tree().get_nodes_in_group("enemies"):
 		enemy.queue_free()
 	await _wait_physics(2)
 
 	director.mana = GameConfig.MANA_MAX
 	director.selected_index = 1
-	_check(director.try_spawn("right"), "debug spawn tank")
+	_check(director.try_spawn("right"), "debug spawn robot")
 	var tank := _latest_enemy()
-	_check(tank != null, "tank exists")
+	_check(tank != null, "robot exists")
 	var sat := false
 	for i in range(900):
 		await get_tree().physics_frame
 		if tank != null and is_instance_valid(tank) and tank.has_method("is_sitting_on_pickup") and tank.is_sitting_on_pickup():
 			sat = true
 			break
-	_check(sat, "Tank sits on an uncollected objective pickup")
+	_check(sat, "Robot sits on an uncollected objective pickup")
 
 	if sat and is_instance_valid(tank):
 		# Approach with movement so collision, not a teleport, decides whether the pickup can be reached.
@@ -223,19 +223,19 @@ func _test_goblin_chase_and_tank_sit() -> void:
 		await _set_axis(PLAYER_DEV, JOY_AXIS_LEFT_X, 1.0)
 		await _wait_physics(40)
 		await _set_axis(PLAYER_DEV, JOY_AXIS_LEFT_X, 0.0)
-		_check(_arena().objectives_collected == collected_before, "Tank body blocks collecting the pickup underneath")
-		_check(player.global_position.distance_to(tank.global_position) >= GameConfig.TANK_RADIUS + GameConfig.PLAYER_RADIUS - 2.0, "Player collides with the Tank instead of walking through it")
+		_check(_arena().objectives_collected == collected_before, "Robot body blocks collecting the pickup underneath")
+		_check(player.global_position.distance_to(tank.global_position) >= GameConfig.TANK_RADIUS + GameConfig.PLAYER_RADIUS - 2.0, "Player collides with the Robot instead of walking through it")
 		var hp_before: int = tank.health
 		tank.take_damage(GameConfig.TANK_HEALTH)
-		await _wait_physics(3)
-		_check(not is_instance_valid(tank) or tank.health < hp_before, "Tank can be shot / damaged off the pickup")
+		await _wait_seconds(GameConfig.ENEMY_DEFEAT_HOLD + 0.08)
+		_check(not is_instance_valid(tank) or tank.health < hp_before, "Robot can be shot / damaged off the pickup")
 		var objective := _nearest_objective(player.global_position)
 		if objective:
 			player.global_position = objective.global_position + Vector2(-40, 0)
 			await _set_axis(PLAYER_DEV, JOY_AXIS_LEFT_X, 1.0)
 			await _wait_physics(24)
 			await _set_axis(PLAYER_DEV, JOY_AXIS_LEFT_X, 0.0)
-		_check(_arena().objectives_collected > collected_before, "pickup is collectable after the Tank is removed")
+		_check(_arena().objectives_collected > collected_before, "pickup is collectable after the Robot is removed")
 
 
 func _test_lives_invuln_and_lose() -> void:
@@ -251,7 +251,7 @@ func _test_lives_invuln_and_lose() -> void:
 	_check(player.lives == GameConfig.PLAYER_LIVES - 2, "another hit lands after invulnerability ends")
 	await _wait_seconds(GameConfig.PLAYER_INVULN_TIME + 0.1)
 	player.try_hit(player.global_position + Vector2(10, 0))
-	await _wait_frames(6)
+	await _wait_seconds(GameConfig.ROUND_END_HOLD + 0.12)
 	_check(_current_scene_name() == "Result", "losing all lives ends the round")
 	_check(Session.last_winner == "director", "Director wins when the Player is out of lives")
 	var result := Session.current_screen()
@@ -266,7 +266,7 @@ func _test_collect_all_objectives_and_win() -> void:
 	for node in objectives:
 		player.global_position = (node as Node2D).global_position
 		await _wait_physics(6)
-	await _wait_frames(6)
+	await _wait_seconds(GameConfig.ROUND_END_HOLD + 0.12)
 	_check(_current_scene_name() == "Result", "collecting all 5 objectives ends the round")
 	_check(Session.last_winner == "player", "Player wins after collecting all objectives")
 	var result := Session.current_screen()
@@ -296,7 +296,7 @@ func _test_replay_and_title() -> void:
 	_arena().on_objective_collected()
 	_arena().on_objective_collected()
 	_arena().on_objective_collected()
-	await _wait_frames(6)
+	await _wait_seconds(GameConfig.ROUND_END_HOLD + 0.12)
 	_check(_current_scene_name() == "Result", "forced win reaches result for replay test")
 	await _tap_joy(PLAYER_DEV, JOY_BUTTON_A)
 	await _wait_frames(6)
@@ -308,7 +308,7 @@ func _test_replay_and_title() -> void:
 	_player().lives = 1
 	_player().invuln_left = 0.0
 	_player().try_hit(_player().global_position)
-	await _wait_frames(6)
+	await _wait_seconds(GameConfig.ROUND_END_HOLD + 0.12)
 	_check(_current_scene_name() == "Result", "replayed round can still end")
 	await _tap_joy(DIRECTOR_DEV, JOY_BUTTON_B)
 	await _wait_frames(6)
@@ -356,29 +356,63 @@ func _test_floors_load_and_do_not_repeat() -> void:
 	_check(saw_change, "floor changes between rounds")
 
 
-func _test_pixel_sprites_and_collision() -> void:
+func _test_sprites_animation_and_collision() -> void:
 	var sprite_paths: PackedStringArray = [
-		"res://assets/sprites/player_right_0.png",
-		"res://assets/sprites/player_left_0.png",
-		"res://assets/sprites/player_up_0.png",
-		"res://assets/sprites/player_down_0.png",
-		"res://assets/sprites/goblin_right_0.png",
-		"res://assets/sprites/tank_right_0.png",
-		"res://assets/sprites/objective_0.png",
-		"res://assets/sprites/powerup_0.png",
+		"res://assets/pickups/objective.png",
+		"res://assets/sprites/powerup.png",
 		"res://assets/sprites/bullet.png",
 		"res://assets/sprites/spawn_0.png",
+		"res://assets/floors/grass.png",
+		"res://assets/floors/mud.png",
+		"res://assets/floors/sand.png",
 	]
+	for kind in ["player", "zombie", "robot"]:
+		var poses: PackedStringArray = ["idle", "run0", "climb0", "climb1", "back", "wide", "hit", "fallDown"]
+		if kind == "player":
+			poses.append_array(["run1", "run2", "interact", "show", "hurt", "cheer0", "cheer1"])
+		elif kind == "zombie":
+			poses.append_array(["run1", "run2", "attack0", "hurt"])
+		else:
+			poses = PackedStringArray(["idle", "walk0", "walk1", "walk2", "walk3", "walk4", "walk5", "walk6", "walk7", "climb0", "climb1", "back", "wide", "duck", "attack0", "hit", "hurt", "fallDown"])
+		for pose in poses:
+			sprite_paths.append("res://assets/characters/%s/%s.png" % [kind, pose])
 	for path in sprite_paths:
-		_check(ResourceLoader.exists(path), "%s exists" % path.get_file())
+		_check(ResourceLoader.exists(path), "%s exists" % path)
 		var tex: Texture2D = load(path)
-		_check(tex != null and tex.get_width() > 0, "%s loads as a texture" % path.get_file())
+		_check(tex != null and tex.get_width() > 0, "%s loads as a texture" % path)
+
+	_check(not ResourceLoader.exists("res://assets/sprites/player_down_0.png"), "old pixel Player sprite is gone")
+	_check(not ResourceLoader.exists("res://assets/sprites/goblin_right_0.png"), "old pixel goblin sprite is gone")
+	_check(not ResourceLoader.exists("res://assets/sprites/tank_right_0.png"), "old pixel tank sprite is gone")
+
+	var idle_choice: Dictionary = ToonAnim.move_pose("player", "down", false, 0.0)
+	_check(String(idle_choice["pose"]) == "idle", "standing still uses the idle pose")
+	var up_choice: Dictionary = ToonAnim.move_pose("player", "up", true, 0.0)
+	_check(String(up_choice["pose"]) == "climb0", "moving up uses a behind view")
+	var down_choice: Dictionary = ToonAnim.move_pose("player", "down", true, 1.0)
+	_check(String(down_choice["pose"]) == "wide", "moving down uses a front-facing pose")
+	var left_choice: Dictionary = ToonAnim.move_pose("zombie", "left", true, 0.0)
+	_check(String(left_choice["pose"]) == "run0" and bool(left_choice["flip"]), "moving left flips the right-facing run")
+	var fire_choice: Dictionary = ToonAnim.fire_pose("right")
+	_check(String(fire_choice["pose"]) == "interact", "firing uses the arm-out interact pose")
+	var fire_up: Dictionary = ToonAnim.fire_pose("up")
+	_check(String(fire_up["pose"]) == "show", "firing upward uses the arms-up show pose")
 
 	await _start_standard_round()
 	var player := _player()
 	var player_shape := player.get_node("CollisionShape2D").shape as CircleShape2D
-	_check(player_shape != null and is_equal_approx(player_shape.radius, GameConfig.PLAYER_RADIUS), "Player collision matches the drawn sprite radius")
+	_check(player_shape != null and is_equal_approx(player_shape.radius, GameConfig.PLAYER_RADIUS), "Player collision matches the drawn body radius")
 	_check(player.get_node_or_null("Sprite") != null, "Player uses a sprite node")
+	_check(player.has_method("current_pose") and String(player.current_pose()) != "", "Player animation pose is set")
+
+	await _set_axis(PLAYER_DEV, JOY_AXIS_LEFT_Y, -1.0)
+	await _wait_physics(8)
+	_check(String(player.current_pose()) in ["climb0", "climb1"], "Player moving up shows a climb pose")
+	await _set_axis(PLAYER_DEV, JOY_AXIS_LEFT_Y, 0.0)
+	await _set_axis(PLAYER_DEV, JOY_AXIS_RIGHT_X, 1.0)
+	await _wait_physics(4)
+	_check(String(player.current_pose()) == "interact", "Player firing right shows the interact pose")
+	await _set_axis(PLAYER_DEV, JOY_AXIS_RIGHT_X, 0.0)
 
 	var director := _director()
 	director.mana = GameConfig.MANA_MAX
@@ -387,7 +421,8 @@ func _test_pixel_sprites_and_collision() -> void:
 	await _wait_frames(2)
 	var goblin := _latest_enemy()
 	var goblin_shape := goblin.get_node("CollisionShape2D").shape as CircleShape2D
-	_check(goblin_shape != null and is_equal_approx(goblin_shape.radius, GameConfig.GOBLIN_RADIUS), "Goblin collision matches the drawn sprite radius")
+	_check(goblin_shape != null and is_equal_approx(goblin_shape.radius, GameConfig.GOBLIN_RADIUS), "Zombie collision matches the drawn body radius")
+	_check(goblin.has_method("current_pose") and String(goblin.current_pose()) != "", "Zombie animation pose is set")
 
 	director.mana = GameConfig.MANA_MAX
 	director.selected_index = 1
@@ -395,11 +430,15 @@ func _test_pixel_sprites_and_collision() -> void:
 	await _wait_frames(2)
 	var tank := _latest_enemy()
 	var tank_shape := tank.get_node("CollisionShape2D").shape as CircleShape2D
-	_check(tank_shape != null and is_equal_approx(tank_shape.radius, GameConfig.TANK_RADIUS), "Tank collision matches the drawn sprite radius")
+	_check(tank_shape != null and is_equal_approx(tank_shape.radius, GameConfig.TANK_RADIUS), "Robot collision matches the drawn body radius")
+	_check(tank.has_method("current_pose") and String(tank.current_pose()) != "", "Robot animation pose is set")
 
 	var objective := _nearest_objective(player.global_position)
 	var objective_shape := objective.get_node("CollisionShape2D").shape as CircleShape2D
 	_check(objective_shape != null and is_equal_approx(objective_shape.radius, GameConfig.OBJECTIVE_RADIUS), "Objective collision matches the drawn gem")
+
+	var floor_node := _arena().get_node_or_null("Floor")
+	_check(floor_node != null and floor_node.texture_filter == CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS, "floor uses smooth texture filtering")
 
 
 func _goto_title() -> void:

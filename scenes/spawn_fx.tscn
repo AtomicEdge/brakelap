@@ -6,3 +6,4 @@
 script = ExtResource("1_fx")
 
 [node name="Sprite" type="Sprite2D" parent="."]
+texture_filter = 2

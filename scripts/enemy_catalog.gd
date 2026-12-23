@@ -7,14 +7,14 @@ func types() -> Array[Dictionary]:
 	return [
 		{
 			"id": "goblin",
-			"display_name": "Goblin",
+			"display_name": "Zombie",
 			"scene_path": "res://scenes/goblin.tscn",
 			"mana_cost": GameConfig.GOBLIN_MANA_COST,
 			"blurb": "Fast and fragile. Chases the Player.",
 		},
 		{
 			"id": "tank",
-			"display_name": "Tank",
+			"display_name": "Robot",
 			"scene_path": "res://scenes/tank.tscn",
 			"mana_cost": GameConfig.TANK_MANA_COST,
 			"blurb": "Slow and tough. Blocks paths and sits on pickups.",

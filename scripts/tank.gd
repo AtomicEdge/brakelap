@@ -1,7 +1,8 @@
 extends "res://scripts/enemy.gd"
 
-## Slow blocker. Sits on an uncollected objective when one exists, otherwise
-## cuts off the Player's path. Always shootable, so a camped pickup stays winnable.
+## Slow blocker. Shown as the Robot. Sits on an uncollected objective when one
+## exists, otherwise cuts off the Player's path. Always shootable.
+
 
 var _sit_target: Node2D = null
 
@@ -11,7 +12,14 @@ func _ready() -> void:
 	max_health = GameConfig.TANK_HEALTH
 	move_speed = GameConfig.TANK_SPEED
 	body_radius = GameConfig.TANK_RADIUS
+	character_kind = "robot"
+	draw_scale = GameConfig.ROBOT_DRAW_SCALE
+	move_fps = GameConfig.ROBOT_MOVE_FPS
 	super._ready()
+
+
+func _physics_process(delta: float) -> void:
+	super._physics_process(delta)
 
 
 func _update_ai(_delta: float) -> void:
@@ -27,8 +35,16 @@ func _update_ai(_delta: float) -> void:
 
 
 func is_sitting_on_pickup() -> bool:
+	if defeated:
+		return false
 	return _sit_target != null and is_instance_valid(_sit_target) \
 		and global_position.distance_to(_sit_target.global_position) <= GameConfig.TANK_SIT_DISTANCE + 6.0
+
+
+func _locomotion_pose() -> Dictionary:
+	if is_sitting_on_pickup():
+		return {"pose": "duck", "flip": false}
+	return super._locomotion_pose()
 
 
 func _choose_target() -> Vector2:
@@ -66,32 +82,18 @@ func _best_objective() -> Node2D:
 	return best
 
 
-var _anim := 0.0
-var _face := "down"
-
-
-func _update_sprite() -> void:
-	super._update_sprite()
-	var sprite := _sprite()
-	if sprite == null:
-		return
-	_anim += get_physics_process_delta_time() * 6.0
-	if velocity.length() > 4.0:
-		_face = _facing_name(velocity)
-	var frame := 1 if velocity.length() > 4.0 and int(_anim) % 2 == 0 else 0
-	sprite.texture = load("res://assets/sprites/tank_%s_%d.png" % [_face, frame])
-
-
 func _draw() -> void:
 	super._draw()
-	# Health pips so the Player can see the Tank is shootable.
-	var pip_w := 4.0
+	if defeated:
+		return
+	# Health pips above the Robot's head so the Player can see it is shootable.
+	var pip_w := 5.0
 	var gap := 2.0
 	var total_w := float(max_health) * pip_w + float(max_health - 1) * gap
 	var start_x := -total_w * 0.5
-	var pip_y := -body_radius - 12.0
+	var head_y := GameConfig.TANK_RADIUS - 182.0 * GameConfig.ROBOT_DRAW_SCALE - 10.0
 	for i in range(max_health):
 		var x := start_x + float(i) * (pip_w + gap)
-		draw_rect(Rect2(x - 1.0, pip_y - 1.0, pip_w + 2.0, 6.0), Color(0.11, 0.08, 0.09, 1.0), true)
+		draw_rect(Rect2(x - 1.0, head_y - 1.0, pip_w + 2.0, 7.0), Color(0.11, 0.08, 0.09, 1.0), true)
 		var col := Color(0.95, 0.35, 0.28, 1.0) if i < health else Color(0.22, 0.14, 0.14, 1.0)
-		draw_rect(Rect2(x, pip_y, pip_w, 4.0), col, true)
+		draw_rect(Rect2(x, head_y, pip_w, 5.0), col, true)
