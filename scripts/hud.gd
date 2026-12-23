@@ -1,0 +1,80 @@
+extends CanvasLayer
+
+@onready var lives_label: Label = $Root/Lives
+@onready var objectives_label: Label = $Root/Objectives
+@onready var mana_label: Label = $Root/ManaLabel
+@onready var mana_bar: ProgressBar = $Root/ManaBar
+@onready var enemy_label: Label = $Root/Enemy
+@onready var powerup_label: Label = $Root/Powerup
+@onready var feedback_label: Label = $Root/Feedback
+@onready var mana_icon_lb: TextureRect = $Root/LbIcon
+@onready var mana_icon_rb: TextureRect = $Root/RbIcon
+
+var _feedback_left := 0.0
+
+
+func _ready() -> void:
+	mana_bar.max_value = GameConfig.MANA_MAX
+	mana_bar.value = GameConfig.MANA_START
+	feedback_label.text = ""
+	_load_icons()
+
+
+func _process(delta: float) -> void:
+	if _feedback_left > 0.0:
+		_feedback_left = maxf(_feedback_left - delta, 0.0)
+		if _feedback_left <= 0.0:
+			feedback_label.text = ""
+			feedback_label.modulate = Color.WHITE
+
+
+func set_lives(lives: int) -> void:
+	var hearts := ""
+	for i in range(GameConfig.PLAYER_LIVES):
+		hearts += "♥ " if i < lives else "♡ "
+	lives_label.text = "Lives  %s" % hearts.strip_edges()
+
+
+func set_objectives(collected: int, total: int) -> void:
+	objectives_label.text = "Objectives  %d / %d" % [collected, total]
+
+
+func set_mana(mana: float, mana_max: float) -> void:
+	mana_bar.max_value = mana_max
+	mana_bar.value = mana
+	mana_label.text = "Director mana  %d / %d" % [int(round(mana)), int(round(mana_max))]
+
+
+func set_enemy_selection(display_name: String, cost: float, affordable: bool) -> void:
+	enemy_label.text = "Spawn  %s   cost %d" % [display_name, int(round(cost))]
+	enemy_label.modulate = Color(0.95, 0.95, 0.92, 1.0) if affordable else Color(1.0, 0.45, 0.4, 1.0)
+
+
+func set_powerup(seconds_left: float) -> void:
+	if seconds_left > 0.0:
+		powerup_label.text = "Power-up  Rapid fire  %.1fs" % seconds_left
+		powerup_label.modulate = Color(0.55, 0.9, 1.0, 1.0)
+	else:
+		powerup_label.text = "Power-up  none"
+		powerup_label.modulate = Color(0.7, 0.74, 0.78, 1.0)
+
+
+func flash_fail(reason: String) -> void:
+	feedback_label.text = reason
+	feedback_label.modulate = Color(1.0, 0.4, 0.35, 1.0)
+	_feedback_left = GameConfig.MANA_FAIL_FEEDBACK_TIME
+	mana_bar.modulate = Color(1.0, 0.45, 0.4, 1.0)
+	get_tree().create_timer(GameConfig.MANA_FAIL_FEEDBACK_TIME).timeout.connect(
+		func() -> void:
+			if is_instance_valid(mana_bar):
+				mana_bar.modulate = Color.WHITE
+	)
+
+
+func _load_icons() -> void:
+	var lb := load("res://assets/input_prompts/xbox/xbox_lb.png")
+	var rb := load("res://assets/input_prompts/xbox/xbox_rb.png")
+	if lb:
+		mana_icon_lb.texture = lb
+	if rb:
+		mana_icon_rb.texture = rb

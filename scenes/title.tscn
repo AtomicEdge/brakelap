@@ -1,0 +1,222 @@
+[gd_scene load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://scripts/title.gd" id="1_title"]
+[ext_resource type="Texture2D" path="res://assets/input_prompts/xbox/xbox_button_a.png" id="2_a"]
+[ext_resource type="Texture2D" path="res://assets/input_prompts/xbox/xbox_button_b.png" id="3_b"]
+[ext_resource type="Texture2D" path="res://assets/input_prompts/xbox/xbox_button_menu.png" id="4_start"]
+[ext_resource type="Texture2D" path="res://assets/input_prompts/xbox/xbox_button_x.png" id="5_x"]
+
+[node name="Title" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_title")
+
+[node name="Background" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0.07, 0.09, 0.12, 1)
+
+[node name="GameTitle" type="Label" parent="."]
+layout_mode = 0
+offset_left = 0.0
+offset_top = 36.0
+offset_right = 1280.0
+offset_bottom = 100.0
+theme_override_colors/font_color = Color(0.93, 0.95, 0.97, 1)
+theme_override_font_sizes/font_size = 52
+text = "BRAKELAP"
+horizontal_alignment = 1
+
+[node name="Subtitle" type="Label" parent="."]
+layout_mode = 0
+offset_left = 80.0
+offset_top = 104.0
+offset_right = 1200.0
+offset_bottom = 140.0
+theme_override_colors/font_color = Color(0.62, 0.72, 0.8, 1)
+theme_override_font_sizes/font_size = 20
+text = "Local two-player arena  ·  one Player, one Director"
+horizontal_alignment = 1
+
+[node name="PlayerCard" type="ColorRect" parent="."]
+layout_mode = 0
+offset_left = 90.0
+offset_top = 180.0
+offset_right = 600.0
+offset_bottom = 500.0
+color = Color(0.1, 0.16, 0.2, 0.96)
+
+[node name="Role" type="Label" parent="PlayerCard"]
+layout_mode = 0
+offset_left = 24.0
+offset_top = 20.0
+offset_right = 486.0
+offset_bottom = 60.0
+theme_override_colors/font_color = Color(0.35, 0.82, 0.92, 1)
+theme_override_font_sizes/font_size = 28
+text = "PLAYER"
+
+[node name="Icon" type="TextureRect" parent="PlayerCard"]
+layout_mode = 0
+offset_left = 36.0
+offset_top = 86.0
+offset_right = 116.0
+offset_bottom = 166.0
+texture = ExtResource("2_a")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Status" type="Label" parent="PlayerCard"]
+layout_mode = 0
+offset_left = 136.0
+offset_top = 92.0
+offset_right = 486.0
+offset_bottom = 128.0
+theme_override_colors/font_color = Color(0.95, 0.95, 0.92, 1)
+theme_override_font_sizes/font_size = 24
+text = "Waiting for Player"
+
+[node name="Hint" type="Label" parent="PlayerCard"]
+layout_mode = 0
+offset_left = 136.0
+offset_top = 130.0
+offset_right = 486.0
+offset_bottom = 168.0
+theme_override_colors/font_color = Color(0.75, 0.8, 0.84, 1)
+theme_override_font_sizes/font_size = 18
+text = "Press A on a controller"
+
+[node name="MoveHint" type="Label" parent="PlayerCard"]
+layout_mode = 0
+offset_left = 24.0
+offset_top = 200.0
+offset_right = 486.0
+offset_bottom = 290.0
+theme_override_colors/font_color = Color(0.7, 0.76, 0.8, 1)
+theme_override_font_sizes/font_size = 16
+text = "Left stick moves
+Right stick aims and fires
+Collect all 5 objective pickups"
+autowrap_mode = 3
+
+[node name="DirectorCard" type="ColorRect" parent="."]
+layout_mode = 0
+offset_left = 680.0
+offset_top = 180.0
+offset_right = 1190.0
+offset_bottom = 500.0
+color = Color(0.16, 0.1, 0.12, 0.96)
+
+[node name="Role" type="Label" parent="DirectorCard"]
+layout_mode = 0
+offset_left = 24.0
+offset_top = 20.0
+offset_right = 486.0
+offset_bottom = 60.0
+theme_override_colors/font_color = Color(0.95, 0.55, 0.42, 1)
+theme_override_font_sizes/font_size = 28
+text = "DIRECTOR"
+
+[node name="Icon" type="TextureRect" parent="DirectorCard"]
+layout_mode = 0
+offset_left = 36.0
+offset_top = 86.0
+offset_right = 116.0
+offset_bottom = 166.0
+texture = ExtResource("3_b")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Status" type="Label" parent="DirectorCard"]
+layout_mode = 0
+offset_left = 136.0
+offset_top = 92.0
+offset_right = 486.0
+offset_bottom = 128.0
+theme_override_colors/font_color = Color(0.95, 0.95, 0.92, 1)
+theme_override_font_sizes/font_size = 24
+text = "Waiting for Director"
+
+[node name="Hint" type="Label" parent="DirectorCard"]
+layout_mode = 0
+offset_left = 136.0
+offset_top = 130.0
+offset_right = 486.0
+offset_bottom = 168.0
+theme_override_colors/font_color = Color(0.75, 0.8, 0.84, 1)
+theme_override_font_sizes/font_size = 18
+text = "Press B on the other controller"
+
+[node name="SpawnHint" type="Label" parent="DirectorCard"]
+layout_mode = 0
+offset_left = 24.0
+offset_top = 200.0
+offset_right = 486.0
+offset_bottom = 300.0
+theme_override_colors/font_color = Color(0.7, 0.76, 0.8, 1)
+theme_override_font_sizes/font_size = 16
+text = "Y top   B right   A bottom   X left
+LB / RB cycle enemy type
+Spend mana to spawn"
+autowrap_mode = 3
+
+[node name="StartIcon" type="TextureRect" parent="."]
+layout_mode = 0
+offset_left = 430.0
+offset_top = 524.0
+offset_right = 478.0
+offset_bottom = 572.0
+texture = ExtResource("4_start")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="StartHint" type="Label" parent="."]
+layout_mode = 0
+offset_left = 490.0
+offset_top = 530.0
+offset_right = 1100.0
+offset_bottom = 568.0
+theme_override_colors/font_color = Color(0.95, 0.9, 0.55, 1)
+theme_override_font_sizes/font_size = 20
+text = "Assign both roles on different controllers to start"
+
+[node name="XIcon" type="TextureRect" parent="."]
+layout_mode = 0
+offset_left = 90.0
+offset_top = 528.0
+offset_right = 126.0
+offset_bottom = 564.0
+texture = ExtResource("5_x")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Warning" type="Label" parent="."]
+layout_mode = 0
+offset_left = 136.0
+offset_top = 532.0
+offset_right = 420.0
+offset_bottom = 600.0
+theme_override_colors/font_color = Color(0.7, 0.74, 0.78, 1)
+theme_override_font_sizes/font_size = 14
+text = "The two roles must use different controllers."
+autowrap_mode = 3
+
+[node name="KeyboardHint" type="Label" parent="."]
+layout_mode = 0
+offset_left = 80.0
+offset_top = 668.0
+offset_right = 1200.0
+offset_bottom = 704.0
+theme_override_colors/font_color = Color(0.5, 0.56, 0.62, 1)
+theme_override_font_sizes/font_size = 14
+text = "Keyboard test fallback:  1 = Player,  2 = Director,  Enter = Start,  Backspace = clear roles"
+horizontal_alignment = 1

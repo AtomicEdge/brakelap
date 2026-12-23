@@ -1,0 +1,78 @@
+[gd_scene load_steps=8 format=3]
+
+[ext_resource type="Script" path="res://scripts/arena.gd" id="1_arena"]
+[ext_resource type="PackedScene" path="res://scenes/player.tscn" id="2_player"]
+[ext_resource type="Script" path="res://scripts/director.gd" id="3_director"]
+[ext_resource type="PackedScene" path="res://scenes/hud.tscn" id="4_hud"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_h"]
+size = Vector2(1400, 40)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_v"]
+size = Vector2(40, 800)
+
+[node name="Arena" type="Node2D"]
+script = ExtResource("1_arena")
+
+[node name="Walls" type="StaticBody2D" parent="."]
+collision_layer = 16
+collision_mask = 0
+
+[node name="Top" type="CollisionShape2D" parent="Walls"]
+position = Vector2(640, -20)
+shape = SubResource("RectangleShape2D_h")
+
+[node name="Bottom" type="CollisionShape2D" parent="Walls"]
+position = Vector2(640, 740)
+shape = SubResource("RectangleShape2D_h")
+
+[node name="Left" type="CollisionShape2D" parent="Walls"]
+position = Vector2(-20, 360)
+shape = SubResource("RectangleShape2D_v")
+
+[node name="Right" type="CollisionShape2D" parent="Walls"]
+position = Vector2(1300, 360)
+shape = SubResource("RectangleShape2D_v")
+
+[node name="Pickups" type="Node2D" parent="."]
+
+[node name="Bullets" type="Node2D" parent="."]
+
+[node name="Player" parent="." instance=ExtResource("2_player")]
+position = Vector2(640, 400)
+
+[node name="Director" type="Node" parent="."]
+script = ExtResource("3_director")
+
+[node name="HUD" parent="." instance=ExtResource("4_hud")]
+
+[node name="PauseLayer" type="CanvasLayer" parent="."]
+visible = false
+process_mode = 3
+
+[node name="Dim" type="ColorRect" parent="PauseLayer"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.02, 0.03, 0.05, 0.72)
+
+[node name="Panel" type="ColorRect" parent="PauseLayer"]
+offset_left = 260.0
+offset_top = 230.0
+offset_right = 1020.0
+offset_bottom = 490.0
+color = Color(0.08, 0.1, 0.14, 0.96)
+
+[node name="Message" type="Label" parent="PauseLayer/Panel"]
+offset_left = 36.0
+offset_top = 40.0
+offset_right = 724.0
+offset_bottom = 220.0
+theme_override_colors/font_color = Color(0.95, 0.95, 0.92, 1)
+theme_override_font_sizes/font_size = 24
+text = "Controller disconnected."
+horizontal_alignment = 1
+vertical_alignment = 1
+autowrap_mode = 3

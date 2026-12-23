@@ -1,6 +1,6 @@
-# brakelap
+# Brakelap
 
-Minimal Godot 4.8 (GDScript) 2D starter for checking the Git workflow and Xbox controller input.
+Local two-player asymmetric arena game for Godot 4.8 (standard GDScript, not .NET). One person is the **Player**, the other is the **Director**. Each role uses its own Xbox controller.
 
 ## Clone and run
 
@@ -13,20 +13,93 @@ cd brakelap
 
 2. Open **Godot 4.8** (standard engine, not .NET).
 3. In the Project Manager, choose **Import**, select this folder’s `project.godot`, then **Import & Edit**.
-4. Press **F5** (or the Play button) to run the main scene.
+4. Press **F5** (or the Play button) to run the title screen.
 
-You should see a 2D arena, a player chevron, and a HUD in the top-left.
+## How to play
+
+1. On the title screen, press **A** on one controller to join as the Player.
+2. Press **B** on the other controller to join as the Director.
+3. The two roles must be on different pads. Press **A** or **B** again to swap or re-pick, or **X** to leave a role.
+4. When both roles are filled, press **Start** (Menu) to begin.
+5. The Player wins by collecting all **5** gold objective pickups. Those pickups, and the fire-rate power-up, spawn in new random places each round, usually near the arena edge. Each round also picks a grass, mud, or sand pixel-art floor, never the same floor twice in a row. The Director wins if the Player loses all **3** lives.
+6. After a round, **A** plays again with the same roles, **B** returns to the title screen.
+
+If a controller disconnects mid-round, the game pauses with a message. Reconnect that pad to resume, or press Start / Esc to return to the title screen.
 
 ## Controls
 
-| Action | Xbox controller | Keyboard |
-| --- | --- | --- |
-| Move | Left stick or D-pad | WASD or arrow keys |
-| Boost | RT | Shift |
-| Brake | LT | Ctrl |
-| Pulse / flash | A | Space |
+Each role reads only its own controller device ID. One pad never drives the other role.
 
-The HUD shows the connected controller name (or a keyboard fallback note), the live left-stick vector, LT/RT values, and which face buttons (A/B/X/Y) are pressed. Plug in or unplug a controller while the game is running to confirm the name updates.
+### Player
+
+| Action | Xbox controller |
+| --- | --- |
+| Move | Left stick (D-pad also works) |
+| Aim and fire | Right stick (twin-stick; firing while the stick is held out) |
+
+The Player has 3 lives and a short invulnerability flash after a hit. A blue lightning pickup raises fire rate for a few seconds.
+
+### Director
+
+| Action | Xbox controller |
+| --- | --- |
+| Spawn from top edge | Y |
+| Spawn from right edge | B |
+| Spawn from bottom edge | A |
+| Spawn from left edge | X |
+| Previous / next enemy type | LB / RB |
+
+Spawning spends mana. Mana recharges over time. If there is not enough mana, the spawn is refused and the HUD flashes.
+
+Enemy types in this build:
+
+- **Goblin** — fast, fragile, chases the Player.
+- **Tank** — slow and tough. Walks onto an uncollected objective or cuts off the Player’s path. Tanks can be shot, so sitting on a pickup is an obstacle, not a dead end.
+
+### Keyboard fallback (testing)
+
+This stays unused unless you opt in on the title screen:
+
+| Action | Keyboard |
+| --- | --- |
+| Join as Player / Director | 1 / 2 |
+| Start, play again | Enter |
+| Clear roles / title screen | Backspace / Esc |
+| Player move | WASD |
+| Player aim and fire | Arrow keys |
+| Director spawn top / right / bottom / left | I / L / K / J |
+| Director cycle enemy type | Q / E |
+
+## Tuning values
+
+All gameplay numbers live in [`scripts/game_config.gd`](scripts/game_config.gd):
+
+- Player speed, lives, invulnerability, fire rate, powered fire rate
+- Bullet speed and lifetime
+- Mana maximum, starting mana, recharge rate, fail-feedback time
+- Goblin and Tank speed, health, and mana cost
+- Power-up duration and respawn time
+- Pickup placement: `PICKUP_EDGE_CHANCE` (how often a pickup prefers the edge), `PICKUP_EDGE_BAND`, minimum spacing, Player-start clearance, and inset from the screen / HUD
+- Floors: `FLOOR_KINDS` (`grass`, `mud`, `sand`). Each round picks one at random and skips the floor just played. Sprites use the same 16×16 pixel scale, nearest-neighbour filtering, and a shared dark outline.
+
+Enemy type names, scenes, and costs are listed in [`scripts/enemy_catalog.gd`](scripts/enemy_catalog.gd). Add a new type by creating a scene/script, adding tuning constants, and appending one catalog entry.
+
+## Project layout
+
+| Path | Role |
+| --- | --- |
+| `scenes/game_root.tscn` | Persistent root; F5 starts here and shows the title |
+| `scenes/title.tscn` | Role assignment and start |
+| `scenes/arena.tscn` | Round, HUD, pause-on-disconnect |
+| `scenes/result.tscn` | Win / lose |
+| `scripts/pad_input.gd` | Per-device controller reads |
+| `scripts/session.gd` | Assigned roles and round flow |
+| `scripts/pickup_placer.gd` | Random edge-biased pickup layouts |
+| `scripts/game_config.gd` | Tuning values, including pickup edge bias |
+| `assets/input_prompts/` | Kenney Xbox / keyboard prompt icons |
+| `assets/floors/` | Grass, mud, and sand arena floors |
+| `assets/sprites/` | Original pixel-art Player, enemies, pickups, and shots |
+| `tools/generate_pixel_art.py` | Rebuilds floor bakes and original sprites |
 
 ## Pull future updates
 
