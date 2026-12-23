@@ -1,6 +1,6 @@
 # Brakelap
 
-Local two-player asymmetric arena game for Godot 4.8 (standard GDScript, not .NET). One person is the **Player**, the other is the **Director**. Each role uses its own Xbox controller.
+Local two-player asymmetric arena game for Godot 4.8 (standard GDScript, not .NET). One person is the **Champion**, the other is the **Overlord**. Each role uses its own Xbox controller.
 
 ## Clone and run
 
@@ -25,12 +25,12 @@ If the chosen resolution plus the window title bar cannot fit on the monitor, th
 
 ## How to play
 
-1. On the title screen, press **A** on one controller to join as the Player.
-2. Press **B** on the other controller to join as the Director.
+1. On the title screen, press **A** on one controller to join as the Champion.
+2. Press **B** on the other controller to join as the Overlord.
 3. The two roles must be on different pads. Press **A** or **B** again to swap or re-pick, or **X** to leave a role.
 4. When both roles are filled, press **Start** (Menu) to begin.
-5. The Player wins by collecting all **5** gold objective pickups. Those pickups, and the fire-rate power-up, spawn in new random places each round, usually near the arena edge. Each round also picks a grass, mud, or sand cartoon floor, never the same floor twice in a row. The Director wins if the Player loses all **3** lives.
-6. After a round, **A** plays again with the same roles, **B** returns to the title screen.
+5. The Champion wins by collecting all **5** gold objective pickups. Those pickups, and the fire-rate power-up, spawn in new random places each round, usually near the arena edge. Each round also picks a grass, mud, or sand cartoon floor, never the same floor twice in a row. The Overlord wins if the Champion loses all **3** lives.
+6. After a round, **A** plays again with the same roles, **B** returns to the title screen. The winner's token slams onto the screen.
 
 If a controller disconnects mid-round, the game pauses with a message. Reconnect that pad to resume, or press Start / Esc to return to the title screen.
 
@@ -38,16 +38,16 @@ If a controller disconnects mid-round, the game pauses with a message. Reconnect
 
 Each role reads only its own controller device ID. One pad never drives the other role.
 
-### Player
+### Champion
 
 | Action | Xbox controller |
 | --- | --- |
 | Move | Left stick (D-pad also works) |
 | Aim and fire | Right stick (twin-stick; firing while the stick is held out) |
 
-The Player has 3 lives and a short invulnerability flash after a hit. A blue lightning pickup raises fire rate for a few seconds.
+The Champion has 3 lives and a short invulnerability flash after a hit. A blue lightning pickup raises fire rate for a few seconds.
 
-### Director
+### Overlord
 
 | Action | Xbox controller |
 | --- | --- |
@@ -61,8 +61,8 @@ Spawning spends mana. Mana recharges over time. If there is not enough mana, the
 
 Enemy types in this build:
 
-- **Zombie** — fast, fragile, chases the Player.
-- **Robot** — slow and tough. Walks onto an uncollected objective or cuts off the Player’s path. Robots can be shot, so sitting on a pickup is an obstacle, not a dead end.
+- **Zombie** — fast, fragile, chases the Champion.
+- **Robot** — slow and tough. Walks onto an uncollected objective or cuts off the Champion’s path. Robots can be shot, so sitting on a pickup is an obstacle, not a dead end.
 
 ### Keyboard fallback (testing)
 
@@ -70,25 +70,26 @@ This stays unused unless you opt in on the title screen:
 
 | Action | Keyboard |
 | --- | --- |
-| Join as Player / Director | 1 / 2 |
+| Join as Champion / Overlord | 1 / 2 |
 | Start, play again | Enter |
 | Clear roles / title screen | Backspace / Esc |
-| Player move | WASD |
-| Player aim and fire | Arrow keys |
-| Director spawn top / right / bottom / left | I / L / K / J |
-| Director cycle enemy type | Q / E |
+| Champion move | WASD |
+| Champion aim and fire | Arrow keys |
+| Overlord spawn top / right / bottom / left | I / L / K / J |
+| Overlord cycle enemy type | Q / E |
+| Change resolution on the title screen | Left / Right |
 
 ## Tuning values
 
 All gameplay numbers live in [`scripts/game_config.gd`](scripts/game_config.gd):
 
-- Player speed, lives, invulnerability, fire rate, powered fire rate
+- Champion speed, lives, invulnerability, fire rate, powered fire rate
 - Bullet speed and lifetime
 - Mana maximum, starting mana, recharge rate, fail-feedback time
 - Zombie and Robot speed, health, and mana cost
 - Character draw scales and animation frame lists / speeds
 - Power-up duration and respawn time
-- Pickup placement: `PICKUP_EDGE_CHANCE` (how often a pickup prefers the edge), `PICKUP_EDGE_BAND`, minimum spacing, Player-start clearance, and inset from the screen / HUD
+- Pickup placement: `PICKUP_EDGE_CHANCE` (how often a pickup prefers the edge), `PICKUP_EDGE_BAND`, minimum spacing, Champion-start clearance, and inset from the screen / HUD
 - Floors: `FLOOR_KINDS` (`grass`, `mud`, `sand`). Each round picks one at random and skips the floor just played. Arena art uses smooth linear filtering.
 
 Enemy type names, scenes, and costs are listed in [`scripts/enemy_catalog.gd`](scripts/enemy_catalog.gd). Add a new type by creating a scene/script, adding tuning constants, and appending one catalog entry.
@@ -115,11 +116,15 @@ godot --headless --path . res://tests/resolution_test.tscn
 | `scripts/game_config.gd` | Tuning values, including pickup edge bias |
 | `scripts/resolution_settings.gd` | Saved 720p / 1080p / 4K output resolution |
 | `assets/input_prompts/` | Kenney Xbox / keyboard prompt icons |
-| `assets/characters/` | Kenney Toon Characters poses for Player, Zombie, and Robot |
+| `assets/characters/` | Kenney Toon Characters poses for Champion, Zombie, and Robot |
+| `assets/logos/` | Champion and Overlord badges, plus WINS tokens |
+| `assets/audio/` | Win-screen thud, crowd cheer, and announcer lines |
 | `assets/floors/` | Original cartoon grass, mud, and sand arena floors |
 | `assets/pickups/` | Kenney objective gem |
 | `assets/sprites/` | Original cartoon power-up, bullets, and spawn puffs |
 | `tools/generate_toon_art.py` | Rebuilds the original floors and arena sprites |
+| `tools/prepare_role_logos.py` | Cuts the approved role logos and bakes the WINS tokens |
+| `tools/prepare_win_audio.py` | Bakes the thud, cheer, and announcer WAVs |
 
 ## Pull future updates
 

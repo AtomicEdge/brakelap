@@ -27,7 +27,7 @@ Credit Kenney (`www.kenney.nl`) is appreciated and not required under CC0.
 - **Source:** https://kenney.nl/assets/toon-characters
 - **Licence file:** [`assets/characters/License.txt`](assets/characters/License.txt)
 
-The Player is the Male adventurer, the fast enemy is the Zombie, and the slow enemy is the Robot. Only the HD poses the game uses are committed. Frames are scaled and flipped in-game; they are not redrawn.
+The Champion is the Male adventurer, the fast enemy is the Zombie, and the slow enemy is the Robot. Only the HD poses the game uses are committed. Frames are scaled and flipped in-game; they are not redrawn.
 
 | Folder | Character |
 | --- | --- |
@@ -53,3 +53,32 @@ The grass, mud, and sand floors in [`assets/floors/`](assets/floors/) are origin
 The fire-rate power-up, bullets, and spawn puffs in [`assets/sprites/`](assets/sprites/) are original smooth cartoon art in the same style, baked at 3× so they hold up at 4K. Rebuild them with [`tools/generate_toon_art.py`](tools/generate_toon_art.py).
 
 Kenney floor and tile packs that were checked, including New Platformer Pack backgrounds, Top-down Tanks Remastered tiles, and Top-down Shooter / RPG / Tower Defense ground tiles, were either side-view, visibly tiled, or a different drawing style, so they were not used.
+
+## Champion and Overlord logos
+
+- **Source:** owner-approved 1024×1024 JPEG badges supplied for this change
+- **Champion:** gold winged helmet on an emerald shield, cream `CHAMPION` lettering
+- **Overlord:** dark purple horned helmet with yellow eyes on a crimson shield, cream `OVERLORD` lettering
+- **Licence:** original approved art for this project
+- **Files:** [`assets/logos/champion.png`](assets/logos/champion.png), [`assets/logos/overlord.png`](assets/logos/overlord.png), [`assets/logos/champion_wins.png`](assets/logos/champion_wins.png), [`assets/logos/overlord_wins.png`](assets/logos/overlord_wins.png)
+
+The JPEGs sat on a light grey field. [`tools/prepare_role_logos.py`](tools/prepare_role_logos.py) flood-fills that backdrop, keeps the enclosed cream letters and eyes, chokes the JPEG fringe, and writes transparent PNGs. The approved drawings themselves are not redesigned.
+
+The win tokens keep the approved badge and add `WINS` underneath the name on a matching ribbon in the same cream lettering and the badge colours. `WINS` is rasterized with Lilita One, SIL Open Font License 1.1 ([`tools/fonts/OFL.txt`](tools/fonts/OFL.txt)). The font file is kept only so the tokens can be rebuilt.
+
+The cleaned badges are upscaled 4× with Real-ESRGAN `RealESRGAN_x4plus_anime_6B` so they stay sharp when the 1280×720 design is drawn at 3840×2160. Real-ESRGAN is BSD-3-Clause and is used only as a build tool.
+
+## Win-screen audio
+
+| File | What it is | Source | Licence |
+| --- | --- | --- | --- |
+| [`assets/audio/token_thud.wav`](assets/audio/token_thud.wav) | Heavy token impact | Mix of Kenney Impact Sounds `impactSoft_heavy_002` and `impactWood_heavy_001` | CC0 1.0 |
+| [`assets/audio/crowd_cheer.wav`](assets/audio/crowd_cheer.wav) | Crowd cheer that swells after the thud | FoolBoyMedia, “Crowd Cheer”, https://freesound.org/people/FoolBoyMedia/sounds/397434/ | CC0 1.0 |
+| [`assets/audio/champion_wins.wav`](assets/audio/champion_wins.wav) | Announcer: “Champion wins!” | Kokoro-82M voice `am_fenrir`, then arena processing | Kokoro-82M Apache-2.0; baked audio shipped with the game |
+| [`assets/audio/overlord_wins.wav`](assets/audio/overlord_wins.wav) | Announcer: “Overlord wins!” | Same Kokoro voice, darkened slightly | Kokoro-82M Apache-2.0; baked audio shipped with the game |
+
+Kenney Impact Sounds: https://kenney.nl/assets/impact-sounds. Licence file: [`assets/audio/License_Kenney_Impact_Sounds.txt`](assets/audio/License_Kenney_Impact_Sounds.txt). Credit Kenney is appreciated and not required under CC0.
+
+The cheer recording is Creative Commons 0. A short excerpt is faded in, kept quieter than the announcer, and faded out. Credit FoolBoyMedia is appreciated and not required under CC0.
+
+Kokoro-82M: https://huggingface.co/hexgrad/Kokoro-82M, Apache License 2.0. The `am_fenrir` voice is a built-in model voice, not a clone of a real person. Inference used the Apache-licensed `kokoro-onnx` runtime only to bake the WAVs. Players do not need Kokoro, Python, or a network connection. Rebuild the WAVs with [`tools/prepare_win_audio.py`](tools/prepare_win_audio.py).

@@ -6,6 +6,7 @@ extends Node
 ## while gameplay stays in the 1280x720 design space.
 
 var current_screen: Node = null
+var under_screen: Node = null
 var render_viewport: SubViewport = null
 var design_camera: Camera2D = null
 var screen_host: Node = null
@@ -23,14 +24,25 @@ func _ready() -> void:
 
 
 func show_title() -> void:
+	_clear_screens()
 	_swap("res://scenes/title.tscn")
 
 
 func show_arena() -> void:
+	_clear_screens()
 	_swap("res://scenes/arena.tscn")
 
 
 func show_result() -> void:
+	# Keep the finished arena under a translucent result overlay so the
+	# battlefield, including a death pose, stays visible behind the token.
+	if current_screen != null and is_instance_valid(current_screen) and String(current_screen.name) == "Result":
+		return
+	if current_screen != null and is_instance_valid(current_screen) and String(current_screen.name) == "Arena":
+		under_screen = current_screen
+		current_screen = null
+	else:
+		_clear_screens()
 	_swap("res://scenes/result.tscn")
 
 
@@ -77,8 +89,23 @@ func _setup_display() -> void:
 	render_viewport.add_child(screen_host)
 
 
+func _clear_screens() -> void:
+	if current_screen != null and is_instance_valid(current_screen):
+		if current_screen.has_method("stop_presentation"):
+			current_screen.stop_presentation()
+		screen_host.remove_child(current_screen)
+		current_screen.queue_free()
+		current_screen = null
+	if under_screen != null and is_instance_valid(under_screen):
+		screen_host.remove_child(under_screen)
+		under_screen.queue_free()
+		under_screen = null
+
+
 func _swap(path: String) -> void:
 	if current_screen != null and is_instance_valid(current_screen):
+		if current_screen.has_method("stop_presentation"):
+			current_screen.stop_presentation()
 		screen_host.remove_child(current_screen)
 		current_screen.queue_free()
 		current_screen = null

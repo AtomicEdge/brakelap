@@ -1,4 +1,4 @@
-[gd_scene load_steps=10 format=3]
+[gd_scene load_steps=12 format=3]
 
 [ext_resource type="Script" path="res://scripts/title.gd" id="1_title"]
 [ext_resource type="Texture2D" path="res://assets/input_prompts/xbox/xbox_button_a.png" id="2_a"]
@@ -9,6 +9,8 @@
 [ext_resource type="Texture2D" path="res://assets/input_prompts/xbox/xbox_dpad_right.png" id="7_dright"]
 [ext_resource type="Texture2D" path="res://assets/input_prompts/keyboard/keyboard_arrow_left.png" id="8_kleft"]
 [ext_resource type="Texture2D" path="res://assets/input_prompts/keyboard/keyboard_arrow_right.png" id="9_kright"]
+[ext_resource type="Texture2D" path="res://assets/logos/champion.png" id="10_champ"]
+[ext_resource type="Texture2D" path="res://assets/logos/overlord.png" id="11_over"]
 
 [node name="Title" type="Control"]
 layout_mode = 3
@@ -32,153 +34,195 @@ color = Color(0.07, 0.09, 0.12, 1)
 [node name="GameTitle" type="Label" parent="."]
 layout_mode = 0
 offset_left = 0.0
-offset_top = 36.0
+offset_top = 16.0
 offset_right = 1280.0
-offset_bottom = 100.0
+offset_bottom = 68.0
 theme_override_colors/font_color = Color(0.93, 0.95, 0.97, 1)
-theme_override_font_sizes/font_size = 52
+theme_override_font_sizes/font_size = 46
 text = "BRAKELAP"
 horizontal_alignment = 1
 
 [node name="Subtitle" type="Label" parent="."]
 layout_mode = 0
 offset_left = 80.0
-offset_top = 104.0
+offset_top = 68.0
 offset_right = 1200.0
-offset_bottom = 140.0
+offset_bottom = 98.0
 theme_override_colors/font_color = Color(0.62, 0.72, 0.8, 1)
-theme_override_font_sizes/font_size = 20
-text = "Local two-player arena  ·  one Player, one Director"
+theme_override_font_sizes/font_size = 18
+text = "Local two-player arena  ·  one Champion, one Overlord"
 horizontal_alignment = 1
 
 [node name="PlayerCard" type="ColorRect" parent="."]
 layout_mode = 0
-offset_left = 90.0
-offset_top = 180.0
-offset_right = 600.0
+offset_left = 70.0
+offset_top = 108.0
+offset_right = 620.0
 offset_bottom = 500.0
-color = Color(0.1, 0.16, 0.2, 0.96)
+color = Color(0.08, 0.14, 0.16, 0.92)
+
+[node name="Logo" type="TextureRect" parent="PlayerCard"]
+layout_mode = 0
+offset_left = 175.0
+offset_top = 10.0
+offset_right = 375.0
+offset_bottom = 210.0
+modulate = Color(1, 1, 1, 0.42)
+texture = ExtResource("10_champ")
+expand_mode = 1
+stretch_mode = 5
 
 [node name="Role" type="Label" parent="PlayerCard"]
 layout_mode = 0
-offset_left = 24.0
-offset_top = 20.0
-offset_right = 486.0
-offset_bottom = 60.0
-theme_override_colors/font_color = Color(0.35, 0.82, 0.92, 1)
-theme_override_font_sizes/font_size = 28
-text = "PLAYER"
+offset_left = 20.0
+offset_top = 208.0
+offset_right = 360.0
+offset_bottom = 244.0
+theme_override_colors/font_color = Color(0.45, 0.9, 0.62, 1)
+theme_override_font_sizes/font_size = 26
+text = "CHAMPION"
+
+[node name="Taken" type="Label" parent="PlayerCard"]
+layout_mode = 0
+offset_left = 360.0
+offset_top = 210.0
+offset_right = 530.0
+offset_bottom = 244.0
+theme_override_colors/font_color = Color(0.95, 0.9, 0.55, 1)
+theme_override_font_sizes/font_size = 22
+text = "OPEN"
+horizontal_alignment = 2
 
 [node name="Icon" type="TextureRect" parent="PlayerCard"]
 layout_mode = 0
-offset_left = 36.0
-offset_top = 86.0
-offset_right = 116.0
-offset_bottom = 166.0
+offset_left = 24.0
+offset_top = 252.0
+offset_right = 88.0
+offset_bottom = 316.0
 texture = ExtResource("2_a")
 expand_mode = 1
 stretch_mode = 5
 
 [node name="Status" type="Label" parent="PlayerCard"]
 layout_mode = 0
-offset_left = 136.0
-offset_top = 92.0
-offset_right = 486.0
-offset_bottom = 128.0
+offset_left = 104.0
+offset_top = 252.0
+offset_right = 526.0
+offset_bottom = 284.0
 theme_override_colors/font_color = Color(0.95, 0.95, 0.92, 1)
-theme_override_font_sizes/font_size = 24
-text = "Waiting for Player"
+theme_override_font_sizes/font_size = 22
+text = "Waiting for Champion"
 
 [node name="Hint" type="Label" parent="PlayerCard"]
 layout_mode = 0
-offset_left = 136.0
-offset_top = 130.0
-offset_right = 486.0
-offset_bottom = 168.0
+offset_left = 104.0
+offset_top = 284.0
+offset_right = 526.0
+offset_bottom = 316.0
 theme_override_colors/font_color = Color(0.75, 0.8, 0.84, 1)
-theme_override_font_sizes/font_size = 18
+theme_override_font_sizes/font_size = 16
 text = "Press A on a controller"
 
 [node name="MoveHint" type="Label" parent="PlayerCard"]
 layout_mode = 0
 offset_left = 24.0
-offset_top = 200.0
-offset_right = 486.0
-offset_bottom = 290.0
+offset_top = 326.0
+offset_right = 526.0
+offset_bottom = 384.0
 theme_override_colors/font_color = Color(0.7, 0.76, 0.8, 1)
-theme_override_font_sizes/font_size = 16
-text = "Left stick moves
-Right stick aims and fires
+theme_override_font_sizes/font_size = 15
+text = "Left stick moves    ·    Right stick aims and fires
 Collect all 5 objective pickups"
 autowrap_mode = 3
 
 [node name="DirectorCard" type="ColorRect" parent="."]
 layout_mode = 0
-offset_left = 680.0
-offset_top = 180.0
-offset_right = 1190.0
+offset_left = 660.0
+offset_top = 108.0
+offset_right = 1210.0
 offset_bottom = 500.0
-color = Color(0.16, 0.1, 0.12, 0.96)
+color = Color(0.16, 0.08, 0.12, 0.92)
+
+[node name="Logo" type="TextureRect" parent="DirectorCard"]
+layout_mode = 0
+offset_left = 175.0
+offset_top = 10.0
+offset_right = 375.0
+offset_bottom = 210.0
+modulate = Color(1, 1, 1, 0.42)
+texture = ExtResource("11_over")
+expand_mode = 1
+stretch_mode = 5
 
 [node name="Role" type="Label" parent="DirectorCard"]
 layout_mode = 0
-offset_left = 24.0
-offset_top = 20.0
-offset_right = 486.0
-offset_bottom = 60.0
+offset_left = 20.0
+offset_top = 208.0
+offset_right = 360.0
+offset_bottom = 244.0
 theme_override_colors/font_color = Color(0.95, 0.55, 0.42, 1)
-theme_override_font_sizes/font_size = 28
-text = "DIRECTOR"
+theme_override_font_sizes/font_size = 26
+text = "OVERLORD"
+
+[node name="Taken" type="Label" parent="DirectorCard"]
+layout_mode = 0
+offset_left = 360.0
+offset_top = 210.0
+offset_right = 530.0
+offset_bottom = 244.0
+theme_override_colors/font_color = Color(0.95, 0.9, 0.55, 1)
+theme_override_font_sizes/font_size = 22
+text = "OPEN"
+horizontal_alignment = 2
 
 [node name="Icon" type="TextureRect" parent="DirectorCard"]
 layout_mode = 0
-offset_left = 36.0
-offset_top = 86.0
-offset_right = 116.0
-offset_bottom = 166.0
+offset_left = 24.0
+offset_top = 252.0
+offset_right = 88.0
+offset_bottom = 316.0
 texture = ExtResource("3_b")
 expand_mode = 1
 stretch_mode = 5
 
 [node name="Status" type="Label" parent="DirectorCard"]
 layout_mode = 0
-offset_left = 136.0
-offset_top = 92.0
-offset_right = 486.0
-offset_bottom = 128.0
+offset_left = 104.0
+offset_top = 252.0
+offset_right = 526.0
+offset_bottom = 284.0
 theme_override_colors/font_color = Color(0.95, 0.95, 0.92, 1)
-theme_override_font_sizes/font_size = 24
-text = "Waiting for Director"
+theme_override_font_sizes/font_size = 22
+text = "Waiting for Overlord"
 
 [node name="Hint" type="Label" parent="DirectorCard"]
 layout_mode = 0
-offset_left = 136.0
-offset_top = 130.0
-offset_right = 486.0
-offset_bottom = 168.0
+offset_left = 104.0
+offset_top = 284.0
+offset_right = 526.0
+offset_bottom = 316.0
 theme_override_colors/font_color = Color(0.75, 0.8, 0.84, 1)
-theme_override_font_sizes/font_size = 18
+theme_override_font_sizes/font_size = 16
 text = "Press B on the other controller"
 
 [node name="SpawnHint" type="Label" parent="DirectorCard"]
 layout_mode = 0
 offset_left = 24.0
-offset_top = 200.0
-offset_right = 486.0
-offset_bottom = 300.0
+offset_top = 326.0
+offset_right = 526.0
+offset_bottom = 384.0
 theme_override_colors/font_color = Color(0.7, 0.76, 0.8, 1)
-theme_override_font_sizes/font_size = 16
+theme_override_font_sizes/font_size = 15
 text = "Y top   B right   A bottom   X left
-LB / RB cycle Zombie and Robot
-Spend mana to spawn"
+LB / RB cycle Zombie and Robot    ·    Spend mana to spawn"
 autowrap_mode = 3
 
 [node name="StartIcon" type="TextureRect" parent="."]
 layout_mode = 0
 offset_left = 430.0
-offset_top = 524.0
+offset_top = 512.0
 offset_right = 478.0
-offset_bottom = 572.0
+offset_bottom = 560.0
 texture = ExtResource("4_start")
 expand_mode = 1
 stretch_mode = 5
@@ -186,29 +230,29 @@ stretch_mode = 5
 [node name="StartHint" type="Label" parent="."]
 layout_mode = 0
 offset_left = 490.0
-offset_top = 530.0
+offset_top = 518.0
 offset_right = 1100.0
-offset_bottom = 568.0
+offset_bottom = 556.0
 theme_override_colors/font_color = Color(0.95, 0.9, 0.55, 1)
 theme_override_font_sizes/font_size = 20
 text = "Assign both roles on different controllers to start"
 
 [node name="XIcon" type="TextureRect" parent="."]
 layout_mode = 0
-offset_left = 90.0
-offset_top = 528.0
-offset_right = 126.0
-offset_bottom = 564.0
+offset_left = 70.0
+offset_top = 516.0
+offset_right = 106.0
+offset_bottom = 552.0
 texture = ExtResource("5_x")
 expand_mode = 1
 stretch_mode = 5
 
 [node name="Warning" type="Label" parent="."]
 layout_mode = 0
-offset_left = 136.0
-offset_top = 532.0
+offset_left = 116.0
+offset_top = 516.0
 offset_right = 420.0
-offset_bottom = 600.0
+offset_bottom = 584.0
 theme_override_colors/font_color = Color(0.7, 0.74, 0.78, 1)
 theme_override_font_sizes/font_size = 14
 text = "The two roles must use different controllers."
@@ -284,5 +328,5 @@ offset_right = 1240.0
 offset_bottom = 704.0
 theme_override_colors/font_color = Color(0.5, 0.56, 0.62, 1)
 theme_override_font_sizes/font_size = 14
-text = "Keyboard test fallback:  1 = Player,  2 = Director,  Enter = Start,  Backspace = clear roles,  Left / Right = resolution"
+text = "Keyboard test fallback:  1 = Champion,  2 = Overlord,  Enter = Start,  Backspace = clear roles,  Left / Right = resolution"
 horizontal_alignment = 1

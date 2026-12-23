@@ -43,7 +43,7 @@ func set_objectives(collected: int, total: int) -> void:
 func set_mana(mana: float, mana_max: float) -> void:
 	mana_bar.max_value = mana_max
 	mana_bar.value = mana
-	mana_label.text = "Director mana  %d / %d" % [int(round(mana)), int(round(mana_max))]
+	mana_label.text = "Overlord mana  %d / %d" % [int(round(mana)), int(round(mana_max))]
 
 
 func set_enemy_selection(display_name: String, cost: float, affordable: bool) -> void:

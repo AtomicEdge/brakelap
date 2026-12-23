@@ -83,9 +83,9 @@ func _test_toggle_and_no_role_clash() -> void:
 	_check(ResolutionSettings.current_size == Vector2i(3840, 2160), "keyboard Left cycles the resolution")
 
 	await _tap_joy(0, JOY_BUTTON_A)
-	_check(Session.player_device == 0, "A still joins as Player after using the resolution toggle")
+	_check(Session.player_device == 0, "A still joins as Champion after using the resolution toggle")
 	await _tap_joy(1, JOY_BUTTON_B)
-	_check(Session.director_device == 1, "B still joins as Director after using the resolution toggle")
+	_check(Session.director_device == 1, "B still joins as Overlord after using the resolution toggle")
 	await _tap_joy(0, JOY_BUTTON_DPAD_LEFT)
 	_check(Session.both_roles_assigned(), "changing resolution does not clear assigned roles")
 	_check(ResolutionSettings.current_size == Vector2i(1920, 1080), "toggle still works after roles are assigned")

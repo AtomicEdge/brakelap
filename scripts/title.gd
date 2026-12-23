@@ -4,6 +4,12 @@ extends Control
 @onready var director_status: Label = $DirectorCard/Status
 @onready var player_hint: Label = $PlayerCard/Hint
 @onready var director_hint: Label = $DirectorCard/Hint
+@onready var player_logo: TextureRect = $PlayerCard/Logo
+@onready var director_logo: TextureRect = $DirectorCard/Logo
+@onready var player_taken: Label = $PlayerCard/Taken
+@onready var director_taken: Label = $DirectorCard/Taken
+@onready var player_card: ColorRect = $PlayerCard
+@onready var director_card: ColorRect = $DirectorCard
 @onready var start_hint: Label = $StartHint
 @onready var warning_label: Label = $Warning
 @onready var keyboard_hint: Label = $KeyboardHint
@@ -70,24 +76,36 @@ func _refresh_resolution() -> void:
 
 func _refresh() -> void:
 	if Session.player_device == -1:
-		player_status.text = "Waiting for Player"
+		player_status.text = "Waiting for Champion"
 		player_hint.text = "Press A on a controller"
+		player_taken.text = "OPEN"
+		player_logo.modulate = Color(1, 1, 1, 0.42)
+		player_card.color = Color(0.08, 0.14, 0.16, 0.92)
 	else:
-		player_status.text = "Player joined"
+		player_status.text = "Champion joined"
 		player_hint.text = Session.device_label(Session.player_device)
+		player_taken.text = "TAKEN"
+		player_logo.modulate = Color(1, 1, 1, 1)
+		player_card.color = Color(0.08, 0.28, 0.22, 0.96)
 
 	if Session.director_device == -1:
-		director_status.text = "Waiting for Director"
+		director_status.text = "Waiting for Overlord"
 		director_hint.text = "Press B on the other controller"
+		director_taken.text = "OPEN"
+		director_logo.modulate = Color(1, 1, 1, 0.42)
+		director_card.color = Color(0.16, 0.08, 0.12, 0.92)
 	else:
-		director_status.text = "Director joined"
+		director_status.text = "Overlord joined"
 		director_hint.text = Session.device_label(Session.director_device)
+		director_taken.text = "TAKEN"
+		director_logo.modulate = Color(1, 1, 1, 1)
+		director_card.color = Color(0.32, 0.08, 0.12, 0.96)
 
 	if Session.both_roles_assigned():
 		start_hint.text = "Both roles ready  —  press Start to begin"
-		warning_label.text = "A on a pad claims Player, B claims Director. X leaves a role. Same pad cannot hold both."
+		warning_label.text = "A on a pad claims Champion, B claims Overlord. X leaves a role. Same pad cannot hold both."
 	else:
 		start_hint.text = "Assign both roles on different controllers to start"
 		warning_label.text = "The two roles must use different controllers."
 
-	keyboard_hint.text = "Keyboard test fallback:  1 = Player,  2 = Director,  Enter = Start,  Backspace = clear roles,  Left / Right = resolution"
+	keyboard_hint.text = "Keyboard test fallback:  1 = Champion,  2 = Overlord,  Enter = Start,  Backspace = clear roles,  Left / Right = resolution"

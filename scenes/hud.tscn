@@ -58,7 +58,7 @@ offset_right = 760.0
 offset_bottom = 32.0
 theme_override_colors/font_color = Color(0.7, 0.86, 1, 1)
 theme_override_font_sizes/font_size = 16
-text = "Director mana  58 / 100"
+text = "Overlord mana  58 / 100"
 
 [node name="ManaBar" type="ProgressBar" parent="Root"]
 offset_left = 360.0
