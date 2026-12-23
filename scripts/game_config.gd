@@ -45,10 +45,13 @@ static func draw_scale_for_texture(texture: Texture2D, base_scale: float, source
 	if texture == null or texture.get_width() <= 0:
 		return base_scale
 	return base_scale * source_size / float(texture.get_width())
+
+
 const POWERUP_DURATION := 8.0
 const POWERUP_RESPAWN := 9.0
 const MARACA_DRAW_SCALE := 0.46
 const MARACA_HAND_SCALE := 0.28
+const MARACA_SOURCE_SIZE := 96.0
 
 # --- Maraca power-up ---
 # Roughly 1 in 6 power-up appearances is the maraca. The rest stay rapid fire.

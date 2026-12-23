@@ -101,6 +101,7 @@ Headless checks:
 godot --headless --path . res://tests/gameplay_test.tscn
 godot --headless --path . res://tests/layout_test.tscn
 godot --headless --path . res://tests/resolution_test.tscn
+godot --headless --path . res://tests/maraca_test.tscn
 ```
 
 ## Project layout
@@ -123,6 +124,8 @@ godot --headless --path . res://tests/resolution_test.tscn
 | `assets/sprites/` | Original cartoon power-up, maraca, bullets, and spawn puffs |
 | `assets/audio/` | Original maraca shake, fiesta tune, and surge sting |
 | `tools/generate_toon_art.py` | Rebuilds the original floors and arena sprites |
+| `tools/generate_maraca_art.py` | Rebuilds the maraca sprite |
+| `tools/generate_maraca_audio.py` | Rebuilds the maraca tune, shake, and surge sting |
 
 ## Pull future updates
 

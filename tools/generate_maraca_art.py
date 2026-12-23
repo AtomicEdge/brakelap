@@ -15,6 +15,7 @@ from PIL import Image, ImageDraw, ImageFilter
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 SPRITE_DIR = os.path.join(ROOT, "assets", "sprites")
 SCALE = 4
+OUT = 3  # bake at 3x so the maraca stays sharp at 4K, matching the other arena sprites
 
 
 def _down(im: Image.Image, size) -> Image.Image:
@@ -67,7 +68,7 @@ def make_maraca() -> Image.Image:
     hd.ellipse((42 * SCALE, 16 * SCALE, 64 * SCALE, 32 * SCALE), fill=(255, 255, 255, 80))
     im.alpha_composite(highlight)
     im = im.filter(ImageFilter.GaussianBlur(radius=0.6))
-    return _down(im, (size, size))
+    return _down(im, (size * OUT, size * OUT))
 
 
 def main() -> None:

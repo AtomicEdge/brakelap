@@ -78,7 +78,8 @@ func _update_sprite() -> void:
 		sprite.scale = Vector2(GameConfig.PICKUP_DRAW_SCALE, GameConfig.PICKUP_DRAW_SCALE) * bob
 	elif kind == Kind.MARACA:
 		sprite.texture = load("res://assets/sprites/maraca.png")
-		sprite.scale = Vector2(GameConfig.MARACA_DRAW_SCALE, GameConfig.MARACA_DRAW_SCALE) * bob
+		var maraca_scale := GameConfig.draw_scale_for_texture(sprite.texture, GameConfig.MARACA_DRAW_SCALE, GameConfig.MARACA_SOURCE_SIZE)
+		sprite.scale = Vector2(maraca_scale, maraca_scale) * bob
 	else:
 		sprite.texture = load("res://assets/sprites/powerup.png")
 		var draw_scale := GameConfig.draw_scale_for_texture(sprite.texture, GameConfig.POWERUP_DRAW_SCALE, GameConfig.POWERUP_SOURCE_SIZE)

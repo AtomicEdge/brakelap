@@ -138,6 +138,7 @@ func _start_surge() -> void:
 	surge_left = GameConfig.SURGE_DURATION
 	var director := _director()
 	if director != null:
+		# Remember mana only. A later ultimate bar is a separate resource.
 		_surge_mana = float(director.mana)
 		if director.has_method("begin_surge"):
 			director.begin_surge()

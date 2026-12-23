@@ -52,7 +52,7 @@ The grass, mud, and sand floors in [`assets/floors/`](assets/floors/) are origin
 
 The fire-rate power-up, bullets, and spawn puffs in [`assets/sprites/`](assets/sprites/) are original smooth cartoon art in the same style, baked at 3× so they hold up at 4K. Rebuild them with [`tools/generate_toon_art.py`](tools/generate_toon_art.py).
 
-The maraca in [`assets/sprites/maraca.png`](assets/sprites/maraca.png) is original cartoon art made for this project. Rebuild it with [`tools/generate_maraca_art.py`](tools/generate_maraca_art.py).
+The maraca in [`assets/sprites/maraca.png`](assets/sprites/maraca.png) is original cartoon art made for this project, baked at 3× so it holds up at 4K. Rebuild it with [`tools/generate_maraca_art.py`](tools/generate_maraca_art.py).
 
 ## Original maraca audio
 

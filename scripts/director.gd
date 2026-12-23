@@ -70,6 +70,8 @@ func selected_name() -> String:
 
 
 func begin_surge() -> void:
+	# Surge only changes mana spawn rules. It does not spend, fill, or read
+	# any other Overlord resource.
 	surge_active = true
 	spawn_cooldown_left = 0.0
 

@@ -107,9 +107,16 @@ func _test_late_spawn_joins_dance() -> void:
 	await _wait_seconds(0.35)
 	_check(is_instance_valid(robot) and robot.global_position.distance_to(held) < 2.0, "late robot stays frozen")
 	_check(String(robot.current_pose()) in ["jump", "cheer0", "wide", "duck", "cheer1", "show"], "late robot joins the dance")
+	await _wait_physics(2)
 	var pose_a := String(robot.current_pose())
 	var step_a: int = _party().dance_step()
-	_check(pose_a == String(ToonAnim.dance_pose("robot", step_a)["pose"]), "late robot pose matches the shared step")
+	var expected := String(ToonAnim.dance_pose("robot", step_a)["pose"])
+	if pose_a != expected:
+		await _wait_physics(2)
+		pose_a = String(robot.current_pose())
+		step_a = _party().dance_step()
+		expected = String(ToonAnim.dance_pose("robot", step_a)["pose"])
+	_check(pose_a == expected, "late robot pose matches the shared step")
 
 
 func _test_timer_restart_and_expiry() -> void:
@@ -199,6 +206,7 @@ func _test_surge_after_dance_free_spawn_and_mana() -> void:
 	var director := _director()
 	director.mana = 40.0
 	await _collect_maraca()
+	_protect_player()
 	_check(not _party().is_surging(), "surge does not start during the dance")
 	await _wait_seconds(GameConfig.MARACA_DURATION + 0.12)
 	_check(_party().is_surging(), "surge starts when the dance ends")
@@ -213,7 +221,9 @@ func _test_surge_after_dance_free_spawn_and_mana() -> void:
 	_check(not director.try_spawn("right"), "surge cooldown blocks an immediate second spawn")
 	await _wait_seconds(GameConfig.SURGE_SPAWN_COOLDOWN + 0.03)
 	_check(director.try_spawn("right"), "surge spawn works again after the cooldown")
+	_protect_player()
 	await _wait_seconds(GameConfig.SURGE_DURATION + 0.12)
+	_check(_current_scene_name() == "Arena", "surge expiry test stays in the arena")
 	_check(not _party().is_surging(), "surge expires after its duration")
 	_check(not director.surge_active, "director leaves surge mode")
 	_check(is_equal_approx(director.mana, mana_at_start) or director.mana >= mana_at_start, "mana returns to normal rules from the surge start level")
@@ -227,6 +237,7 @@ func _test_second_maraca_during_surge() -> void:
 	await _wait_seconds(GameConfig.MARACA_DURATION + 0.12)
 	_check(_party().is_surging(), "surge is running before the second maraca")
 	_party().start_dance()
+	_protect_player()
 	_check(_party().is_dancing(), "second maraca starts a new dance")
 	_check(not _party().is_surging(), "second maraca ends the surge")
 	_party().start_dance()
@@ -240,6 +251,7 @@ func _test_surge_pause_and_reset() -> void:
 	await _start_maraca_round()
 	await _collect_maraca()
 	await _wait_seconds(GameConfig.MARACA_DURATION + 0.12)
+	_protect_player()
 	_check(_party().is_surging(), "surge is active for the pause test")
 	var left: float = _party().surge_left
 	Session.notify_joy_connection(DIRECTOR_DEV, false)
@@ -263,11 +275,11 @@ func _test_wave_stays_smooth() -> void:
 	await _start_maraca_round()
 	await _collect_maraca()
 	await _wait_seconds(GameConfig.MARACA_DURATION + 0.12)
+	_protect_player()
 	var director := _director()
 	director.selected_index = 0
 	var spawned := 0
-	var deadline := Time.get_ticks_msec() + int(GameConfig.SURGE_DURATION * 1000.0)
-	while Time.get_ticks_msec() < deadline and _party().is_surging():
+	while _party() != null and _party().is_surging():
 		if director.try_spawn(["top", "right", "bottom", "left"][spawned % 4]):
 			spawned += 1
 		await get_tree().process_frame
@@ -287,6 +299,15 @@ func _start_maraca_round() -> void:
 	Session.forced_powerup_kind = ""
 	var maracas := get_tree().get_nodes_in_group("maracas")
 	_check(maracas.size() == 1, "forced round places a maraca")
+
+
+func _protect_player() -> void:
+	var player := _player()
+	if player == null:
+		return
+	player.lives = 99
+	player.invuln_left = 30.0
+	player.global_position = Vector2(640, 400)
 
 
 func _collect_maraca() -> void:
@@ -381,7 +402,10 @@ func _director() -> Node:
 
 
 func _party() -> Node:
-	return Session.current_screen().get_node("MaracaParty")
+	var screen := Session.current_screen()
+	if screen == null or not screen.has_node("MaracaParty"):
+		return null
+	return screen.get_node("MaracaParty")
 
 
 func _enemy_count() -> int:

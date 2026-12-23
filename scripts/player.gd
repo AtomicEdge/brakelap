@@ -204,7 +204,8 @@ func _update_maraca() -> void:
 		beat = float(party.beat_phase())
 	var shake := sin(beat * TAU * 2.0) * GameConfig.MARACA_SHAKE_ANGLE
 	maraca_sprite.rotation = shake * (-1.0 if facing == "left" else 1.0)
-	maraca_sprite.scale = Vector2(GameConfig.MARACA_HAND_SCALE, GameConfig.MARACA_HAND_SCALE)
+	var hand_scale := GameConfig.draw_scale_for_texture(maraca_sprite.texture, GameConfig.MARACA_HAND_SCALE, GameConfig.MARACA_SOURCE_SIZE)
+	maraca_sprite.scale = Vector2(hand_scale, hand_scale)
 	maraca_sprite.z_index = 2
 
 
