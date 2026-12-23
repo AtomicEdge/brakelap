@@ -9,16 +9,24 @@ extends CanvasLayer
 @onready var feedback_label: Label = $Root/Feedback
 @onready var mana_icon_lb: TextureRect = $Root/LbIcon
 @onready var mana_icon_rb: TextureRect = $Root/RbIcon
+@onready var ultimate_label: Label = $Root/UltimateLabel
+@onready var ultimate_bar: ProgressBar = $Root/UltimateBar
+@onready var ability_popup: Control = $Root/AbilityPopup
 
 var _feedback_left := 0.0
+var _ultimate_ready := false
 
 
 func _ready() -> void:
 	follow_viewport_enabled = true
 	mana_bar.max_value = GameConfig.MANA_MAX
 	mana_bar.value = GameConfig.MANA_START
+	ultimate_bar.max_value = GameConfig.ULTIMATE_MAX
+	ultimate_bar.value = 0.0
 	feedback_label.text = ""
 	_load_icons()
+	set_ultimate(0.0, GameConfig.ULTIMATE_MAX, false)
+	hide_ability_popup()
 
 
 func _process(delta: float) -> void:
@@ -27,6 +35,10 @@ func _process(delta: float) -> void:
 		if _feedback_left <= 0.0:
 			feedback_label.text = ""
 			feedback_label.modulate = Color.WHITE
+	if _ultimate_ready:
+		var pulse := 0.82 + 0.18 * sin(Time.get_ticks_msec() / 140.0)
+		ultimate_bar.modulate = Color(1.0, pulse, 1.0, 1.0)
+		ultimate_label.modulate = Color(1.0, 0.92, 0.55, 1.0)
 
 
 func set_lives(lives: int) -> void:
@@ -46,6 +58,19 @@ func set_mana(mana: float, mana_max: float) -> void:
 	mana_label.text = "Director mana  %d / %d" % [int(round(mana)), int(round(mana_max))]
 
 
+func set_ultimate(value: float, maximum: float, ready: bool) -> void:
+	ultimate_bar.max_value = maximum
+	ultimate_bar.value = value
+	_ultimate_ready = ready
+	if ready:
+		ultimate_label.text = "Overlord ultimate  READY"
+		ultimate_bar.modulate = Color(1.0, 0.95, 0.55, 1.0)
+	else:
+		ultimate_label.text = "Overlord ultimate  %d / %d" % [int(round(value)), int(round(maximum))]
+		ultimate_bar.modulate = Color.WHITE
+		ultimate_label.modulate = Color.WHITE
+
+
 func set_enemy_selection(display_name: String, cost: float, affordable: bool) -> void:
 	enemy_label.text = "Spawn  %s   cost %d" % [display_name, int(round(cost))]
 	enemy_label.modulate = Color(0.95, 0.95, 0.92, 1.0) if affordable else Color(1.0, 0.45, 0.4, 1.0)
@@ -60,6 +85,28 @@ func set_powerup(seconds_left: float) -> void:
 		powerup_label.modulate = Color(0.96, 0.97, 0.98, 1.0)
 
 
+func show_ability_popup() -> void:
+	if ability_popup != null and ability_popup.has_method("show_popup"):
+		ability_popup.show_popup()
+
+
+func hide_ability_popup() -> void:
+	if ability_popup != null and ability_popup.has_method("hide_popup"):
+		ability_popup.hide_popup()
+
+
+func set_ability_availability(freeze_ok: bool, lightning_ok: bool) -> void:
+	if ability_popup != null and ability_popup.has_method("set_availability"):
+		ability_popup.set_availability(freeze_ok, lightning_ok)
+	if ability_popup != null:
+		var freeze_label: Label = ability_popup.get_node_or_null("FreezeLabel")
+		var lightning_label: Label = ability_popup.get_node_or_null("LightningLabel")
+		if freeze_label != null:
+			freeze_label.text = "Freeze" if freeze_ok else "Wait"
+		if lightning_label != null:
+			lightning_label.text = "Lightning" if lightning_ok else "No foes"
+
+
 func flash_fail(reason: String) -> void:
 	feedback_label.text = reason
 	feedback_label.modulate = Color(1.0, 0.4, 0.35, 1.0)
@@ -70,6 +117,12 @@ func flash_fail(reason: String) -> void:
 			if is_instance_valid(mana_bar):
 				mana_bar.modulate = Color.WHITE
 	)
+
+
+func flash_ability(reason: String) -> void:
+	feedback_label.text = reason
+	feedback_label.modulate = Color(1.0, 0.72, 0.4, 1.0)
+	_feedback_left = GameConfig.MANA_FAIL_FEEDBACK_TIME
 
 
 func _load_icons() -> void:

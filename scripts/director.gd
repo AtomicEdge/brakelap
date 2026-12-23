@@ -104,6 +104,24 @@ func _spawn_fx(enemy: Node) -> void:
 	fx.global_position = (enemy as Node2D).global_position
 
 
+func spawn_free_zombie_at(pos: Vector2) -> Node:
+	## Horde wave helper. Costs no mana and does not change the selected type.
+	if _arena == null:
+		return null
+	var packed: PackedScene = load("res://scenes/goblin.tscn")
+	if packed == null:
+		return null
+	var enemy: Node = packed.instantiate()
+	_arena.add_child(enemy)
+	if enemy is Node2D:
+		(enemy as Node2D).global_position = pos
+	if enemy.has_method("setup_from_arena") and _arena.has_method("get_player"):
+		enemy.setup_from_arena(_arena.get_player())
+	_spawn_fx(enemy)
+	enemy_spawned.emit(enemy)
+	return enemy
+
+
 func spawn_position_for_edge(edge: String) -> Vector2:
 	var size := GameConfig.ARENA_SIZE
 	var inset := GameConfig.SPAWN_EDGE_INSET

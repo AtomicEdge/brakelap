@@ -31,7 +31,7 @@ func _update_ai(_delta: float) -> void:
 	if offset.length() <= GameConfig.TANK_SIT_DISTANCE:
 		velocity = Vector2.ZERO
 		return
-	velocity = offset.normalized() * move_speed
+	velocity = offset.normalized() * current_move_speed()
 
 
 func is_sitting_on_pickup() -> bool:
