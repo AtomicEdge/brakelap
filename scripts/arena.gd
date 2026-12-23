@@ -12,6 +12,7 @@ var _pending_winner: String = ""
 
 @onready var player: CharacterBody2D = $Player
 @onready var director: Node = $Director
+@onready var abilities: Node = $OverlordAbilities
 @onready var hud: CanvasLayer = $HUD
 @onready var pause_layer: CanvasLayer = $PauseLayer
 @onready var pickups_root: Node2D = $Pickups
@@ -28,11 +29,15 @@ func _ready() -> void:
 	_spawn_objectives()
 	_spawn_powerup()
 	director.setup(self)
+	abilities.setup(self)
 	player.lives_changed.connect(_on_lives_changed)
 	player.died.connect(_on_player_died)
 	director.mana_changed.connect(_on_mana_changed)
 	director.selection_changed.connect(_on_selection_changed)
 	director.spawn_failed.connect(_on_spawn_failed)
+	abilities.ultimate_changed.connect(_on_ultimate_changed)
+	abilities.popup_changed.connect(_on_popup_changed)
+	abilities.ability_refused.connect(_on_ability_refused)
 	Session.disconnect_pause_changed.connect(_on_disconnect_pause_changed)
 	_refresh_hud()
 	_on_disconnect_pause_changed(Session.disconnect_paused)
@@ -58,6 +63,8 @@ func _process(delta: float) -> void:
 
 	hud.set_powerup(player.powerup_left)
 	hud.set_enemy_selection(director.selected_name(), director.selected_cost(), director.mana + 0.001 >= director.selected_cost())
+	if abilities != null:
+		hud.set_ability_availability(abilities.freeze_available(), abilities.lightning_available())
 
 
 func get_player() -> Node2D:
@@ -133,6 +140,8 @@ func _on_player_died() -> void:
 func _begin_end_hold(winner: String) -> void:
 	_pending_winner = winner
 	_end_hold_left = GameConfig.ROUND_END_HOLD
+	if abilities != null and abilities.has_method("clear_effects"):
+		abilities.clear_effects()
 
 
 func _on_mana_changed(mana: float, mana_max: float) -> void:
@@ -148,6 +157,21 @@ func _on_spawn_failed(reason: String) -> void:
 	hud.flash_fail(reason)
 
 
+func _on_ultimate_changed(value: float, maximum: float, ready: bool) -> void:
+	hud.set_ultimate(value, maximum, ready)
+
+
+func _on_popup_changed(is_visible: bool) -> void:
+	if is_visible:
+		hud.show_ability_popup()
+	else:
+		hud.hide_ability_popup()
+
+
+func _on_ability_refused(reason: String) -> void:
+	hud.flash_ability(reason)
+
+
 func _on_disconnect_pause_changed(paused: bool) -> void:
 	pause_layer.visible = paused
 	if paused:
@@ -161,6 +185,8 @@ func _refresh_hud() -> void:
 	hud.set_mana(director.mana, GameConfig.MANA_MAX)
 	hud.set_enemy_selection(director.selected_name(), director.selected_cost(), true)
 	hud.set_powerup(0.0)
+	hud.set_ultimate(0.0, GameConfig.ULTIMATE_MAX, false)
+	hud.hide_ability_popup()
 
 
 func _apply_floor() -> void:

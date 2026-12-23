@@ -164,8 +164,24 @@ func _keyboard_director_just_pressed(button: JoyButton) -> bool:
 			return key_just_pressed(KEY_E)
 		JOY_BUTTON_START:
 			return key_just_pressed(KEY_ENTER)
+		JOY_BUTTON_DPAD_LEFT:
+			return key_just_pressed(KEY_F)
+		JOY_BUTTON_DPAD_RIGHT:
+			return key_just_pressed(KEY_H)
+		JOY_BUTTON_DPAD_UP:
+			return key_just_pressed(KEY_T)
+		JOY_BUTTON_DPAD_DOWN:
+			return key_just_pressed(KEY_G)
 		_:
 			return false
+
+
+func overlord_dpad_just_pressed(device: int, button: JoyButton) -> bool:
+	## Ability picks use the Overlord pad only. Title-screen resolution still
+	## reads D-pad left/right on its own, and only while the title is showing.
+	if device == GameConfig.KEYBOARD_DIRECTOR_DEVICE:
+		return _keyboard_director_just_pressed(button)
+	return joy_just_pressed(device, button)
 
 
 func _deadzone(raw: Vector2, deadzone: float) -> Vector2:
@@ -182,7 +198,7 @@ func _button_key(device: int, button: JoyButton) -> String:
 
 func _tracked_keys() -> Array[Key]:
 	return [
-		KEY_A, KEY_B, KEY_D, KEY_E, KEY_I, KEY_J, KEY_K, KEY_L, KEY_Q, KEY_S, KEY_W,
+		KEY_A, KEY_B, KEY_D, KEY_E, KEY_F, KEY_G, KEY_H, KEY_I, KEY_J, KEY_K, KEY_L, KEY_Q, KEY_S, KEY_T, KEY_W,
 		KEY_1, KEY_2, KEY_ENTER, KEY_ESCAPE, KEY_SPACE, KEY_BACKSPACE,
 		KEY_LEFT, KEY_RIGHT, KEY_UP, KEY_DOWN,
 	]
