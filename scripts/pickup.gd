@@ -18,10 +18,13 @@ func _ready() -> void:
 	monitorable = true
 	collision_layer = 8
 	collision_mask = 1
+	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_update_sprite()
 
 
 func _process(delta: float) -> void:
 	pulse += delta * 3.2
+	_update_sprite()
 	queue_redraw()
 
 
@@ -53,40 +56,22 @@ func _on_body_entered(body: Node) -> void:
 		collect()
 
 
+func _update_sprite() -> void:
+	var sprite := get_node_or_null("Sprite") as Sprite2D
+	if sprite == null:
+		return
+	sprite.visible = not collected
+	sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	sprite.scale = Vector2(GameConfig.SPRITE_SCALE, GameConfig.SPRITE_SCALE)
+	var frame := 1 if sin(pulse) > 0.0 else 0
+	if kind == Kind.OBJECTIVE:
+		sprite.texture = load("res://assets/sprites/objective_%d.png" % frame)
+	else:
+		sprite.texture = load("res://assets/sprites/powerup_%d.png" % frame)
+	sprite.position.y = -2.0 * float(frame)
+
+
 func _draw() -> void:
 	if collected:
 		return
-	if kind == Kind.OBJECTIVE:
-		_draw_objective()
-	else:
-		_draw_powerup()
-
-
-func _draw_objective() -> void:
-	var bob := sin(pulse) * 2.0
-	var glow := 0.35 + 0.15 * sin(pulse * 1.4)
-	draw_circle(Vector2(0, bob), GameConfig.OBJECTIVE_RADIUS + 8.0, Color(0.98, 0.82, 0.28, glow * 0.35))
-	var diamond := PackedVector2Array([
-		Vector2(0, -14 + bob),
-		Vector2(12, bob),
-		Vector2(0, 14 + bob),
-		Vector2(-12, bob),
-	])
-	draw_colored_polygon(diamond, Color(0.98, 0.8, 0.22, 1.0))
-	draw_polyline(diamond + PackedVector2Array([diamond[0]]), Color(1.0, 0.95, 0.7, 1.0), 2.0)
-
-
-func _draw_powerup() -> void:
-	var bob := sin(pulse * 1.3) * 3.0
-	draw_circle(Vector2(0, bob), GameConfig.POWERUP_RADIUS + 10.0, Color(0.35, 0.85, 1.0, 0.22))
-	draw_circle(Vector2(0, bob), GameConfig.POWERUP_RADIUS, Color(0.28, 0.72, 0.98, 1.0))
-	# Lightning bolt so it never reads as an objective diamond.
-	var bolt := PackedVector2Array([
-		Vector2(2, -10 + bob),
-		Vector2(-5, 1 + bob),
-		Vector2(0, 1 + bob),
-		Vector2(-2, 10 + bob),
-		Vector2(6, -1 + bob),
-		Vector2(1, -1 + bob),
-	])
-	draw_colored_polygon(bolt, Color(0.95, 0.98, 1.0, 1.0))
+	draw_rect(Rect2(-10, 12, 20, 4), Color(0, 0, 0, 0.25), true)

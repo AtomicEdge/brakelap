@@ -6,6 +6,7 @@ var round_over := false
 var powerup_respawn_left := 0.0
 var round_layout: Dictionary = {}
 var _powerup_spawn_count := 0
+var floor_kind: String = "grass"
 
 @onready var player: CharacterBody2D = $Player
 @onready var director: Node = $Director
@@ -17,6 +18,7 @@ var _powerup_spawn_count := 0
 
 func _ready() -> void:
 	add_to_group("arena")
+	_apply_floor()
 	objectives_total = GameConfig.OBJECTIVE_COUNT
 	round_layout = PickupPlacer.generate_round_layout()
 	_spawn_objectives()
@@ -144,20 +146,26 @@ func _refresh_hud() -> void:
 	hud.set_powerup(0.0)
 
 
+func _apply_floor() -> void:
+	floor_kind = Session.pick_floor_kind()
+	var sprite := Sprite2D.new()
+	sprite.name = "Floor"
+	sprite.centered = false
+	sprite.texture = load("res://assets/floors/%s.png" % floor_kind)
+	sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	sprite.z_index = -20
+	add_child(sprite)
+	move_child(sprite, 0)
+
+
 func _draw() -> void:
 	var size := GameConfig.ARENA_SIZE
-	draw_rect(Rect2(Vector2.ZERO, size), Color(0.07, 0.09, 0.12, 1.0), true)
-	var grid := Color(1, 1, 1, 0.045)
-	var step := 64.0
-	var x := 0.0
-	while x <= size.x:
-		draw_line(Vector2(x, 0.0), Vector2(x, size.y), grid, 1.0)
-		x += step
-	var y := 0.0
-	while y <= size.y:
-		draw_line(Vector2(0.0, y), Vector2(size.x, y), grid, 1.0)
-		y += step
-	draw_rect(Rect2(Vector2.ZERO, size), Color(0.24, 0.78, 0.88, 0.28), false, 3.0)
+	# Pixel-aligned frame so the arena edge matches the floor pixels.
+	var edge := Color(0.11, 0.08, 0.07, 0.85)
+	draw_rect(Rect2(0, 0, size.x, 2), edge, true)
+	draw_rect(Rect2(0, size.y - 2, size.x, 2), edge, true)
+	draw_rect(Rect2(0, 0, 2, size.y), edge, true)
+	draw_rect(Rect2(size.x - 2, 0, 2, size.y), edge, true)
 	# Soft edge markers so Director spawns read clearly.
 	draw_string(ThemeDB.fallback_font, Vector2(size.x * 0.5 - 18, GameConfig.HUD_TOP + 8), "Y", HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color(0.95, 0.85, 0.3, 0.35))
 	draw_string(ThemeDB.fallback_font, Vector2(size.x - 28, size.y * 0.5), "B", HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color(0.9, 0.3, 0.28, 0.35))

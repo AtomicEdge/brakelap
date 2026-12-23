@@ -22,12 +22,15 @@ func _update_ai(_delta: float) -> void:
 	velocity = offset.normalized() * move_speed
 
 
-func _draw() -> void:
-	var fill := _flash_color(Color(0.38, 0.78, 0.32, 1.0))
-	var shade := _flash_color(Color(0.18, 0.42, 0.16, 1.0))
-	draw_circle(Vector2.ZERO, body_radius, fill)
-	draw_circle(Vector2(-4, -3), 2.2, Color(0.08, 0.1, 0.08, 1.0))
-	draw_circle(Vector2(4, -3), 2.2, Color(0.08, 0.1, 0.08, 1.0))
-	draw_colored_polygon(PackedVector2Array([Vector2(-10, -8), Vector2(-16, -16), Vector2(-4, -10)]), shade)
-	draw_colored_polygon(PackedVector2Array([Vector2(10, -8), Vector2(16, -16), Vector2(4, -10)]), shade)
-	draw_arc(Vector2(0, 2), 5.0, 0.2, PI - 0.2, 8, Color(0.1, 0.18, 0.08, 1.0), 1.6)
+var _anim := 0.0
+
+
+func _update_sprite() -> void:
+	super._update_sprite()
+	var sprite := _sprite()
+	if sprite == null:
+		return
+	_anim += get_physics_process_delta_time() * 10.0
+	var frame := 1 if velocity.length() > 8.0 and int(_anim) % 2 == 0 else 0
+	var face := _facing_name(velocity) if velocity.length() > 4.0 else "down"
+	sprite.texture = load("res://assets/sprites/goblin_%s_%d.png" % [face, frame])

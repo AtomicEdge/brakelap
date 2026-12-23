@@ -90,8 +90,18 @@ func try_spawn(edge: String) -> bool:
 		(enemy as Node2D).global_position = spawn_position_for_edge(edge)
 	if enemy.has_method("setup_from_arena") and _arena.has_method("get_player"):
 		enemy.setup_from_arena(_arena.get_player())
+	_spawn_fx(enemy)
 	enemy_spawned.emit(enemy)
 	return true
+
+
+func _spawn_fx(enemy: Node) -> void:
+	if _arena == null or not (enemy is Node2D):
+		return
+	var packed: PackedScene = load("res://scenes/spawn_fx.tscn")
+	var fx: Node2D = packed.instantiate()
+	_arena.add_child(fx)
+	fx.global_position = (enemy as Node2D).global_position
 
 
 func spawn_position_for_edge(edge: String) -> Vector2:

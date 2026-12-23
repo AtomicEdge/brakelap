@@ -66,18 +66,32 @@ func _best_objective() -> Node2D:
 	return best
 
 
+var _anim := 0.0
+var _face := "down"
+
+
+func _update_sprite() -> void:
+	super._update_sprite()
+	var sprite := _sprite()
+	if sprite == null:
+		return
+	_anim += get_physics_process_delta_time() * 6.0
+	if velocity.length() > 4.0:
+		_face = _facing_name(velocity)
+	var frame := 1 if velocity.length() > 4.0 and int(_anim) % 2 == 0 else 0
+	sprite.texture = load("res://assets/sprites/tank_%s_%d.png" % [_face, frame])
+
+
 func _draw() -> void:
-	var fill := _flash_color(Color(0.72, 0.38, 0.22, 1.0))
-	var plate := _flash_color(Color(0.42, 0.22, 0.14, 1.0))
-	draw_circle(Vector2.ZERO, body_radius, fill)
-	draw_circle(Vector2.ZERO, body_radius - 7.0, plate)
-	draw_circle(Vector2(-8, -6), 3.0, Color(0.95, 0.82, 0.4, 1.0))
-	draw_circle(Vector2(8, -6), 3.0, Color(0.95, 0.82, 0.4, 1.0))
-	draw_rect(Rect2(-12, 6, 24, 6), Color(0.2, 0.12, 0.08, 1.0), true)
+	super._draw()
 	# Health pips so the Player can see the Tank is shootable.
-	var pip_w := 5.0
-	var total_w := float(max_health) * (pip_w + 2.0)
+	var pip_w := 4.0
+	var gap := 2.0
+	var total_w := float(max_health) * pip_w + float(max_health - 1) * gap
 	var start_x := -total_w * 0.5
+	var pip_y := -body_radius - 12.0
 	for i in range(max_health):
-		var col := Color(0.95, 0.35, 0.28, 1.0) if i < health else Color(0.2, 0.12, 0.1, 0.8)
-		draw_rect(Rect2(start_x + float(i) * (pip_w + 2.0), -body_radius - 10.0, pip_w, 4.0), col, true)
+		var x := start_x + float(i) * (pip_w + gap)
+		draw_rect(Rect2(x - 1.0, pip_y - 1.0, pip_w + 2.0, 6.0), Color(0.11, 0.08, 0.09, 1.0), true)
+		var col := Color(0.95, 0.35, 0.28, 1.0) if i < health else Color(0.22, 0.14, 0.14, 1.0)
+		draw_rect(Rect2(x, pip_y, pip_w, 4.0), col, true)

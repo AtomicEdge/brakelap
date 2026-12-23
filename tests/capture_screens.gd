@@ -34,6 +34,22 @@ func _run() -> void:
 
 	await _tap_joy(0, JOY_BUTTON_START)
 	await _wait_frames(8)
+	await _capture_floor_round("midround_gameplay.png")
+
+	for kind in GameConfig.FLOOR_KINDS:
+		Session.forced_floor_kind = kind
+		Session.play_again()
+		await _wait_frames(8)
+		await _capture_floor_round("floor_%s.png" % kind)
+
+	Session.forced_floor_kind = ""
+	Session.finish_round("player")
+	await _wait_frames(8)
+	await _save_shot("end_screen.png")
+	get_tree().quit()
+
+
+func _capture_floor_round(filename: String) -> void:
 	var arena := Session.current_screen()
 	var director: Node = arena.get_node("Director")
 	director.mana = GameConfig.MANA_MAX
@@ -42,13 +58,15 @@ func _run() -> void:
 	director.mana = GameConfig.MANA_MAX
 	director.selected_index = 1
 	director.try_spawn("right")
-	await _wait_seconds(0.8)
-	await _save_shot("midround_gameplay.png")
-
-	Session.finish_round("player")
-	await _wait_frames(8)
-	await _save_shot("end_screen.png")
-	get_tree().quit()
+	await get_tree().process_frame
+	await _save_shot(filename.replace(".png", "_spawn.png"))
+	# Hold aim so bullets and facing are visible in the floor shots.
+	_joy_axis(0, JOY_AXIS_RIGHT_X, 1.0)
+	_joy_axis(0, JOY_AXIS_LEFT_X, 0.35)
+	await _wait_seconds(0.55)
+	await _save_shot(filename)
+	_joy_axis(0, JOY_AXIS_RIGHT_X, 0.0)
+	_joy_axis(0, JOY_AXIS_LEFT_X, 0.0)
 
 
 func _tap_joy(device: int, button: JoyButton) -> void:
@@ -56,6 +74,14 @@ func _tap_joy(device: int, button: JoyButton) -> void:
 	await _wait_frames(3)
 	_joy_button(device, button, false)
 	await _wait_frames(3)
+
+
+func _joy_axis(device: int, axis: JoyAxis, value: float) -> void:
+	var event := InputEventJoypadMotion.new()
+	event.device = device
+	event.axis = axis
+	event.axis_value = value
+	Input.parse_input_event(event)
 
 
 func _joy_button(device: int, button: JoyButton, pressed: bool) -> void:

@@ -37,6 +37,8 @@ func _run() -> void:
 	await _test_fire_rate_powerup()
 	await _test_replay_and_title()
 	await _test_disconnect_pause()
+	await _test_floors_load_and_do_not_repeat()
+	await _test_pixel_sprites_and_collision()
 	print("=== Results: %d passed, %d failed ===" % [_passed, _failed])
 	get_tree().quit(0 if _failed == 0 else 1)
 
@@ -325,6 +327,79 @@ func _test_disconnect_pause() -> void:
 	await _wait_frames(3)
 	_check(not Session.disconnect_paused, "reconnect resumes the round")
 	_check(not get_tree().paused, "scene tree unpauses after reconnect")
+
+
+func _test_floors_load_and_do_not_repeat() -> void:
+	Session.forced_floor_kind = ""
+	Session.last_floor_kind = ""
+	for kind in GameConfig.FLOOR_KINDS:
+		Session.forced_floor_kind = kind
+		await _start_standard_round()
+		_check(_arena().floor_kind == kind, "%s floor loads" % kind)
+		var floor_node := _arena().get_node_or_null("Floor")
+		_check(floor_node != null and floor_node.texture != null, "%s floor texture is present" % kind)
+		_check(ResourceLoader.exists("res://assets/floors/%s.png" % kind), "%s floor file exists" % kind)
+
+	Session.forced_floor_kind = ""
+	Session.last_floor_kind = ""
+	var previous := ""
+	var saw_change := false
+	for i in range(8):
+		await _start_standard_round()
+		var kind: String = _arena().floor_kind
+		_check(kind in GameConfig.FLOOR_KINDS, "round picks a known floor")
+		if previous != "":
+			_check(kind != previous, "consecutive rounds use a different floor")
+			if kind != previous:
+				saw_change = true
+		previous = kind
+	_check(saw_change, "floor changes between rounds")
+
+
+func _test_pixel_sprites_and_collision() -> void:
+	var sprite_paths: PackedStringArray = [
+		"res://assets/sprites/player_right_0.png",
+		"res://assets/sprites/player_left_0.png",
+		"res://assets/sprites/player_up_0.png",
+		"res://assets/sprites/player_down_0.png",
+		"res://assets/sprites/goblin_right_0.png",
+		"res://assets/sprites/tank_right_0.png",
+		"res://assets/sprites/objective_0.png",
+		"res://assets/sprites/powerup_0.png",
+		"res://assets/sprites/bullet.png",
+		"res://assets/sprites/spawn_0.png",
+	]
+	for path in sprite_paths:
+		_check(ResourceLoader.exists(path), "%s exists" % path.get_file())
+		var tex: Texture2D = load(path)
+		_check(tex != null and tex.get_width() > 0, "%s loads as a texture" % path.get_file())
+
+	await _start_standard_round()
+	var player := _player()
+	var player_shape := player.get_node("CollisionShape2D").shape as CircleShape2D
+	_check(player_shape != null and is_equal_approx(player_shape.radius, GameConfig.PLAYER_RADIUS), "Player collision matches the drawn sprite radius")
+	_check(player.get_node_or_null("Sprite") != null, "Player uses a sprite node")
+
+	var director := _director()
+	director.mana = GameConfig.MANA_MAX
+	director.selected_index = 0
+	director.try_spawn("left")
+	await _wait_frames(2)
+	var goblin := _latest_enemy()
+	var goblin_shape := goblin.get_node("CollisionShape2D").shape as CircleShape2D
+	_check(goblin_shape != null and is_equal_approx(goblin_shape.radius, GameConfig.GOBLIN_RADIUS), "Goblin collision matches the drawn sprite radius")
+
+	director.mana = GameConfig.MANA_MAX
+	director.selected_index = 1
+	director.try_spawn("right")
+	await _wait_frames(2)
+	var tank := _latest_enemy()
+	var tank_shape := tank.get_node("CollisionShape2D").shape as CircleShape2D
+	_check(tank_shape != null and is_equal_approx(tank_shape.radius, GameConfig.TANK_RADIUS), "Tank collision matches the drawn sprite radius")
+
+	var objective := _nearest_objective(player.global_position)
+	var objective_shape := objective.get_node("CollisionShape2D").shape as CircleShape2D
+	_check(objective_shape != null and is_equal_approx(objective_shape.radius, GameConfig.OBJECTIVE_RADIUS), "Objective collision matches the drawn gem")
 
 
 func _goto_title() -> void:

@@ -13,9 +13,11 @@ const HUD_TOP := 78.0
 # PICKUP_EDGE_CHANCE is the chance a pickup lands in the edge band rather than
 # further in. Raise it to hug the walls more; lower it to allow more inner spots.
 const OBJECTIVE_COUNT := 5
-const OBJECTIVE_RADIUS := 16.0
-const OBJECTIVE_COLLECT_RADIUS := 22.0
-const POWERUP_RADIUS := 14.0
+const OBJECTIVE_RADIUS := 12.0
+const OBJECTIVE_COLLECT_RADIUS := 20.0
+const POWERUP_RADIUS := 12.0
+const SPRITE_SCALE := 2.0
+const FLOOR_KINDS: PackedStringArray = ["grass", "mud", "sand"]
 const POWERUP_DURATION := 8.0
 const POWERUP_RESPAWN := 9.0
 const PICKUP_EDGE_CHANCE := 0.82
@@ -29,7 +31,7 @@ const PICKUP_PLACE_ATTEMPTS := 80
 const PLAYER_SPEED := 255.0
 const PLAYER_LIVES := 3
 const PLAYER_INVULN_TIME := 1.4
-const PLAYER_RADIUS := 13.0
+const PLAYER_RADIUS := 14.0
 const PLAYER_SPAWN := Vector2(640, 400)
 const PLAYER_FIRE_RATE := 4.0
 const PLAYER_FIRE_RATE_POWERED := 9.0
@@ -41,7 +43,7 @@ const PLAYER_HIT_KNOCKBACK := 220.0
 const BULLET_SPEED := 560.0
 const BULLET_LIFETIME := 1.15
 const BULLET_DAMAGE := 1
-const BULLET_RADIUS := 4.0
+const BULLET_RADIUS := 6.0
 
 # --- Director mana ---
 const MANA_MAX := 100.0
@@ -55,13 +57,13 @@ const SPAWN_EDGE_PADDING := 90.0
 const GOBLIN_SPEED := 198.0
 const GOBLIN_HEALTH := 1
 const GOBLIN_MANA_COST := 12.0
-const GOBLIN_RADIUS := 12.0
+const GOBLIN_RADIUS := 14.0
 
 # --- Tank: slow, tough, blocks paths and sits on pickups ---
 const TANK_SPEED := 74.0
 const TANK_HEALTH := 8
 const TANK_MANA_COST := 36.0
-const TANK_RADIUS := 28.0
+const TANK_RADIUS := 30.0
 const TANK_SIT_DISTANCE := 8.0
 const TANK_BLOCK_LOOKAHEAD := 96.0
 

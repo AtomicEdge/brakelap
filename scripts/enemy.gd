@@ -21,12 +21,12 @@ func _ready() -> void:
 func _physics_process(delta: float) -> void:
 	if hit_flash > 0.0:
 		hit_flash = maxf(hit_flash - delta, 0.0)
-		queue_redraw()
 	_resolve_player()
 	_update_ai(delta)
 	move_and_slide()
 	_clamp_to_arena()
 	_try_contact_player()
+	_update_sprite()
 	queue_redraw()
 
 
@@ -76,3 +76,28 @@ func _flash_color(base: Color) -> Color:
 	if hit_flash > 0.0:
 		return base.lerp(Color.WHITE, 0.75)
 	return base
+
+
+func _sprite() -> Sprite2D:
+	return get_node_or_null("Sprite") as Sprite2D
+
+
+func _update_sprite() -> void:
+	var sprite := _sprite()
+	if sprite == null:
+		return
+	sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	sprite.scale = Vector2(GameConfig.SPRITE_SCALE, GameConfig.SPRITE_SCALE)
+	sprite.modulate = Color(1.6, 1.6, 1.6, 1.0) if hit_flash > 0.0 else Color.WHITE
+
+
+func _facing_name(dir: Vector2) -> String:
+	if dir.length() < 0.1:
+		return "down"
+	if absf(dir.x) > absf(dir.y):
+		return "right" if dir.x >= 0.0 else "left"
+	return "down" if dir.y >= 0.0 else "up"
+
+
+func _draw() -> void:
+	draw_rect(Rect2(-body_radius, body_radius - 2.0, body_radius * 2.0, 4.0), Color(0, 0, 0, 0.28), true)

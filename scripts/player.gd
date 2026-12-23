@@ -14,6 +14,7 @@ var knockback := Vector2.ZERO
 var facing := 1.0
 
 @onready var muzzle: Marker2D = $Muzzle
+@onready var sprite: Sprite2D = $Sprite
 
 
 func _ready() -> void:
@@ -23,6 +24,10 @@ func _ready() -> void:
 	collision_mask = 2 + 16
 	lives = GameConfig.PLAYER_LIVES
 	lives_changed.emit(lives)
+	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	sprite.scale = Vector2(GameConfig.SPRITE_SCALE, GameConfig.SPRITE_SCALE)
+	_update_sprite()
 
 
 func _physics_process(delta: float) -> void:
@@ -54,6 +59,7 @@ func _physics_process(delta: float) -> void:
 	if aim != Vector2.ZERO:
 		_try_fire()
 
+	_update_sprite()
 	queue_redraw()
 
 
@@ -99,31 +105,28 @@ func _clamp_to_arena() -> void:
 	global_position.y = clampf(global_position.y, GameConfig.HUD_TOP, size.y - margin)
 
 
-func _draw() -> void:
+func _update_sprite() -> void:
 	var blink := invuln_left > 0.0 and int(invuln_left * 12.0) % 2 == 0
-	if blink:
-		return
-
-	var body := Color(0.93, 0.86, 0.72, 1.0)
-	var accent := Color(0.24, 0.78, 0.88, 1.0)
+	sprite.visible = not blink
+	var face := _aim_facing()
+	var frame := 1 if absf(sin(walk_phase)) > 0.45 else 0
+	sprite.texture = load("res://assets/sprites/player_%s_%d.png" % [face, frame])
 	if powerup_left > 0.0:
-		accent = Color(0.4, 0.85, 1.0, 1.0)
+		sprite.modulate = Color(0.75, 0.95, 1.15, 1.0)
+	else:
+		sprite.modulate = Color.WHITE
 
-	var swing := sin(walk_phase) * 7.0
-	var arm := sin(walk_phase + PI) * 6.0
 
-	# Shadow
-	draw_circle(Vector2(0, 16), 9.0, Color(0, 0, 0, 0.28))
-	# Legs
-	draw_line(Vector2(0, 6), Vector2(-5.0 - swing * 0.15, 16 + swing * 0.25), body, 2.4)
-	draw_line(Vector2(0, 6), Vector2(5.0 + swing * 0.15, 16 - swing * 0.25), body, 2.4)
-	# Torso
-	draw_line(Vector2(0, -6), Vector2(0, 7), accent, 3.0)
-	# Arms, gun arm follows aim
-	var gun := aim_dir * 12.0
-	draw_line(Vector2(0, -2), Vector2(-7.0 * facing, 4.0 + arm * 0.2), body, 2.2)
-	draw_line(Vector2(0, -2), gun, body, 2.2)
-	draw_circle(gun, 2.4, Color(1.0, 0.92, 0.45, 1.0))
-	# Head
-	draw_circle(Vector2(0, -13), 6.2, body)
-	draw_circle(Vector2(2.2 * facing, -14), 1.2, Color(0.12, 0.12, 0.14, 1.0))
+func _aim_facing() -> String:
+	if absf(aim_dir.x) > absf(aim_dir.y):
+		return "right" if aim_dir.x >= 0.0 else "left"
+	if aim_dir.y < 0.0:
+		return "up"
+	if aim_dir.y > 0.0:
+		return "down"
+	return "right" if facing >= 0.0 else "left"
+
+
+func _draw() -> void:
+	# Pixel shadow under the sprite so the figure reads on every floor.
+	draw_rect(Rect2(-8, 16, 16, 4), Color(0, 0, 0, 0.28), true)

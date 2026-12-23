@@ -12,6 +12,9 @@ var round_active: bool = false
 var disconnect_paused: bool = false
 var disconnected_device: int = -1
 var disconnected_role: String = ""
+var last_floor_kind: String = ""
+var current_floor_kind: String = ""
+var forced_floor_kind: String = ""
 
 
 func _ready() -> void:
@@ -94,6 +97,22 @@ func clear_device(device: int) -> void:
 		changed = true
 	if changed:
 		roles_changed.emit()
+
+
+func pick_floor_kind() -> String:
+	if forced_floor_kind in GameConfig.FLOOR_KINDS:
+		current_floor_kind = forced_floor_kind
+		last_floor_kind = current_floor_kind
+		return current_floor_kind
+	var choices: Array[String] = []
+	for kind in GameConfig.FLOOR_KINDS:
+		if kind != last_floor_kind:
+			choices.append(kind)
+	if choices.is_empty():
+		choices.append("grass")
+	current_floor_kind = choices[randi() % choices.size()]
+	last_floor_kind = current_floor_kind
+	return current_floor_kind
 
 
 func start_round() -> void:
