@@ -1,9 +1,10 @@
-[gd_scene load_steps=8 format=3]
+[gd_scene load_steps=9 format=3]
 
 [ext_resource type="Script" path="res://scripts/arena.gd" id="1_arena"]
 [ext_resource type="PackedScene" path="res://scenes/player.tscn" id="2_player"]
 [ext_resource type="Script" path="res://scripts/director.gd" id="3_director"]
 [ext_resource type="PackedScene" path="res://scenes/hud.tscn" id="4_hud"]
+[ext_resource type="PackedScene" path="res://scenes/splat_layer.tscn" id="5_splats"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_h"]
 size = Vector2(1400, 40)
@@ -34,6 +35,8 @@ shape = SubResource("RectangleShape2D_v")
 [node name="Right" type="CollisionShape2D" parent="Walls"]
 position = Vector2(1300, 360)
 shape = SubResource("RectangleShape2D_v")
+
+[node name="SplatLayer" parent="." instance=ExtResource("5_splats")]
 
 [node name="Pickups" type="Node2D" parent="."]
 

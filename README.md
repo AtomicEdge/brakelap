@@ -21,7 +21,7 @@ cd brakelap
 2. Press **B** on the other controller to join as the Director.
 3. The two roles must be on different pads. Press **A** or **B** again to swap or re-pick, or **X** to leave a role.
 4. When both roles are filled, press **Start** (Menu) to begin.
-5. The Player wins by collecting all **5** gold objective pickups. Those pickups, and the fire-rate power-up, spawn in new random places each round, usually near the arena edge. Each round also picks a grass, mud, or sand cartoon floor, never the same floor twice in a row. The Director wins if the Player loses all **3** lives.
+5. The Player wins by collecting all **5** gold objective pickups. Those pickups, and the fire-rate power-up, spawn in new random places each round, usually near the arena edge. Each round also picks a grass, mud, or sand cartoon floor, never the same floor twice in a row. The Director wins if the Player loses all **3** lives. Killed Zombies leave green blood, killed Robots leave oil, and Player hits leave red blood. Those marks stay on the floor until the next round.
 6. After a round, **A** plays again with the same roles, **B** returns to the title screen.
 
 If a controller disconnects mid-round, the game pauses with a message. Reconnect that pad to resume, or press Start / Esc to return to the title screen.
@@ -37,7 +37,7 @@ Each role reads only its own controller device ID. One pad never drives the othe
 | Move | Left stick (D-pad also works) |
 | Aim and fire | Right stick (twin-stick; firing while the stick is held out) |
 
-The Player has 3 lives and a short invulnerability flash after a hit. A blue lightning pickup raises fire rate for a few seconds.
+The Player has 3 lives and a short invulnerability flash after a hit. A hit leaves a small red splat; losing the last life leaves a much larger pool. A blue lightning pickup raises fire rate for a few seconds.
 
 ### Director
 
@@ -102,7 +102,8 @@ Enemy type names, scenes, and costs are listed in [`scripts/enemy_catalog.gd`](s
 | `assets/floors/` | Original cartoon grass, mud, and sand arena floors |
 | `assets/pickups/` | Kenney objective gem |
 | `assets/sprites/` | Original cartoon power-up, bullets, and spawn puffs |
-| `tools/generate_toon_art.py` | Rebuilds the original floors and arena sprites |
+| `assets/splats/` | Original cartoon blood and oil marks that stay on the floor |
+| `tools/generate_toon_art.py` | Rebuilds the original floors, arena sprites, and ground splats |
 
 ## Pull future updates
 

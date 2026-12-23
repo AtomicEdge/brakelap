@@ -2,8 +2,9 @@
 """Bake original smooth cartoon arena art for Brakelap.
 
 Kenney packs checked for this project did not include a calm, seam-free
-top-down grass / mud / sand floor, a fire-rate badge, a readable shot, or a
-cartoon spawn puff that matches Toon Characters. Those pieces are drawn here.
+top-down grass / mud / sand floor, a fire-rate badge, a readable shot, a
+cartoon spawn puff, or lasting blood / oil splats that match Toon Characters.
+Those pieces are drawn here.
 The objective gem is Kenney's New Platformer Pack sprite and is not generated.
 """
 
@@ -18,6 +19,7 @@ from PIL import Image, ImageDraw, ImageFilter
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 FLOOR_DIR = os.path.join(ROOT, "assets", "floors")
 SPRITE_DIR = os.path.join(ROOT, "assets", "sprites")
+SPLAT_DIR = os.path.join(ROOT, "assets", "splats")
 
 W, H = 1280, 720
 SCALE = 4  # draw large, then shrink so edges stay smooth
@@ -223,9 +225,111 @@ def make_spawn(frame: int) -> Image.Image:
     return _down(im, (size, size))
 
 
+def _splat_palette(kind: str) -> dict:
+    if kind == "green":
+        # Bright toxic green with a dark rim so it stays readable on olive grass.
+        return {
+            "outline": (18, 72, 28, 255),
+            "fill": (78, 206, 58, 255),
+            "shade": (46, 150, 42, 255),
+            "highlight": (186, 236, 108, 200),
+            "sheen": None,
+        }
+    if kind == "oil":
+        # Near-black with a cool sheen. Not brown, so it cannot read as mud.
+        return {
+            "outline": (6, 8, 12, 255),
+            "fill": (14, 16, 22, 255),
+            "shade": (8, 9, 13, 255),
+            "highlight": (92, 118, 148, 170),
+            "sheen": (64, 92, 128, 150),
+        }
+    # Player blood: chunky cartoon red.
+    return {
+        "outline": (112, 22, 30, 255),
+        "fill": (198, 44, 50, 255),
+        "shade": (156, 28, 36, 255),
+        "highlight": (236, 104, 96, 190),
+        "sheen": None,
+    }
+
+
+def _blob(draw: ImageDraw.ImageDraw, cx: float, cy: float, rx: float, ry: float, fill) -> None:
+    draw.ellipse((cx - rx, cy - ry, cx + rx, cy + ry), fill=fill)
+
+
+def make_splat(kind: str, variant: int, death: bool = False) -> Image.Image:
+    size = 512 if death else 256
+    rng = _rng(1100 + variant * 37 + (80 if death else 0) + (0 if kind == "red" else 17 if kind == "green" else 41))
+    pal = _splat_palette(kind)
+    im = _new((size * SCALE, size * SCALE), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(im)
+    cx = cy = size * SCALE / 2.0
+    body = (0.30 if death else 0.26) * size * SCALE
+    outline_pad = 7.0 * SCALE
+
+    lobes = 7 if death else 5
+    offsets = []
+    for i in range(lobes):
+        ang = (i / float(lobes)) * math.tau + rng.uniform(-0.28, 0.28) + variant * 0.35
+        dist = body * rng.uniform(0.08, 0.42 if death else 0.34)
+        rx = body * rng.uniform(0.42, 0.78 if death else 0.70)
+        ry = rx * rng.uniform(0.62, 0.96)
+        offsets.append((ang, dist, rx, ry))
+
+    def _paint(pad: float, fill) -> None:
+        _blob(draw, cx, cy, body * 0.72 + pad, body * 0.62 + pad, fill)
+        for ang, dist, rx, ry in offsets:
+            px = cx + math.cos(ang) * dist
+            py = cy + math.sin(ang) * dist * 0.86
+            _blob(draw, px, py, rx + pad, ry + pad, fill)
+
+    _paint(outline_pad, pal["outline"])
+    _paint(0.0, pal["fill"])
+    _blob(draw, cx - body * 0.08, cy + body * 0.06, body * 0.38, body * 0.30, pal["shade"])
+
+    drops = 9 if death else 5
+    for i in range(drops):
+        ang = rng.uniform(0.0, math.tau)
+        dist = body * rng.uniform(0.78, 1.28 if death else 1.12)
+        rr = body * rng.uniform(0.07, 0.16 if death else 0.13)
+        px = cx + math.cos(ang) * dist
+        py = cy + math.sin(ang) * dist * 0.88
+        _blob(draw, px, py, rr + outline_pad * 0.55, rr * 0.86 + outline_pad * 0.55, pal["outline"])
+        _blob(draw, px, py, rr, rr * 0.86, pal["fill"])
+
+    hi = Image.new("RGBA", im.size, (0, 0, 0, 0))
+    hd = ImageDraw.Draw(hi)
+    _blob(hd, cx - body * 0.22, cy - body * 0.20, body * 0.28, body * 0.16, pal["highlight"])
+    if pal["sheen"] is not None:
+        # Cool streak so oil reads as wet metal fluid rather than a mud puddle.
+        sx = cx + body * 0.10
+        sy = cy - body * 0.04
+        hd.ellipse((sx - body * 0.34, sy - body * 0.08, sx + body * 0.30, sy + body * 0.07), fill=pal["sheen"])
+        hd.ellipse((sx - body * 0.12, sy - body * 0.18, sx + body * 0.18, sy - body * 0.04), fill=pal["highlight"])
+    im.alpha_composite(hi)
+    im = im.filter(ImageFilter.GaussianBlur(radius=1.35))
+    return _down(im, (size, size))
+
+
+def make_droplet(kind: str) -> Image.Image:
+    size = 48
+    pal = _splat_palette(kind)
+    im = _new((size * SCALE, size * SCALE), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(im)
+    cx = cy = size * SCALE / 2.0
+    r = 11.0 * SCALE
+    _blob(draw, cx, cy, r + 3.2 * SCALE, r * 0.92 + 3.2 * SCALE, pal["outline"])
+    _blob(draw, cx, cy, r, r * 0.92, pal["fill"])
+    _blob(draw, cx - r * 0.28, cy - r * 0.30, r * 0.34, r * 0.22, pal["highlight"])
+    im = im.filter(ImageFilter.GaussianBlur(radius=1.1))
+    return _down(im, (size, size))
+
+
 def main() -> None:
     os.makedirs(FLOOR_DIR, exist_ok=True)
     os.makedirs(SPRITE_DIR, exist_ok=True)
+    os.makedirs(SPLAT_DIR, exist_ok=True)
     make_grass().save(os.path.join(FLOOR_DIR, "grass.png"))
     make_mud().save(os.path.join(FLOOR_DIR, "mud.png"))
     make_sand().save(os.path.join(FLOOR_DIR, "sand.png"))
@@ -233,7 +337,13 @@ def main() -> None:
     make_bullet().save(os.path.join(SPRITE_DIR, "bullet.png"))
     for i in range(3):
         make_spawn(i).save(os.path.join(SPRITE_DIR, "spawn_%d.png" % i))
-    print("wrote floors and original arena sprites")
+    for kind in ("red", "green", "oil"):
+        for variant in range(4):
+            make_splat(kind, variant, False).save(os.path.join(SPLAT_DIR, "splat_%s_%d.png" % (kind, variant)))
+        make_droplet(kind).save(os.path.join(SPLAT_DIR, "droplet_%s.png" % kind))
+    for variant in range(3):
+        make_splat("red", variant, True).save(os.path.join(SPLAT_DIR, "splat_red_death_%d.png" % variant))
+    print("wrote floors, original arena sprites, and ground splats")
 
 
 if __name__ == "__main__":
