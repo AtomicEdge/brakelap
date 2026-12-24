@@ -7,6 +7,7 @@ extends Node
 
 var current_screen: Node = null
 var under_screen: Node = null
+var held_arena: Node = null
 var render_viewport: SubViewport = null
 var design_camera: Camera2D = null
 var screen_host: Node = null
@@ -35,13 +36,15 @@ func show_arena() -> void:
 
 func show_result() -> void:
 	# Keep the finished arena under a translucent result overlay so the
-	# battlefield, including a death pose, stays visible behind the token.
+	# battlefield, death pose, and ground marks stay visible behind the token.
 	if current_screen != null and is_instance_valid(current_screen) and String(current_screen.name) == "Result":
 		return
-	if current_screen != null and is_instance_valid(current_screen) and String(current_screen.name) == "Arena":
+	if current_screen != null and is_instance_valid(current_screen) and current_screen.is_in_group("arena"):
 		under_screen = current_screen
+		held_arena = current_screen
+		held_arena.process_mode = Node.PROCESS_MODE_DISABLED
+		_hide_arena_hud(held_arena)
 		current_screen = null
-		_hide_arena_hud(under_screen)
 	else:
 		_clear_screens()
 	_swap("res://scenes/result.tscn")
@@ -52,6 +55,15 @@ func _hide_arena_hud(arena: Node) -> void:
 	var hud := arena.get_node_or_null("HUD")
 	if hud != null:
 		hud.visible = false
+
+
+func _drop_held_arena() -> void:
+	if held_arena != null and is_instance_valid(held_arena):
+		if screen_host != null and held_arena.get_parent() == screen_host:
+			screen_host.remove_child(held_arena)
+		held_arena.queue_free()
+	held_arena = null
+	under_screen = null
 
 
 func _setup_display() -> void:
@@ -104,10 +116,7 @@ func _clear_screens() -> void:
 		screen_host.remove_child(current_screen)
 		current_screen.queue_free()
 		current_screen = null
-	if under_screen != null and is_instance_valid(under_screen):
-		screen_host.remove_child(under_screen)
-		under_screen.queue_free()
-		under_screen = null
+	_drop_held_arena()
 
 
 func _swap(path: String) -> void:
