@@ -474,6 +474,7 @@ func _test_role_names_and_win_tokens() -> void:
 	_check(result != null and String(result.name) == "Result", "Champion win reaches the result overlay")
 	_check(result.has_method("winner_token_path") and String(result.winner_token_path()).ends_with("champion_wins.png"), "Champion win shows the Champion WINS token")
 	_check(result.get_node("Title").text.contains("Champion"), "Champion win token screen names the Champion")
+	await _check_win_layout(result, "Champion")
 
 	await _tap_joy(PLAYER_DEV, JOY_BUTTON_A)
 	await _wait_frames(6)
@@ -486,6 +487,7 @@ func _test_role_names_and_win_tokens() -> void:
 	_check(result.has_method("winner_token_path") and String(result.winner_token_path()).ends_with("overlord_wins.png"), "Overlord win shows the Overlord WINS token")
 	_check(result.get_node("Title").text.contains("Overlord"), "Overlord win token screen names the Overlord")
 	_check(result.get_node("Detail").text.contains("Champion"), "Overlord win detail names the Champion")
+	await _check_win_layout(result, "Overlord")
 
 
 func _test_slam_audio_and_replay() -> void:
@@ -633,6 +635,38 @@ func _wait_physics(count: int) -> void:
 
 func _wait_seconds(seconds: float) -> void:
 	await get_tree().create_timer(seconds).timeout
+
+
+func _check_win_layout(result: Node, winner_name: String) -> void:
+	var waited := 0.0
+	while result != null and not bool(result.slam_settled) and waited < 2.0:
+		await _wait_seconds(0.05)
+		waited += 0.05
+	_check(result != null and bool(result.slam_settled), "%s win token finishes settling" % winner_name)
+	var token: Control = result.get_node("WinnerToken")
+	var token_top := token.position.y
+	_check(token_top >= 8.0, "%s win token top stays on screen" % winner_name)
+	var game_root := get_tree().get_first_node_in_group("game_root")
+	var hud_hidden := true
+	if game_root != null and game_root.under_screen != null:
+		var hud := game_root.under_screen.get_node_or_null("HUD")
+		hud_hidden = hud == null or not hud.visible
+	_check(hud_hidden, "%s win screen hides the top bar so the token is fully visible" % winner_name)
+
+	var a_icon: Control = result.get_node("AIcon")
+	var b_icon: Control = result.get_node("BIcon")
+	var play_again: Control = result.get_node("PlayAgainLabel")
+	var title_screen: Control = result.get_node("TitleScreenLabel")
+	var a_center := a_icon.position.y + a_icon.size.y * 0.5
+	var b_center := b_icon.position.y + b_icon.size.y * 0.5
+	var play_center := play_again.position.y + play_again.size.y * 0.5
+	var title_center := title_screen.position.y + title_screen.size.y * 0.5
+	_check(absf(a_center - play_center) <= 4.0, "%s win A icon lines up with play again" % winner_name)
+	_check(absf(b_center - title_center) <= 4.0, "%s win B icon lines up with title screen" % winner_name)
+	_check(a_icon.position.x + a_icon.size.x <= play_again.position.x + 1.0, "%s win A icon sits beside play again" % winner_name)
+	_check(b_icon.position.x + b_icon.size.x <= title_screen.position.x + 1.0, "%s win B icon sits beside title screen" % winner_name)
+	_check(play_again.text.contains("play again"), "%s win screen labels play again" % winner_name)
+	_check(title_screen.text.contains("title screen"), "%s win screen labels title screen" % winner_name)
 
 
 func _current_scene_name() -> String:

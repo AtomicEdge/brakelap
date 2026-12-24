@@ -50,7 +50,13 @@ func _ready() -> void:
 		detail_label.text = "The Champion ran out of lives."
 		token.texture = load("res://assets/logos/overlord_wins.png")
 		announcer_path = "res://assets/audio/overlord_wins.wav"
-	prompt_label.text = "A / Enter  —  play again          B / Esc  —  title screen"
+	prompt_label.text = "play again          title screen"
+	var play_again := get_node_or_null("PlayAgainLabel") as Label
+	var title_screen := get_node_or_null("TitleScreenLabel") as Label
+	if play_again != null:
+		play_again.text = "play again"
+	if title_screen != null:
+		title_screen.text = "title screen"
 	thud_player.stream = load("res://assets/audio/token_thud.wav")
 	cheer_player.stream = load("res://assets/audio/crowd_cheer.wav")
 	announcer_player.stream = load(announcer_path)

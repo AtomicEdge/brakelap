@@ -41,9 +41,17 @@ func show_result() -> void:
 	if current_screen != null and is_instance_valid(current_screen) and String(current_screen.name) == "Arena":
 		under_screen = current_screen
 		current_screen = null
+		_hide_arena_hud(under_screen)
 	else:
 		_clear_screens()
 	_swap("res://scenes/result.tscn")
+
+
+func _hide_arena_hud(arena: Node) -> void:
+	# The HUD CanvasLayer draws above the result overlay and would clip the token.
+	var hud := arena.get_node_or_null("HUD")
+	if hud != null:
+		hud.visible = false
 
 
 func _setup_display() -> void:

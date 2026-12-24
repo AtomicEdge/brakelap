@@ -10,7 +10,7 @@ func types() -> Array[Dictionary]:
 			"display_name": "Zombie",
 			"scene_path": "res://scenes/goblin.tscn",
 			"mana_cost": GameConfig.GOBLIN_MANA_COST,
-			"blurb": "Fast and fragile. Chases the Player.",
+			"blurb": "Fast and fragile. Chases the Champion.",
 		},
 		{
 			"id": "tank",

@@ -22,8 +22,8 @@ func _boot() -> void:
 func _run() -> void:
 	await _capture_titles(Vector2i(1280, 720), "")
 	await _capture_titles(Vector2i(3840, 2160), "_4k")
+	await _capture_arena(Vector2i(1280, 720), "")
 	await _capture_wins(Vector2i(1280, 720), "")
-	await _capture_wins(Vector2i(3840, 2160), "_4k")
 	get_tree().quit()
 
 
@@ -39,6 +39,16 @@ func _capture_titles(size: Vector2i, suffix: String) -> void:
 	await _save_shot("title_roles_both%s.png" % suffix)
 
 
+func _capture_arena(size: Vector2i, suffix: String) -> void:
+	ResolutionSettings.set_resolution(size, false)
+	await _goto_title()
+	await _tap_joy(0, JOY_BUTTON_A)
+	await _tap_joy(1, JOY_BUTTON_B)
+	await _tap_joy(0, JOY_BUTTON_START)
+	await _wait_frames(10)
+	await _save_shot("arena_hud_720p.png" if suffix == "" else "arena_hud%s.png" % suffix)
+
+
 func _capture_wins(size: Vector2i, suffix: String) -> void:
 	ResolutionSettings.set_resolution(size, false)
 	await _goto_title()
@@ -48,12 +58,12 @@ func _capture_wins(size: Vector2i, suffix: String) -> void:
 	await _wait_frames(8)
 	await _win_as_champion()
 	await _wait_seconds(GameConfig.ROUND_END_HOLD + 1.35)
-	await _save_shot("win_champion%s.png" % suffix)
+	await _save_shot("win_champion_720p_clear.png" if suffix == "" else "win_champion%s.png" % suffix)
 	await _tap_joy(0, JOY_BUTTON_A)
 	await _wait_frames(8)
 	await _win_as_overlord()
 	await _wait_seconds(GameConfig.ROUND_END_HOLD + 1.35)
-	await _save_shot("win_overlord%s.png" % suffix)
+	await _save_shot("win_overlord_720p_clear.png" if suffix == "" else "win_overlord%s.png" % suffix)
 
 
 func _win_as_champion() -> void:
