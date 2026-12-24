@@ -1,6 +1,6 @@
 extends Area2D
 
-enum Kind { OBJECTIVE, POWERUP }
+enum Kind { OBJECTIVE, POWERUP, MARACA }
 
 @export var kind: Kind = Kind.OBJECTIVE
 
@@ -13,6 +13,8 @@ func _ready() -> void:
 		add_to_group("objectives")
 	else:
 		add_to_group("powerups")
+		if kind == Kind.MARACA:
+			add_to_group("maracas")
 	body_entered.connect(_on_body_entered)
 	monitoring = true
 	monitorable = true
@@ -45,6 +47,11 @@ func collect() -> void:
 		var arena := get_tree().get_first_node_in_group("arena")
 		if arena != null and arena.has_method("on_objective_collected"):
 			arena.on_objective_collected()
+	elif kind == Kind.MARACA:
+		var arena := get_tree().get_first_node_in_group("arena")
+		if arena != null and arena.has_method("on_maraca_collected"):
+			arena.on_maraca_collected()
+		call_deferred("queue_free")
 	else:
 		var arena := get_tree().get_first_node_in_group("arena")
 		if arena != null and arena.has_method("on_powerup_collected"):
@@ -69,6 +76,10 @@ func _update_sprite() -> void:
 	if kind == Kind.OBJECTIVE:
 		sprite.texture = load("res://assets/pickups/objective.png")
 		sprite.scale = Vector2(GameConfig.PICKUP_DRAW_SCALE, GameConfig.PICKUP_DRAW_SCALE) * bob
+	elif kind == Kind.MARACA:
+		sprite.texture = load("res://assets/sprites/maraca.png")
+		var maraca_scale := GameConfig.draw_scale_for_texture(sprite.texture, GameConfig.MARACA_DRAW_SCALE, GameConfig.MARACA_SOURCE_SIZE)
+		sprite.scale = Vector2(maraca_scale, maraca_scale) * bob
 	else:
 		sprite.texture = load("res://assets/sprites/powerup.png")
 		var draw_scale := GameConfig.draw_scale_for_texture(sprite.texture, GameConfig.POWERUP_DRAW_SCALE, GameConfig.POWERUP_SOURCE_SIZE)

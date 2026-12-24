@@ -17,6 +17,7 @@ var _pending_winner: String = ""
 @onready var pause_layer: CanvasLayer = $PauseLayer
 @onready var pickups_root: Node2D = $Pickups
 @onready var bullets_root: Node2D = $Bullets
+@onready var maraca_party: Node = $MaracaParty
 @onready var splat_layer: Node2D = $SplatLayer
 
 
@@ -62,10 +63,13 @@ func _process(delta: float) -> void:
 		if powerup_respawn_left <= 0.0 and get_tree().get_nodes_in_group("powerups").is_empty():
 			_spawn_powerup()
 
-	hud.set_powerup(player.powerup_left)
-	hud.set_enemy_selection(director.selected_name(), director.selected_cost(), director.mana + 0.001 >= director.selected_cost())
+	hud.set_powerup(player.powerup_left, maraca_party.dance_left if maraca_party != null else 0.0)
+	var affordable: bool = director.surge_active or director.mana + 0.001 >= director.selected_cost()
+	hud.set_enemy_selection(director.selected_name(), director.selected_cost(), affordable, director.surge_active)
+	hud.set_surge(maraca_party.surge_left if maraca_party != null else 0.0)
 	if abilities != null:
 		hud.set_ability_availability(abilities.freeze_available(), abilities.lightning_available())
+	queue_redraw()
 
 
 func get_player() -> Node2D:
@@ -96,7 +100,14 @@ func on_objective_collected() -> void:
 func on_powerup_collected() -> void:
 	player.apply_powerup()
 	powerup_respawn_left = GameConfig.POWERUP_RESPAWN
-	hud.set_powerup(player.powerup_left)
+	hud.set_powerup(player.powerup_left, maraca_party.dance_left if maraca_party != null else 0.0)
+
+
+func on_maraca_collected() -> void:
+	if maraca_party != null and maraca_party.has_method("start_dance"):
+		maraca_party.start_dance()
+	powerup_respawn_left = GameConfig.POWERUP_RESPAWN
+	hud.set_powerup(player.powerup_left, maraca_party.dance_left if maraca_party != null else 0.0)
 
 
 func leave_kill_splat(character_kind: String, world_pos: Vector2) -> void:
@@ -134,7 +145,8 @@ func _spawn_objectives() -> void:
 func _spawn_powerup() -> void:
 	if not get_tree().get_nodes_in_group("powerups").is_empty():
 		return
-	var packed: PackedScene = load("res://scenes/powerup.tscn")
+	var kind := PickupPlacer.choose_powerup_kind()
+	var packed: PackedScene = load("res://scenes/maraca.tscn" if kind == "maraca" else "res://scenes/powerup.tscn")
 	var pickup: Area2D = packed.instantiate()
 	add_child(pickup)
 	var occupied: Array[Vector2] = []
@@ -164,17 +176,21 @@ func _on_player_died() -> void:
 func _begin_end_hold(winner: String) -> void:
 	_pending_winner = winner
 	_end_hold_left = GameConfig.ROUND_END_HOLD
+	if maraca_party != null and maraca_party.has_method("stop_all"):
+		maraca_party.stop_all()
 	if abilities != null and abilities.has_method("clear_effects"):
 		abilities.clear_effects()
 
 
 func _on_mana_changed(mana: float, mana_max: float) -> void:
 	hud.set_mana(mana, mana_max)
-	hud.set_enemy_selection(director.selected_name(), director.selected_cost(), mana + 0.001 >= director.selected_cost())
+	var affordable: bool = director.surge_active or mana + 0.001 >= director.selected_cost()
+	hud.set_enemy_selection(director.selected_name(), director.selected_cost(), affordable, director.surge_active)
 
 
 func _on_selection_changed(_index: int) -> void:
-	hud.set_enemy_selection(director.selected_name(), director.selected_cost(), director.mana + 0.001 >= director.selected_cost())
+	var affordable: bool = director.surge_active or director.mana + 0.001 >= director.selected_cost()
+	hud.set_enemy_selection(director.selected_name(), director.selected_cost(), affordable, director.surge_active)
 
 
 func _on_spawn_failed(reason: String) -> void:
@@ -208,7 +224,8 @@ func _refresh_hud() -> void:
 	hud.set_objectives(objectives_collected, objectives_total)
 	hud.set_mana(director.mana, GameConfig.MANA_MAX)
 	hud.set_enemy_selection(director.selected_name(), director.selected_cost(), true)
-	hud.set_powerup(0.0)
+	hud.set_powerup(0.0, 0.0)
+	hud.set_surge(0.0)
 	hud.set_ultimate(0.0, GameConfig.ULTIMATE_MAX, false)
 	hud.hide_ability_popup()
 
@@ -238,6 +255,18 @@ func _draw() -> void:
 	draw_rect(Rect2(0, size.y - 2, size.x, 2), edge, true)
 	draw_rect(Rect2(0, 0, 2, size.y), edge, true)
 	draw_rect(Rect2(size.x - 2, 0, 2, size.y), edge, true)
+	if maraca_party != null and maraca_party.has_method("is_surging") and maraca_party.is_surging():
+		var pulse := 0.45 + 0.25 * sin(Time.get_ticks_msec() / 90.0)
+		var surge := Color(0.72, 0.12, 0.38, pulse)
+		var thick := 10.0
+		draw_rect(Rect2(0, GameConfig.HUD_TOP, size.x, thick), surge, true)
+		draw_rect(Rect2(0, size.y - thick, size.x, thick), surge, true)
+		draw_rect(Rect2(0, GameConfig.HUD_TOP, thick, size.y - GameConfig.HUD_TOP), surge, true)
+		draw_rect(Rect2(size.x - thick, GameConfig.HUD_TOP, thick, size.y - GameConfig.HUD_TOP), surge, true)
+	elif maraca_party != null and maraca_party.cue_active:
+		var cue := Color(0.95, 0.78, 0.22, 0.55)
+		draw_rect(Rect2(0, GameConfig.HUD_TOP, size.x, 6.0), cue, true)
+		draw_rect(Rect2(0, size.y - 6.0, size.x, 6.0), cue, true)
 	# Soft edge markers so Director spawns read clearly.
 	draw_string(ThemeDB.fallback_font, Vector2(size.x * 0.5 - 18, GameConfig.HUD_TOP + 8), "Y", HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color(0.95, 0.85, 0.3, 0.35))
 	draw_string(ThemeDB.fallback_font, Vector2(size.x - 28, size.y * 0.5), "B", HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color(0.9, 0.3, 0.28, 0.35))
