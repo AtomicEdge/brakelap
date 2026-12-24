@@ -39,6 +39,7 @@ func _run() -> void:
 	await _test_disconnect_pause()
 	await _test_floors_load_and_do_not_repeat()
 	await _test_sprites_animation_and_collision()
+	await _test_ground_splats()
 	print("=== Results: %d passed, %d failed ===" % [_passed, _failed])
 	get_tree().quit(0 if _failed == 0 else 1)
 
@@ -362,6 +363,10 @@ func _test_sprites_animation_and_collision() -> void:
 		"res://assets/sprites/powerup.png",
 		"res://assets/sprites/bullet.png",
 		"res://assets/sprites/spawn_0.png",
+		"res://assets/splats/splat_red_0.png",
+		"res://assets/splats/splat_green_0.png",
+		"res://assets/splats/splat_oil_0.png",
+		"res://assets/splats/splat_red_death_0.png",
 		"res://assets/floors/grass.png",
 		"res://assets/floors/mud.png",
 		"res://assets/floors/sand.png",
@@ -439,6 +444,137 @@ func _test_sprites_animation_and_collision() -> void:
 
 	var floor_node := _arena().get_node_or_null("Floor")
 	_check(floor_node != null and floor_node.texture_filter == CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS, "floor uses smooth texture filtering")
+
+
+func _test_ground_splats() -> void:
+	await _start_standard_round()
+	var arena := _arena()
+	var player := _player()
+	var director := _director()
+	_check(arena.splat_count() == 0, "a new round starts with no ground marks")
+	_check(arena.splat_layer.z_index < 0, "splat layer draws below characters and pickups")
+	_check(arena.get_node("Floor").z_index < arena.splat_layer.z_index, "splat layer draws above the floor")
+
+	director.mana = GameConfig.MANA_MAX
+	director.selected_index = 0
+	_check(director.try_spawn("left"), "splat test can spawn a Zombie")
+	await _wait_frames(2)
+	var zombie := _latest_enemy()
+	_check(zombie != null, "Zombie is present for the kill splat check")
+	var zombie_pos: Vector2 = zombie.global_position
+	zombie.take_damage(GameConfig.GOBLIN_HEALTH)
+	await _wait_frames(2)
+	var zombie_splats: Array = arena.splat_layer.splats_of_kind("zombie")
+	_check(zombie_splats.size() == 1, "killing a Zombie leaves one green blood splat")
+	if zombie_splats.size() == 1:
+		var mark: Node2D = zombie_splats[0]
+		_check(mark.global_position.distance_to(zombie_pos) < 1.5, "Zombie blood lands where the Zombie was killed")
+		_check(String(mark.get_meta("splat_kind")) == "zombie", "Zombie splat is tagged as zombie blood")
+		_check(mark.get_node_or_null("CollisionShape2D") == null, "Zombie splat has no collision shape")
+
+	director.mana = GameConfig.MANA_MAX
+	director.selected_index = 1
+	_check(director.try_spawn("right"), "splat test can spawn a Robot")
+	await _wait_frames(2)
+	var robot := _latest_enemy()
+	_check(robot != null, "Robot is present for the oil splat check")
+	var robot_pos: Vector2 = robot.global_position
+	robot.take_damage(1)
+	await _wait_frames(1)
+	_check(arena.splat_layer.splats_of_kind("robot").is_empty(), "damaging a Robot without killing it leaves no oil")
+	robot.take_damage(GameConfig.TANK_HEALTH)
+	await _wait_frames(2)
+	var oil_splats: Array = arena.splat_layer.splats_of_kind("robot")
+	_check(oil_splats.size() == 1, "killing a Robot leaves one oil splat")
+	if oil_splats.size() == 1:
+		var oil: Node2D = oil_splats[0]
+		_check(oil.global_position.distance_to(robot_pos) < 1.5, "Robot oil lands where the Robot was killed")
+		_check(String(oil.get_meta("splat_kind")) == "robot", "Robot splat is tagged as oil")
+
+	director.mana = GameConfig.MANA_MAX
+	director.selected_index = 0
+	director.try_spawn("top")
+	await _wait_frames(2)
+	var leftover := _latest_enemy()
+	var before_despawn: int = arena.splat_count()
+	if leftover != null:
+		leftover.queue_free()
+	await _wait_frames(2)
+	_check(arena.splat_count() == before_despawn, "an enemy removed without a kill leaves no splat")
+
+	player.invuln_left = 0.0
+	var hit_pos: Vector2 = player.global_position
+	player.try_hit(player.global_position + Vector2(12, 0))
+	await _wait_frames(2)
+	var hit_splats: Array = arena.splat_layer.splats_of_kind("player_hit")
+	_check(hit_splats.size() == 1, "losing a heart leaves one red hit splat")
+	var hit_radius := 0.0
+	if hit_splats.size() == 1:
+		var hit_mark: Node2D = hit_splats[0]
+		hit_radius = float(hit_mark.get_meta("splat_radius"))
+		_check(hit_mark.global_position.distance_to(hit_pos) < 1.5, "hit blood lands where the Player was hit")
+		_check(String(hit_mark.get_meta("splat_kind")) == "player_hit", "hit splat is tagged as Player blood")
+
+	var persisted: int = arena.splat_count()
+	await _wait_seconds(0.7)
+	_check(arena.splat_count() == persisted, "splats stay on the ground for the rest of the round")
+	_check(persisted >= 3, "kill and hit marks remain together during the round")
+
+	player.invuln_left = 0.0
+	player.lives = 1
+	player.try_hit(player.global_position + Vector2(8, 0))
+	await _wait_frames(2)
+	var death_splats: Array = arena.splat_layer.splats_of_kind("player_death")
+	_check(death_splats.size() == 1, "losing the last heart leaves a death pool")
+	_check(arena.splat_layer.splats_of_kind("player_hit").size() == 1, "the last heart uses the death pool rather than a second hit splat")
+	if death_splats.size() == 1 and hit_radius > 0.0:
+		var death_radius := float(death_splats[0].get_meta("splat_radius"))
+		_check(death_radius > hit_radius * 2.2, "the death pool is dramatically larger than a hit splat")
+		_check(death_radius * 2.0 >= 196.0 * 2.7, "the death pool is about three times its previous width")
+		_check(float(death_splats[0].get_meta("splat_spread", 1.0)) < 0.45, "the death pool starts small and spreads from the body")
+	_check(is_equal_approx(GameConfig.SPLAT_HIT_SIZE, 58.0), "hit splats keep their previous size")
+	_check(is_equal_approx(GameConfig.SPLAT_KILL_SIZE, 70.0), "zombie blood keeps its previous size")
+	_check(is_equal_approx(GameConfig.SPLAT_OIL_SIZE, 82.0), "robot oil keeps its previous size")
+	var death_tex: Texture2D = load("res://assets/splats/splat_red_death_0.png")
+	_check(death_tex != null and death_tex.get_width() >= 2048, "the death pool art is large enough to stay sharp at 4K")
+
+	await _wait_seconds(GameConfig.SPLAT_DEATH_SPREAD_TIME + 0.06)
+	_check(arena.splat_layer.death_spread_finished(), "the death pool finishes spreading before the result screen")
+	_check(arena.splat_layer.splats_of_kind("player_death").size() == 1, "the spread death pool stays for the rest of the round")
+
+	await _wait_seconds(GameConfig.ROUND_END_HOLD + 0.12)
+	_check(_current_scene_name() == "Result", "death still reaches the result screen")
+	var held := get_tree().get_first_node_in_group("arena")
+	_check(held != null, "the finished arena stays under the result screen")
+	if held != null:
+		_check(held.splat_count() >= 4, "splats remain visible behind the win/lose screen")
+		_check(held.splat_layer.splats_of_kind("player_death").size() == 1, "the death pool is still there behind the result screen")
+
+	await _tap_joy(PLAYER_DEV, JOY_BUTTON_A)
+	await _wait_frames(6)
+	_check(_current_scene_name() == "Arena", "A starts a new round after the death result")
+	_check(_arena().splat_count() == 0, "a new round clears every splat")
+
+	# Hundreds of lasting marks should stay in the tree; old ones are not culled.
+	var layer: Node = _arena().splat_layer
+	for i in range(240):
+		layer.add_splat("zombie", Vector2(80.0 + float(i % 20) * 50.0, 140.0 + float(i / 20) * 40.0))
+	_check(_arena().splat_count() == 240, "a long round can keep hundreds of splats without removing old ones")
+	await _wait_seconds(0.35)
+	_check(_arena().splat_count() == 240, "old splats are still present after waiting")
+
+	# Output resolution must not move a mark in the 1280x720 design space.
+	var placed := Vector2(412, 318)
+	for size in ResolutionSettings.RESOLUTIONS:
+		ResolutionSettings.set_resolution(size, false)
+		await _wait_frames(3)
+		await _start_standard_round()
+		var sized_arena := _arena()
+		var mark: Node2D = sized_arena.splat_layer.add_splat("zombie", placed)
+		_check(ResolutionSettings.render_viewport().size == size, "splat round draws at %s" % ResolutionSettings.label_for(size))
+		_check(mark.global_position.distance_to(placed) < 0.5, "splat stays at the kill position at %s" % ResolutionSettings.label_for(size))
+		_check(sized_arena.splat_count() == 1, "resolution change does not drop the splat at %s" % ResolutionSettings.label_for(size))
+	ResolutionSettings.set_resolution(ResolutionSettings.DEFAULT_SIZE, false)
 
 
 func _goto_title() -> void:

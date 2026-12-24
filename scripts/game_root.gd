@@ -6,6 +6,7 @@ extends Node
 ## while gameplay stays in the 1280x720 design space.
 
 var current_screen: Node = null
+var held_arena: Node = null
 var render_viewport: SubViewport = null
 var design_camera: Camera2D = null
 var screen_host: Node = null
@@ -23,15 +24,32 @@ func _ready() -> void:
 
 
 func show_title() -> void:
+	_drop_held_arena()
 	_swap("res://scenes/title.tscn")
 
 
 func show_arena() -> void:
+	_drop_held_arena()
 	_swap("res://scenes/arena.tscn")
 
 
 func show_result() -> void:
+	# Keep the finished arena under the result so ground marks stay visible.
+	if current_screen != null and is_instance_valid(current_screen) and current_screen.is_in_group("arena"):
+		held_arena = current_screen
+		held_arena.process_mode = Node.PROCESS_MODE_DISABLED
+		if held_arena.has_node("HUD"):
+			held_arena.get_node("HUD").visible = false
+		current_screen = null
 	_swap("res://scenes/result.tscn")
+
+
+func _drop_held_arena() -> void:
+	if held_arena != null and is_instance_valid(held_arena):
+		if screen_host != null and held_arena.get_parent() == screen_host:
+			screen_host.remove_child(held_arena)
+		held_arena.queue_free()
+	held_arena = null
 
 
 func _setup_display() -> void:
