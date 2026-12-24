@@ -39,6 +39,8 @@ func _run() -> void:
 	await _test_lightning_does_not_move_dancers()
 	await _test_horde_joins_dance()
 	await _test_dance_and_surge_leave_ultimate_alone()
+	await _test_dancing_kills_leave_blood_and_oil()
+	await _test_new_round_clears_splats_dance_and_surge()
 	print("=== Results: %d passed, %d failed ===" % [_passed, _failed])
 	get_tree().quit(0 if _failed == 0 else 1)
 
@@ -155,7 +157,7 @@ func _test_pause_and_round_reset() -> void:
 	_player().try_hit(_player().global_position)
 	await _wait_seconds(GameConfig.ROUND_END_HOLD + 0.12)
 	_check(_current_scene_name() == "Result", "loss ends the round during a dance")
-	_check(get_tree().get_first_node_in_group("maraca_party") == null, "loss clears the maraca party")
+	_check(_held_party_stopped(), "loss stops the dance on the held arena")
 
 	await _tap_joy(PLAYER_DEV, JOY_BUTTON_A)
 	await _wait_frames(6)
@@ -276,7 +278,7 @@ func _test_surge_pause_and_reset() -> void:
 	_arena().on_objective_collected()
 	await _wait_seconds(GameConfig.ROUND_END_HOLD + 0.12)
 	_check(_current_scene_name() == "Result", "win during a surge reaches the result screen")
-	_check(get_tree().get_first_node_in_group("maraca_party") == null, "win clears the surge")
+	_check(_held_party_stopped(), "win stops the surge on the held arena")
 
 
 func _test_wave_stays_smooth() -> void:
@@ -394,6 +396,88 @@ func _test_dance_and_surge_leave_ultimate_alone() -> void:
 	_check(abilities.ultimate < 55.0, "the surge does not fill the ultimate bar")
 	_check(abilities.ultimate > 35.0, "the surge does not spend the ultimate bar")
 	_check(not abilities.is_ready(), "the surge does not ready the ultimate")
+
+
+func _test_dancing_kills_leave_blood_and_oil() -> void:
+	await _start_maraca_round()
+	var director := _director()
+	var arena := _arena()
+	director.mana = GameConfig.MANA_MAX
+	director.selected_index = 0
+	director.try_spawn("left")
+	director.mana = GameConfig.MANA_MAX
+	director.selected_index = 1
+	director.try_spawn("right")
+	await _wait_frames(3)
+	await _collect_maraca()
+	_check(_party().is_dancing(), "dance is active before the dancing splat kills")
+	var zombie: Node2D = null
+	var robot: Node2D = null
+	for enemy in get_tree().get_nodes_in_group("enemies"):
+		if enemy.has_method("is_sitting_on_pickup"):
+			robot = enemy
+		else:
+			zombie = enemy
+	_check(zombie != null and robot != null, "dancing splat test has a Zombie and a Robot")
+	var zombie_pos: Vector2 = zombie.global_position
+	var robot_pos: Vector2 = robot.global_position
+	zombie.take_damage(GameConfig.GOBLIN_HEALTH)
+	robot.take_damage(GameConfig.TANK_HEALTH)
+	await _wait_frames(2)
+	var blood: Array = arena.splat_layer.splats_of_kind("zombie")
+	var oil: Array = arena.splat_layer.splats_of_kind("robot")
+	_check(blood.size() == 1, "a Zombie shot while dancing still leaves green blood")
+	_check(oil.size() == 1, "a Robot shot while dancing still leaves oil")
+	if blood.size() == 1:
+		_check((blood[0] as Node2D).global_position.distance_to(zombie_pos) < 1.5, "dancing Zombie blood lands where the Zombie fell")
+	if oil.size() == 1:
+		_check((oil[0] as Node2D).global_position.distance_to(robot_pos) < 1.5, "dancing Robot oil lands where the Robot fell")
+	_check(_party().is_dancing(), "killing dancing enemies does not end the dance")
+
+
+func _test_new_round_clears_splats_dance_and_surge() -> void:
+	await _start_maraca_round()
+	var director := _director()
+	director.mana = GameConfig.MANA_MAX
+	director.selected_index = 0
+	director.try_spawn("left")
+	await _wait_frames(2)
+	await _collect_maraca()
+	_latest_enemy().take_damage(GameConfig.GOBLIN_HEALTH)
+	await _wait_frames(2)
+	_check(_arena().splat_count() >= 1, "the dance round has a splat before replay")
+	_check(_party().is_dancing(), "the dance is active before replay")
+
+	_player().lives = 1
+	_player().invuln_left = 0.0
+	_player().try_hit(_player().global_position)
+	await _wait_seconds(GameConfig.ROUND_END_HOLD + 0.12)
+	await _tap_joy(PLAYER_DEV, JOY_BUTTON_A)
+	await _wait_frames(6)
+	_check(_current_scene_name() == "Arena", "replay after a dancing kill starts a new round")
+	_check(_arena().splat_count() == 0, "a new round clears the dance splats")
+	_check(not _party().is_dancing() and not _party().is_surging(), "a new round clears the dance")
+
+	await _collect_maraca()
+	await _wait_seconds(GameConfig.MARACA_DURATION + 0.12)
+	_protect_player()
+	_check(_party().is_surging(), "surge is active before the surge replay")
+	director = _director()
+	director.selected_index = 0
+	_check(director.try_spawn("right"), "surge can spawn a Zombie for the clear check")
+	await _wait_frames(2)
+	_latest_enemy().take_damage(GameConfig.GOBLIN_HEALTH)
+	await _wait_frames(2)
+	_check(_arena().splat_count() >= 1, "the surge round has a splat before replay")
+
+	for i in range(GameConfig.OBJECTIVE_COUNT):
+		_arena().on_objective_collected()
+	await _wait_seconds(GameConfig.ROUND_END_HOLD + 0.12)
+	await _tap_joy(PLAYER_DEV, JOY_BUTTON_A)
+	await _wait_frames(6)
+	_check(_current_scene_name() == "Arena", "replay after a surge starts a new round")
+	_check(_arena().splat_count() == 0, "a new round clears the surge splats")
+	_check(not _party().is_dancing() and not _party().is_surging(), "a new round clears the surge")
 
 
 func _start_maraca_round() -> void:
@@ -518,6 +602,16 @@ func _party() -> Node:
 	if screen == null or not screen.has_node("MaracaParty"):
 		return null
 	return screen.get_node("MaracaParty")
+
+
+func _held_party_stopped() -> bool:
+	var root := get_tree().get_first_node_in_group("game_root")
+	if root == null or root.held_arena == null or not is_instance_valid(root.held_arena):
+		return get_tree().get_first_node_in_group("maraca_party") == null
+	if not root.held_arena.has_node("MaracaParty"):
+		return true
+	var party: Node = root.held_arena.get_node("MaracaParty")
+	return not party.is_dancing() and not party.is_surging()
 
 
 func _enemy_count() -> int:
