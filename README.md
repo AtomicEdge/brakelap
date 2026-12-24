@@ -45,7 +45,7 @@ Each role reads only its own controller device ID. One pad never drives the othe
 | Move | Left stick (D-pad also works) |
 | Aim and fire | Right stick (twin-stick; firing while the stick is held out) |
 
-The Player has 3 lives and a short invulnerability flash after a hit. A blue lightning pickup raises fire rate for a few seconds. A maraca pickup starts a 5-second dance: the Player keeps moving and shooting, shakes the maraca, and every Zombie and Robot freezes in a shared routine on the beat. Dancing enemies can still be shot. When the dance ends they attack again, and the Director gets a short **Overlord surge** with free spawns. Rapid fire and the maraca can be active together.
+The Player has 3 lives and a short invulnerability flash after a hit. A blue lightning pickup raises fire rate for a few seconds. A maraca pickup starts a 5-second dance: the Player keeps moving and shooting, shakes the maraca, and every Zombie and Robot freezes in a shared routine on the beat. Dancing enemies can still be shot, and they stay in place even if Overlord lightning hits them. A horde spawned during the dance joins the routine. When the dance ends they attack again, and the Director gets a short **Overlord surge** with free spawns. Rapid fire and the maraca can be active together. The dance and the surge do not fill or spend the Overlord ultimate bar.
 
 ### Director
 
@@ -58,6 +58,19 @@ The Player has 3 lives and a short invulnerability flash after a hit. A blue lig
 | Previous / next enemy type | LB / RB |
 
 Spawning spends mana. Mana recharges over time. If there is not enough mana, the spawn is refused and the HUD flashes. After a maraca dance, an **Overlord surge** lasts a few seconds: Y/B/A/X still spawn, mana is not spent, and a short cooldown limits the flood. Mana stays at the level it had when the surge began, then normal rules return.
+
+The Director also has a separate **Overlord ultimate** bar. It starts empty each round and fills by itself in 30 seconds. Mana does not fill it, and spending mana does not empty it. When the bar is full, an Xbox D-pad pops up and stays until an available ability is chosen. Using one empties the bar, hides the pop-up, and starts the 30 seconds again. The bar stores only one use. Normal spawning still works while the pop-up is showing.
+
+| Ability | Xbox D-pad | Effect |
+| --- | --- | --- |
+| Freeze | Left | Freezes the Champion for 1.5 seconds. The Champion cannot move or shoot, but can still be hurt. After thaw, freeze is unavailable for 3 seconds. |
+| Flames | Right | Marks a random spot for 1 second, then burns a blob about 4.5 Champion widths across for 6 seconds. Touching the fire costs a heart under the normal hit rules. Enemies are unharmed. |
+| Lightning | Up | Strikes every living enemy. They move at 1.5 times normal speed for 5 seconds, with crackling sparks. A second strike restarts the timer and does not stack. Unavailable when no enemies are on screen. |
+| Horde | Down | Spawns exactly 10 Zombies from one random side, spaced out over about 1 second. |
+
+An unavailable ability does not spend the ultimate bar. Only the Director’s own controller can pick an ability. The Champion’s D-pad still moves the Champion. Title-screen D-pad left / right still changes resolution only, and only while the title screen is showing.
+
+The ultimate bar pauses with the game and resets on a win, loss, replay, or return to the title screen.
 
 Enemy types in this build:
 
@@ -77,6 +90,8 @@ This stays unused unless you opt in on the title screen:
 | Player aim and fire | Arrow keys |
 | Director spawn top / right / bottom / left | I / L / K / J |
 | Director cycle enemy type | Q / E |
+| Overlord abilities: lightning / freeze / horde / flames | T / F / G / H |
+| Title resolution | Left / Right arrows |
 
 ## Tuning values
 
@@ -85,6 +100,7 @@ All gameplay numbers live in [`scripts/game_config.gd`](scripts/game_config.gd):
 - Player speed, lives, invulnerability, fire rate, powered fire rate
 - Bullet speed and lifetime
 - Mana maximum, starting mana, recharge rate, fail-feedback time
+- Overlord ultimate fill time, freeze duration and immunity, flame size / warning / burn time, lightning speed and duration, and horde count
 - Zombie and Robot speed, health, and mana cost
 - Character draw scales and animation frame lists / speeds
 - Power-up duration and respawn time
@@ -102,6 +118,7 @@ godot --headless --path . res://tests/gameplay_test.tscn
 godot --headless --path . res://tests/layout_test.tscn
 godot --headless --path . res://tests/resolution_test.tscn
 godot --headless --path . res://tests/maraca_test.tscn
+godot --headless --path . res://tests/ability_test.tscn
 ```
 
 ## Project layout
@@ -117,7 +134,10 @@ godot --headless --path . res://tests/maraca_test.tscn
 | `scripts/pickup_placer.gd` | Random edge-biased pickup layouts |
 | `scripts/game_config.gd` | Tuning values, including pickup edge bias |
 | `scripts/resolution_settings.gd` | Saved 720p / 1080p / 4K output resolution |
+| `scripts/overlord_abilities.gd` | Ultimate bar and the four D-pad abilities |
 | `assets/input_prompts/` | Kenney Xbox / keyboard prompt icons |
+| `assets/abilities/` | Original ice, flame, lightning, and ability icons |
+| `assets/sfx/` | Original ultimate and ability sounds |
 | `assets/characters/` | Kenney Toon Characters poses for Player, Zombie, and Robot |
 | `assets/floors/` | Original cartoon grass, mud, and sand arena floors |
 | `assets/pickups/` | Kenney objective gem |

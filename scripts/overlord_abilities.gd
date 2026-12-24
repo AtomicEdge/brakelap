@@ -1,0 +1,356 @@
+extends Node
+
+## Overlord ultimate bar and D-pad abilities. Independent of mana.
+
+signal ultimate_changed(value: float, maximum: float, ready: bool)
+signal popup_changed(visible: bool)
+signal ability_used(ability: String)
+signal ability_refused(reason: String)
+
+const ABILITY_FREEZE := "freeze"
+const ABILITY_FLAME := "flame"
+const ABILITY_LIGHTNING := "lightning"
+const ABILITY_HORDE := "horde"
+
+var ultimate: float = 0.0
+var popup_visible := false
+var last_refuse_reason: String = ""
+var last_horde_edge: String = ""
+var horde_spawn_positions: Array[Vector2] = []
+
+var _arena: Node = null
+var _ready_announced := false
+var _horde_left: int = 0
+var _horde_edge: String = ""
+var _horde_timer: float = 0.0
+var _horde_index: int = 0
+var _sfx: AudioStreamPlayer = null
+
+
+func setup(arena: Node) -> void:
+	_arena = arena
+	ultimate = 0.0
+	popup_visible = false
+	_ready_announced = false
+	_clear_horde()
+	_ensure_sfx()
+	ultimate_changed.emit(ultimate, GameConfig.ULTIMATE_MAX, false)
+	popup_changed.emit(false)
+
+
+func _process(delta: float) -> void:
+	if _arena == null or not Session.round_active:
+		return
+	if _arena.get("round_over") == true:
+		_hide_popup()
+		return
+
+	_tick_ultimate(delta)
+	_tick_horde(delta)
+	_poll_input()
+
+
+func is_ready() -> bool:
+	return ultimate + GameConfig.ULTIMATE_READY_EPSILON >= GameConfig.ULTIMATE_MAX
+
+
+func freeze_available() -> bool:
+	var player := _player()
+	if player == null or not player.has_method("can_be_frozen"):
+		return false
+	return player.can_be_frozen()
+
+
+func lightning_available() -> bool:
+	return _living_enemy_count() > 0
+
+
+func ability_available(ability: String) -> bool:
+	match ability:
+		ABILITY_FREEZE:
+			return freeze_available()
+		ABILITY_LIGHTNING:
+			return lightning_available()
+		ABILITY_FLAME, ABILITY_HORDE:
+			return true
+		_:
+			return false
+
+
+func fill_ultimate() -> void:
+	ultimate = GameConfig.ULTIMATE_MAX
+	_on_became_ready()
+	ultimate_changed.emit(ultimate, GameConfig.ULTIMATE_MAX, true)
+
+
+func try_use(ability: String) -> bool:
+	if not is_ready() or not popup_visible:
+		return false
+	if not ability_available(ability):
+		last_refuse_reason = _refuse_reason(ability)
+		ability_refused.emit(last_refuse_reason)
+		return false
+	var used := false
+	match ability:
+		ABILITY_FREEZE:
+			used = _cast_freeze()
+		ABILITY_FLAME:
+			used = _cast_flame()
+		ABILITY_LIGHTNING:
+			used = _cast_lightning()
+		ABILITY_HORDE:
+			used = _cast_horde()
+	if not used:
+		last_refuse_reason = _refuse_reason(ability)
+		ability_refused.emit(last_refuse_reason)
+		return false
+	ultimate = 0.0
+	_ready_announced = false
+	_hide_popup()
+	ultimate_changed.emit(ultimate, GameConfig.ULTIMATE_MAX, false)
+	ability_used.emit(ability)
+	return true
+
+
+func clear_effects() -> void:
+	_clear_horde()
+	_hide_popup()
+	ultimate = 0.0
+	_ready_announced = false
+	if _arena == null:
+		return
+	for node in get_tree().get_nodes_in_group("flame_patches"):
+		node.queue_free()
+	var player := _player()
+	if player != null:
+		player.freeze_left = 0.0
+		player.freeze_immune_left = 0.0
+	for enemy in get_tree().get_nodes_in_group("enemies"):
+		if "haste_left" in enemy:
+			enemy.haste_left = 0.0
+
+
+func flame_position_is_fair(center: Vector2) -> bool:
+	var radius := GameConfig.flame_radius()
+	var size := GameConfig.ARENA_SIZE
+	var pad := GameConfig.FLAME_EDGE_PAD
+	if center.x - radius < pad or center.x + radius > size.x - pad:
+		return false
+	if center.y - radius < GameConfig.HUD_TOP + pad or center.y + radius > size.y - pad:
+		return false
+	return true
+
+
+func pick_flame_position(rng: RandomNumberGenerator = null) -> Vector2:
+	var radius := GameConfig.flame_radius()
+	var size := GameConfig.ARENA_SIZE
+	var pad := GameConfig.FLAME_EDGE_PAD
+	var min_x := radius + pad
+	var max_x := size.x - radius - pad
+	var min_y := GameConfig.HUD_TOP + radius + pad
+	var max_y := size.y - radius - pad
+	var roller := rng if rng != null else _default_rng()
+	for _i in range(24):
+		var pos := Vector2(roller.randf_range(min_x, max_x), roller.randf_range(min_y, max_y))
+		if flame_position_is_fair(pos):
+			return pos
+	return Vector2((min_x + max_x) * 0.5, (min_y + max_y) * 0.5)
+
+
+func horde_spawn_position(edge: String, index: int, count: int) -> Vector2:
+	var size := GameConfig.ARENA_SIZE
+	var inset := GameConfig.SPAWN_EDGE_INSET
+	var pad := GameConfig.SPAWN_EDGE_PADDING
+	var t := 0.5 if count <= 1 else float(index) / float(count - 1)
+	match edge:
+		"top":
+			return Vector2(lerpf(pad, size.x - pad, t), inset + GameConfig.HUD_TOP * 0.35)
+		"right":
+			return Vector2(size.x - inset, lerpf(GameConfig.HUD_TOP + 20.0, size.y - pad, t))
+		"bottom":
+			return Vector2(lerpf(pad, size.x - pad, t), size.y - inset)
+		"left":
+			return Vector2(inset, lerpf(GameConfig.HUD_TOP + 20.0, size.y - pad, t))
+		_:
+			return size * 0.5
+
+
+func _tick_ultimate(delta: float) -> void:
+	if is_ready():
+		if not popup_visible:
+			_show_popup()
+		return
+	var before := ultimate
+	ultimate = minf(GameConfig.ULTIMATE_MAX, ultimate + GameConfig.ultimate_fill_per_sec() * delta)
+	if not is_equal_approx(before, ultimate):
+		ultimate_changed.emit(ultimate, GameConfig.ULTIMATE_MAX, is_ready())
+	if is_ready():
+		_on_became_ready()
+
+
+func _on_became_ready() -> void:
+	ultimate = GameConfig.ULTIMATE_MAX
+	if not _ready_announced:
+		_ready_announced = true
+		_play_sfx("res://assets/sfx/ultimate_ready.wav")
+	_show_popup()
+	ultimate_changed.emit(ultimate, GameConfig.ULTIMATE_MAX, true)
+
+
+func _poll_input() -> void:
+	if not popup_visible:
+		return
+	var device := Session.director_device
+	if PadInput.overlord_dpad_just_pressed(device, JOY_BUTTON_DPAD_LEFT):
+		try_use(ABILITY_FREEZE)
+	elif PadInput.overlord_dpad_just_pressed(device, JOY_BUTTON_DPAD_RIGHT):
+		try_use(ABILITY_FLAME)
+	elif PadInput.overlord_dpad_just_pressed(device, JOY_BUTTON_DPAD_UP):
+		try_use(ABILITY_LIGHTNING)
+	elif PadInput.overlord_dpad_just_pressed(device, JOY_BUTTON_DPAD_DOWN):
+		try_use(ABILITY_HORDE)
+
+
+func _cast_freeze() -> bool:
+	var player := _player()
+	if player == null or not player.has_method("apply_freeze"):
+		return false
+	if not player.apply_freeze():
+		return false
+	_play_sfx("res://assets/sfx/ability_freeze.wav")
+	return true
+
+
+func _cast_flame() -> bool:
+	if _arena == null:
+		return false
+	var packed: PackedScene = load("res://scenes/flame_patch.tscn")
+	if packed == null:
+		return false
+	var patch: Node2D = packed.instantiate()
+	_arena.add_child(patch)
+	patch.global_position = pick_flame_position()
+	_play_sfx("res://assets/sfx/ability_flame.wav")
+	return true
+
+
+func _cast_lightning() -> bool:
+	var struck := 0
+	for enemy in get_tree().get_nodes_in_group("enemies"):
+		if enemy.has_method("is_living") and not enemy.is_living():
+			continue
+		if enemy.has_method("apply_lightning_haste"):
+			enemy.apply_lightning_haste()
+			struck += 1
+	if struck <= 0:
+		return false
+	_play_sfx("res://assets/sfx/ability_lightning.wav")
+	return true
+
+
+func _cast_horde() -> bool:
+	if _arena == null or _arena.get("director") == null:
+		return false
+	var edges: PackedStringArray = ["top", "right", "bottom", "left"]
+	_horde_edge = edges[randi() % edges.size()]
+	last_horde_edge = _horde_edge
+	horde_spawn_positions.clear()
+	_horde_left = GameConfig.HORDE_COUNT
+	_horde_index = 0
+	_horde_timer = 0.0
+	_spawn_next_horde_zombie()
+	_play_sfx("res://assets/sfx/ability_horde.wav")
+	return true
+
+
+func _tick_horde(delta: float) -> void:
+	if _horde_left <= 0:
+		return
+	_horde_timer += delta
+	var gap := GameConfig.HORDE_ARRIVAL_TIME / float(maxi(GameConfig.HORDE_COUNT - 1, 1))
+	while _horde_left > 0 and _horde_timer >= gap:
+		_horde_timer -= gap
+		_spawn_next_horde_zombie()
+
+
+func _spawn_next_horde_zombie() -> void:
+	if _horde_left <= 0 or _arena == null:
+		return
+	var director: Node = _arena.get("director")
+	if director == null or not director.has_method("spawn_free_zombie_at"):
+		_clear_horde()
+		return
+	var pos := horde_spawn_position(_horde_edge, _horde_index, GameConfig.HORDE_COUNT)
+	horde_spawn_positions.append(pos)
+	director.spawn_free_zombie_at(pos)
+	_horde_index += 1
+	_horde_left -= 1
+
+
+func _clear_horde() -> void:
+	_horde_left = 0
+	_horde_edge = ""
+	_horde_timer = 0.0
+	_horde_index = 0
+
+
+func _show_popup() -> void:
+	if popup_visible:
+		return
+	popup_visible = true
+	popup_changed.emit(true)
+
+
+func _hide_popup() -> void:
+	if not popup_visible:
+		return
+	popup_visible = false
+	popup_changed.emit(false)
+
+
+func _refuse_reason(ability: String) -> String:
+	if ability == ABILITY_FREEZE:
+		return "Freeze unavailable"
+	if ability == ABILITY_LIGHTNING:
+		return "No enemies to strike"
+	return "Ability unavailable"
+
+
+func _living_enemy_count() -> int:
+	var count := 0
+	for enemy in get_tree().get_nodes_in_group("enemies"):
+		if enemy.has_method("is_living"):
+			if enemy.is_living():
+				count += 1
+		elif is_instance_valid(enemy):
+			count += 1
+	return count
+
+
+func _player() -> Node:
+	if _arena != null and _arena.has_method("get_player"):
+		return _arena.get_player()
+	return get_tree().get_first_node_in_group("player")
+
+
+func _ensure_sfx() -> void:
+	if _sfx != null and is_instance_valid(_sfx):
+		return
+	_sfx = AudioStreamPlayer.new()
+	_sfx.name = "AbilitySfx"
+	add_child(_sfx)
+
+
+func _play_sfx(path: String) -> void:
+	_ensure_sfx()
+	var stream: AudioStream = load(path)
+	if stream == null:
+		return
+	_sfx.stream = stream
+	_sfx.play()
+
+
+func _default_rng() -> RandomNumberGenerator:
+	var rng := RandomNumberGenerator.new()
+	rng.randomize()
+	return rng

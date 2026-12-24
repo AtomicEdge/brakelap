@@ -24,6 +24,10 @@ func is_clear_of_hud(pos: Vector2, radius: float) -> bool:
 	return pos.y - radius >= GameConfig.HUD_TOP
 
 
+func overlaps_ability_popup(pos: Vector2, radius: float) -> bool:
+	return GameConfig.ABILITY_POPUP_RECT.grow(radius).has_point(pos)
+
+
 func is_near_edge(pos: Vector2) -> bool:
 	var rect := playable_rect()
 	var dist_left := pos.x - rect.position.x
@@ -80,6 +84,8 @@ func layout_problems(objectives: Array, powerup: Vector2, player_spawn: Vector2 
 			problems.append("pickup %d is not fully on screen: %s" % [i, pos])
 		if not is_clear_of_hud(pos, radius):
 			problems.append("pickup %d is hidden under the HUD: %s" % [i, pos])
+		if overlaps_ability_popup(pos, radius):
+			problems.append("pickup %d is hidden under the ability pop-up: %s" % [i, pos])
 		if not playable_rect().grow(0.5).has_point(pos):
 			problems.append("pickup %d is outside the playable area: %s" % [i, pos])
 		if pos.distance_to(player_spawn) < GameConfig.PICKUP_PLAYER_CLEARANCE:
@@ -124,6 +130,8 @@ func _is_valid(pos: Vector2, radius: float, occupied: Array[Vector2], avoid_play
 	if not is_fully_on_screen(pos, radius):
 		return false
 	if not is_clear_of_hud(pos, radius):
+		return false
+	if overlaps_ability_popup(pos, radius):
 		return false
 	if pos.distance_to(avoid_player) < GameConfig.PICKUP_PLAYER_CLEARANCE:
 		return false
