@@ -75,6 +75,29 @@ static func fire_pose(facing: String) -> Dictionary:
 	return {"pose": "interact", "flip": facing == "left"}
 
 
+static func dance_pose(kind: String, step: int) -> Dictionary:
+	# One shared 8-beat routine. Zombie and Robot use their own version of each
+	# pose, but they hit the same step on the same beat.
+	var poses: PackedStringArray
+	match kind:
+		"player":
+			poses = PackedStringArray(["jump", "cheer0", "hold", "duck", "jump", "cheer1", "show", "duck"])
+		"robot":
+			poses = PackedStringArray(["jump", "cheer0", "wide", "duck", "jump", "cheer1", "show", "duck"])
+		_:
+			poses = PackedStringArray(["jump", "cheer0", "wide", "duck", "jump", "cheer1", "show", "duck"])
+	var index := posmod(step, poses.size())
+	var flip := index >= 4
+	return {"pose": poses[index], "flip": flip}
+
+
+static func dance_transform(beat: float) -> Dictionary:
+	var hop := absf(sin(beat * PI)) * GameConfig.MARACA_DANCE_HOP
+	var tilt := sin(beat * PI) * GameConfig.MARACA_DANCE_TILT
+	var squash := 1.0 + 0.10 * sin(beat * TAU)
+	return {"hop": hop, "tilt": tilt, "squash": squash}
+
+
 static func hand_offset(facing: String, scale: float) -> Vector2:
 	# Interact reaches to the right edge of the HD canvas, a little above the feet.
 	var reach := 28.0 * (scale / 0.30)

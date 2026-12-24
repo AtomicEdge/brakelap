@@ -11,6 +11,8 @@ var mana: float = GameConfig.MANA_START
 var selected_index: int = 0
 var fail_feedback_left: float = 0.0
 var last_fail_reason: String = ""
+var surge_active := false
+var spawn_cooldown_left: float = 0.0
 
 var _arena: Node = null
 
@@ -26,11 +28,14 @@ func setup(arena: Node) -> void:
 func _process(delta: float) -> void:
 	if fail_feedback_left > 0.0:
 		fail_feedback_left = maxf(fail_feedback_left - delta, 0.0)
+	if spawn_cooldown_left > 0.0:
+		spawn_cooldown_left = maxf(spawn_cooldown_left - delta, 0.0)
 
-	var before := mana
-	mana = minf(GameConfig.MANA_MAX, mana + GameConfig.MANA_RECHARGE_PER_SEC * delta)
-	if not is_equal_approx(before, mana):
-		mana_changed.emit(mana, GameConfig.MANA_MAX)
+	if not surge_active:
+		var before := mana
+		mana = minf(GameConfig.MANA_MAX, mana + GameConfig.MANA_RECHARGE_PER_SEC * delta)
+		if not is_equal_approx(before, mana):
+			mana_changed.emit(mana, GameConfig.MANA_MAX)
 
 	var device := Session.director_device
 	if PadInput.director_just_pressed(device, JOY_BUTTON_LEFT_SHOULDER):
@@ -64,9 +69,23 @@ func selected_name() -> String:
 	return EnemyCatalog.display_name(selected_index)
 
 
+func begin_surge() -> void:
+	# Surge only changes mana spawn rules. It does not spend, fill, or read
+	# any other Overlord resource.
+	surge_active = true
+	spawn_cooldown_left = 0.0
+
+
+func end_surge() -> void:
+	surge_active = false
+	spawn_cooldown_left = 0.0
+
+
 func try_spawn(edge: String) -> bool:
+	if surge_active and spawn_cooldown_left > 0.0:
+		return false
 	var cost := selected_cost()
-	if mana + 0.001 < cost:
+	if not surge_active and mana + 0.001 < cost:
 		last_fail_reason = "Not enough mana"
 		fail_feedback_left = GameConfig.MANA_FAIL_FEEDBACK_TIME
 		spawn_failed.emit(last_fail_reason)
@@ -81,8 +100,11 @@ func try_spawn(edge: String) -> bool:
 	if packed == null:
 		return false
 
-	mana -= cost
-	mana_changed.emit(mana, GameConfig.MANA_MAX)
+	if surge_active:
+		spawn_cooldown_left = GameConfig.SURGE_SPAWN_COOLDOWN
+	else:
+		mana -= cost
+		mana_changed.emit(mana, GameConfig.MANA_MAX)
 
 	var enemy: Node = packed.instantiate()
 	_arena.add_child(enemy)

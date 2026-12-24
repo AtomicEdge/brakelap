@@ -35,7 +35,7 @@ func _update_ai(_delta: float) -> void:
 
 
 func is_sitting_on_pickup() -> bool:
-	if defeated:
+	if defeated or _maraca_dancing():
 		return false
 	return _sit_target != null and is_instance_valid(_sit_target) \
 		and global_position.distance_to(_sit_target.global_position) <= GameConfig.TANK_SIT_DISTANCE + 6.0

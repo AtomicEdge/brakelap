@@ -48,6 +48,12 @@ func _physics_process(delta: float) -> void:
 		haste_left = maxf(haste_left - delta, 0.0)
 		_spark_phase += delta * 14.0
 	_resolve_player()
+	if _maraca_dancing():
+		# Lightning haste may still be ticking, but the dance keeps them in place.
+		velocity = Vector2.ZERO
+		_update_sprite()
+		queue_redraw()
+		return
 	_update_ai(delta)
 	move_and_slide()
 	_clamp_to_arena()
@@ -135,6 +141,9 @@ func _clamp_to_arena() -> void:
 func _try_contact_player() -> void:
 	if defeated:
 		return
+	var party := _maraca_party()
+	if party != null and party.has_method("blocks_contact") and party.blocks_contact():
+		return
 	if player == null or not is_instance_valid(player):
 		return
 	if not player.has_method("try_hit"):
@@ -154,10 +163,15 @@ func _update_sprite() -> void:
 	if sprite == null:
 		return
 	var choice := {"pose": "idle", "flip": facing == "left"}
+	var dancing := _maraca_dancing() and not defeated and hit_flash <= 0.0
 	if defeated:
 		choice = {"pose": "fallDown", "flip": facing == "left"}
 	elif hit_flash > 0.0:
 		choice = {"pose": "hurt" if facing == "up" else "hit", "flip": facing == "left"}
+	elif dancing:
+		var dance_party := _maraca_party()
+		var step: int = int(dance_party.dance_step()) if dance_party != null and dance_party.has_method("dance_step") else 0
+		choice = ToonAnim.dance_pose(character_kind, step)
 	elif contact_pose_left > 0.0:
 		choice = {"pose": "attack0", "flip": facing == "left"}
 	else:
@@ -165,11 +179,29 @@ func _update_sprite() -> void:
 	ToonAnim.apply(sprite, character_kind, String(choice["pose"]), bool(choice["flip"]), draw_scale, body_radius)
 	sprite.set_meta("pose", choice["pose"])
 	sprite.modulate = Color(1.45, 1.45, 1.45, 1.0) if hit_flash > 0.0 and not defeated else Color.WHITE
+	sprite.rotation = 0.0
+	sprite.position = Vector2.ZERO
+	if dancing:
+		var beat_party := _maraca_party()
+		var beat_now: float = float(beat_party.beat_phase()) if beat_party != null and beat_party.has_method("beat_phase") else 0.0
+		var motion := ToonAnim.dance_transform(beat_now)
+		sprite.rotation = float(motion["tilt"]) * (-1.0 if bool(choice["flip"]) else 1.0)
+		sprite.position.y = -float(motion["hop"])
+		sprite.scale = Vector2(draw_scale * float(motion["squash"]), draw_scale / float(motion["squash"]))
 
 
 func _locomotion_pose() -> Dictionary:
 	var moving := velocity.length() > 6.0
 	return ToonAnim.move_pose(character_kind, facing, moving, walk_phase)
+
+
+func _maraca_party() -> Node:
+	return get_tree().get_first_node_in_group("maraca_party")
+
+
+func _maraca_dancing() -> bool:
+	var party := _maraca_party()
+	return party != null and party.has_method("is_dancing") and party.is_dancing()
 
 
 func _draw() -> void:

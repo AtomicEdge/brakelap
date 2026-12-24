@@ -15,6 +15,7 @@ var disconnected_role: String = ""
 var last_floor_kind: String = ""
 var current_floor_kind: String = ""
 var forced_floor_kind: String = ""
+var forced_powerup_kind: String = ""
 
 
 func _ready() -> void:

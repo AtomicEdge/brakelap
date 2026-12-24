@@ -29,7 +29,7 @@ If the chosen resolution plus the window title bar cannot fit on the monitor, th
 2. Press **B** on the other controller to join as the Director.
 3. The two roles must be on different pads. Press **A** or **B** again to swap or re-pick, or **X** to leave a role.
 4. When both roles are filled, press **Start** (Menu) to begin.
-5. The Player wins by collecting all **5** gold objective pickups. Those pickups, and the fire-rate power-up, spawn in new random places each round, usually near the arena edge. Each round also picks a grass, mud, or sand cartoon floor, never the same floor twice in a row. The Director wins if the Player loses all **3** lives. Killed Zombies leave green blood, killed Robots leave oil, and Player hits leave red blood. Those marks stay on the floor until the next round.
+5. The Player wins by collecting all **5** gold objective pickups. Those pickups, and one power-up, spawn in new random places each round, usually near the arena edge. Most power-ups are the blue rapid-fire badge. About **1 in 6** is a rare maraca. Each round also picks a grass, mud, or sand cartoon floor, never the same floor twice in a row. The Director wins if the Player loses all **3** lives. Killed Zombies leave green blood, killed Robots leave oil, and Player hits leave red blood. Those marks stay on the floor until the next round.
 6. After a round, **A** plays again with the same roles, **B** returns to the title screen.
 
 If a controller disconnects mid-round, the game pauses with a message. Reconnect that pad to resume, or press Start / Esc to return to the title screen.
@@ -45,7 +45,7 @@ Each role reads only its own controller device ID. One pad never drives the othe
 | Move | Left stick (D-pad also works) |
 | Aim and fire | Right stick (twin-stick; firing while the stick is held out) |
 
-The Player has 3 lives and a short invulnerability flash after a hit. A hit leaves a small red splat, including a heart lost to flames or to an enemy while the Champion is frozen; losing the last life leaves a wide pool that spreads out with long splashes and droplets. A blue lightning pickup raises fire rate for a few seconds.
+The Player has 3 lives and a short invulnerability flash after a hit. A hit leaves a small red splat, including a heart lost to flames or to an enemy while the Champion is frozen; losing the last life leaves a wide pool that spreads out with long splashes and droplets. A blue lightning pickup raises fire rate for a few seconds. A maraca pickup starts a 5-second dance: the Player keeps moving and shooting, shakes the maraca, and every Zombie and Robot freezes in a shared routine on the beat. Dancing enemies can still be shot, they still leave green blood or oil, and they stay in place even if Overlord lightning hits them. A horde spawned during the dance joins the routine. When the dance ends they attack again, and the Director gets a short **Overlord surge** with free spawns. Rapid fire and the maraca can be active together. The dance and the surge do not fill or spend the Overlord ultimate bar.
 
 ### Director
 
@@ -57,7 +57,7 @@ The Player has 3 lives and a short invulnerability flash after a hit. A hit leav
 | Spawn from left edge | X |
 | Previous / next enemy type | LB / RB |
 
-Spawning spends mana. Mana recharges over time. If there is not enough mana, the spawn is refused and the HUD flashes.
+Spawning spends mana. Mana recharges over time. If there is not enough mana, the spawn is refused and the HUD flashes. After a maraca dance, an **Overlord surge** lasts a few seconds: Y/B/A/X still spawn, mana is not spent, the top bar shows the spawn as free, and a short cooldown limits the flood. Mana stays at the level it had when the surge began, then normal rules return.
 
 The Director also has a separate **Overlord ultimate** bar. It starts empty each round and fills by itself in 30 seconds. Mana does not fill it, and spending mana does not empty it. When the bar is full, an Xbox D-pad pops up and stays until an available ability is chosen. Using one empties the bar, hides the pop-up, and starts the 30 seconds again. The bar stores only one use. Normal spawning still works while the pop-up is showing.
 
@@ -104,6 +104,8 @@ All gameplay numbers live in [`scripts/game_config.gd`](scripts/game_config.gd):
 - Zombie and Robot speed, health, and mana cost
 - Character draw scales and animation frame lists / speeds
 - Power-up duration and respawn time
+- Maraca chance, dance duration, beat, cue, and resume grace
+- Overlord surge duration and spawn cooldown
 - Pickup placement: `PICKUP_EDGE_CHANCE` (how often a pickup prefers the edge), `PICKUP_EDGE_BAND`, minimum spacing, Player-start clearance, and inset from the screen / HUD
 - Floors: `FLOOR_KINDS` (`grass`, `mud`, `sand`). Each round picks one at random and skips the floor just played. Arena art uses smooth linear filtering.
 
@@ -115,6 +117,7 @@ Headless checks:
 godot --headless --path . res://tests/gameplay_test.tscn
 godot --headless --path . res://tests/layout_test.tscn
 godot --headless --path . res://tests/resolution_test.tscn
+godot --headless --path . res://tests/maraca_test.tscn
 godot --headless --path . res://tests/ability_test.tscn
 ```
 
@@ -138,9 +141,12 @@ godot --headless --path . res://tests/ability_test.tscn
 | `assets/characters/` | Kenney Toon Characters poses for Player, Zombie, and Robot |
 | `assets/floors/` | Original cartoon grass, mud, and sand arena floors |
 | `assets/pickups/` | Kenney objective gem |
-| `assets/sprites/` | Original cartoon power-up, bullets, and spawn puffs |
+| `assets/sprites/` | Original cartoon power-up, maraca, bullets, and spawn puffs |
 | `assets/splats/` | Original cartoon blood and oil marks that stay on the floor |
+| `assets/audio/` | Original maraca shake, fiesta tune, and surge sting |
 | `tools/generate_toon_art.py` | Rebuilds the original floors, arena sprites, and ground splats |
+| `tools/generate_maraca_art.py` | Rebuilds the maraca sprite |
+| `tools/generate_maraca_audio.py` | Rebuilds the maraca tune, shake, and surge sting |
 
 ## Pull future updates
 
