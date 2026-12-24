@@ -649,7 +649,7 @@ func _check_win_layout(result: Node, winner_name: String) -> void:
 	var game_root := get_tree().get_first_node_in_group("game_root")
 	var hud_hidden := true
 	if game_root != null and game_root.under_screen != null:
-		var hud := game_root.under_screen.get_node_or_null("HUD")
+		var hud: Node = game_root.under_screen.get_node_or_null("HUD")
 		hud_hidden = hud == null or not hud.visible
 	_check(hud_hidden, "%s win screen hides the top bar so the token is fully visible" % winner_name)
 
