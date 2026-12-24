@@ -22,4 +22,4 @@ func _update_ai(_delta: float) -> void:
 	if offset.length() < 2.0:
 		velocity = Vector2.ZERO
 		return
-	velocity = offset.normalized() * move_speed
+	velocity = offset.normalized() * current_move_speed()

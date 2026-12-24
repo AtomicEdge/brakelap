@@ -82,3 +82,11 @@ Kenney Impact Sounds: https://kenney.nl/assets/impact-sounds. Licence file: [`as
 The cheer recording is Creative Commons 0. A short excerpt is faded in, kept quieter than the announcer, and faded out. Credit FoolBoyMedia is appreciated and not required under CC0.
 
 Kokoro-82M: https://huggingface.co/hexgrad/Kokoro-82M, Apache License 2.0. The `am_fenrir` voice is a built-in model voice, not a clone of a real person. Inference used the Apache-licensed `kokoro-onnx` runtime only to bake the WAVs. Players do not need Kokoro, Python, or a network connection. Rebuild the WAVs with [`tools/prepare_win_audio.py`](tools/prepare_win_audio.py).
+
+## Original ability art and sounds
+
+The freeze, flame, lightning, and horde icons, plus the flame blob, warning ring, ice overlay, and spark, are original smooth cartoon drawings in [`assets/abilities/`](assets/abilities/). Rebuild them with [`tools/generate_ability_art.py`](tools/generate_ability_art.py). Ice and sparks are drawn over the supplied Kenney character poses; those poses are not redrawn.
+
+The D-pad pop-up uses Kenney Input Prompts art already in [`assets/input_prompts/xbox/xbox_dpad.png`](assets/input_prompts/xbox/xbox_dpad.png).
+
+The ready chime and the four ability sounds in [`assets/sfx/`](assets/sfx/) are original WAV tones made for this project. Rebuild them with [`tools/generate_ability_sfx.py`](tools/generate_ability_sfx.py).

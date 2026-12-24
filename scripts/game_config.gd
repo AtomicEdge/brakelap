@@ -6,7 +6,9 @@ extends Node
 # --- Arena (viewport is 1280x720) ---
 const ARENA_SIZE := Vector2(1280, 720)
 const ARENA_MARGIN := 36.0
-const HUD_TOP := 78.0
+const HUD_TOP := 112.0
+## Pop-up sits in the top-right playfield. Pickups stay out of this box.
+const ABILITY_POPUP_RECT := Rect2(840.0, 112.0, 436.0, 188.0)
 
 # --- Pickup placement ---
 # Each round, 5 objectives and the fire-rate power-up are placed at random.
@@ -104,3 +106,37 @@ const JOYPAD_DEVICE_MAX := 8
 ## Virtual device IDs used only by the keyboard fallback.
 const KEYBOARD_PLAYER_DEVICE := -2
 const KEYBOARD_DIRECTOR_DEVICE := -3
+
+# --- Overlord ultimate ---
+# Separate from mana. Fills steadily from empty to full, then waits for a D-pad pick.
+# Using an available ability empties the bar. Unavailable picks do not spend it.
+const ULTIMATE_MAX := 100.0
+const ULTIMATE_FILL_TIME := 30.0
+const ULTIMATE_READY_EPSILON := 0.05
+
+# Freeze (D-pad left): Champion cannot move or shoot, but can still be hurt.
+const FREEZE_DURATION := 1.5
+const FREEZE_IMMUNITY := 3.0
+
+# Flames (D-pad right): warning, then a burning blob about 4.5 Champion widths across.
+const CHAMPION_DRAWN_SIZE := 64.0
+const FLAME_SIZE_MULT := 4.5
+const FLAME_WARNING_TIME := 1.0
+const FLAME_BURN_TIME := 6.0
+const FLAME_EDGE_PAD := 8.0
+
+# Lightning (D-pad up): every living enemy moves faster. Repeats restart, they do not stack.
+const LIGHTNING_SPEED_MULT := 1.5
+const LIGHTNING_DURATION := 5.0
+
+# Horde (D-pad down): exactly this many Zombies from one side, spaced over about a second.
+const HORDE_COUNT := 10
+const HORDE_ARRIVAL_TIME := 1.0
+
+
+static func flame_radius() -> float:
+	return CHAMPION_DRAWN_SIZE * FLAME_SIZE_MULT * 0.5
+
+
+static func ultimate_fill_per_sec() -> float:
+	return ULTIMATE_MAX / ULTIMATE_FILL_TIME

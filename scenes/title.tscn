@@ -210,11 +210,12 @@ layout_mode = 0
 offset_left = 24.0
 offset_top = 326.0
 offset_right = 526.0
-offset_bottom = 384.0
+offset_bottom = 404.0
 theme_override_colors/font_color = Color(0.7, 0.76, 0.8, 1)
 theme_override_font_sizes/font_size = 15
 text = "Y top   B right   A bottom   X left
-LB / RB cycle Zombie and Robot    ·    Spend mana to spawn"
+LB / RB cycle Zombie and Robot    ·    Spend mana to spawn
+D-pad abilities when the ultimate bar is full"
 autowrap_mode = 3
 
 [node name="StartIcon" type="TextureRect" parent="."]
@@ -328,5 +329,5 @@ offset_right = 1240.0
 offset_bottom = 704.0
 theme_override_colors/font_color = Color(0.5, 0.56, 0.62, 1)
 theme_override_font_sizes/font_size = 14
-text = "Keyboard test fallback:  1 = Champion,  2 = Overlord,  Enter = Start,  Backspace = clear roles,  Left / Right = resolution"
+text = "Keyboard test fallback:  1 = Champion,  2 = Overlord,  Enter = Start,  Backspace = clear roles,  Left / Right = resolution,  T/F/G/H = Overlord abilities"
 horizontal_alignment = 1
