@@ -113,6 +113,9 @@ func _begin_defeat() -> void:
 	var shape := get_node_or_null("CollisionShape2D") as CollisionShape2D
 	if shape != null:
 		shape.set_deferred("disabled", true)
+	var arena := get_tree().get_first_node_in_group("arena")
+	if arena != null and arena.has_method("leave_kill_splat"):
+		arena.leave_kill_splat(character_kind, global_position)
 
 
 func _update_ai(_delta: float) -> void:

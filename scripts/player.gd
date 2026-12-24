@@ -137,9 +137,14 @@ func try_hit(from_position: Vector2) -> void:
 	if away.length() < 0.1:
 		away = Vector2.RIGHT
 	knockback = away.normalized() * GameConfig.PLAYER_HIT_KNOCKBACK
+	var arena := get_tree().get_first_node_in_group("arena")
 	if lives <= 0:
 		defeated = true
+		if arena != null and arena.has_method("leave_player_death_splat"):
+			arena.leave_player_death_splat(global_position)
 		died.emit()
+	elif arena != null and arena.has_method("leave_player_hit_splat"):
+		arena.leave_player_hit_splat(global_position)
 
 
 func _try_fire() -> void:

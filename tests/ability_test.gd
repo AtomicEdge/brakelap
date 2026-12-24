@@ -37,6 +37,7 @@ func _run() -> void:
 	await _test_unavailable_does_not_spend()
 	await _test_pause_and_round_reset()
 	await _test_arena_dpad_does_not_change_resolution()
+	await _test_flame_and_frozen_hits_leave_splats()
 	print("=== Results: %d passed, %d failed ===" % [_passed, _failed])
 	get_tree().quit(0 if _failed == 0 else 1)
 
@@ -329,6 +330,76 @@ func _test_pause_and_round_reset() -> void:
 
 	await _start_standard_round()
 	_check(_abilities().ultimate < 1.0, "a new round after title starts with an empty ultimate")
+
+
+func _test_flame_and_frozen_hits_leave_splats() -> void:
+	await _start_standard_round()
+	var abilities := _abilities()
+	var player := _player()
+	var arena := _arena()
+	player.global_position = Vector2(280, 480)
+	abilities.fill_ultimate()
+	await _wait_frames(2)
+	await _tap_joy(DIRECTOR_DEV, JOY_BUTTON_DPAD_RIGHT)
+	await _wait_frames(3)
+	var patches := get_tree().get_nodes_in_group("flame_patches")
+	_check(patches.size() == 1, "flame splat check starts with one patch")
+	var patch: Node2D = patches[0]
+	player.global_position = patch.global_position
+	player.invuln_left = 0.0
+	await _wait_seconds(GameConfig.FLAME_WARNING_TIME + 0.12)
+	_check(player.lives == GameConfig.PLAYER_LIVES - 1, "flames cost a heart before the splat check")
+	_check(arena.splat_layer.splats_of_kind("player_hit").size() == 1, "a heart lost to flames leaves a red hit splat")
+	_check(arena.splat_layer.splats_of_kind("player_death").is_empty(), "a flame hit that leaves a heart does not make a death pool")
+
+	await _start_standard_round()
+	player = _player()
+	arena = _arena()
+	abilities = _abilities()
+	abilities.fill_ultimate()
+	await _wait_frames(2)
+	await _tap_joy(DIRECTOR_DEV, JOY_BUTTON_DPAD_LEFT)
+	await _wait_frames(2)
+	_check(player.is_frozen(), "Champion is frozen before the enemy hit")
+	var director := _director()
+	director.mana = GameConfig.MANA_MAX
+	director.selected_index = 0
+	director.try_spawn("left")
+	await _wait_frames(3)
+	var zombie := _latest_enemy()
+	_check(zombie != null, "a Zombie is present for the frozen hit")
+	if zombie != null:
+		player.invuln_left = 0.0
+		zombie.global_position = player.global_position
+		await _wait_physics(4)
+		_check(player.lives == GameConfig.PLAYER_LIVES - 1, "an enemy can hurt the frozen Champion")
+		_check(arena.splat_layer.splats_of_kind("player_hit").size() == 1, "a heart lost to an enemy while frozen leaves a red hit splat")
+
+	await _start_standard_round()
+	player = _player()
+	arena = _arena()
+	abilities = _abilities()
+	player.lives = 1
+	player.global_position = Vector2(300, 500)
+	abilities.fill_ultimate()
+	await _wait_frames(2)
+	await _tap_joy(DIRECTOR_DEV, JOY_BUTTON_DPAD_RIGHT)
+	await _wait_frames(3)
+	patches = get_tree().get_nodes_in_group("flame_patches")
+	_check(patches.size() == 1, "flame death check starts with one patch")
+	if patches.size() == 1:
+		patch = patches[0]
+		player.global_position = patch.global_position
+		player.invuln_left = 0.0
+		await _wait_seconds(GameConfig.FLAME_WARNING_TIME + 0.12)
+		_check(player.lives <= 0, "flames can take the last heart")
+		var death_splats: Array = arena.splat_layer.splats_of_kind("player_death")
+		_check(death_splats.size() == 1, "a death from flames leaves the big death pool")
+		_check(arena.splat_layer.splats_of_kind("player_hit").is_empty(), "a flame death uses the death pool rather than a hit splat")
+		if death_splats.size() == 1:
+			_check(float(death_splats[0].get_meta("splat_radius")) * 2.0 >= 196.0 * 2.7, "the flame death pool is the wide spreading pool")
+		await _wait_seconds(GameConfig.SPLAT_DEATH_SPREAD_TIME + 0.06)
+		_check(arena.splat_layer.death_spread_finished(), "the flame death pool finishes spreading")
 
 
 func _test_arena_dpad_does_not_change_resolution() -> void:

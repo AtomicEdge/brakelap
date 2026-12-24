@@ -18,6 +18,7 @@ var _pending_winner: String = ""
 @onready var pickups_root: Node2D = $Pickups
 @onready var bullets_root: Node2D = $Bullets
 @onready var maraca_party: Node = $MaracaParty
+@onready var splat_layer: Node2D = $SplatLayer
 
 
 func _ready() -> void:
@@ -107,6 +108,29 @@ func on_maraca_collected() -> void:
 		maraca_party.start_dance()
 	powerup_respawn_left = GameConfig.POWERUP_RESPAWN
 	hud.set_powerup(player.powerup_left, maraca_party.dance_left if maraca_party != null else 0.0)
+
+
+func leave_kill_splat(character_kind: String, world_pos: Vector2) -> void:
+	if splat_layer == null:
+		return
+	var kind := "robot" if character_kind == "robot" else "zombie"
+	splat_layer.add_splat(kind, world_pos)
+
+
+func leave_player_hit_splat(world_pos: Vector2) -> void:
+	if splat_layer != null:
+		splat_layer.add_splat("player_hit", world_pos)
+
+
+func leave_player_death_splat(world_pos: Vector2) -> void:
+	if splat_layer != null:
+		splat_layer.add_splat("player_death", world_pos)
+
+
+func splat_count() -> int:
+	if splat_layer != null and splat_layer.has_method("splat_count"):
+		return splat_layer.splat_count()
+	return 0
 
 
 func _spawn_objectives() -> void:
