@@ -84,10 +84,6 @@ const MARACA_DANCE_HOP := 7.0
 const MARACA_DANCE_TILT := 0.16
 const MARACA_SHAKE_ANGLE := 0.55
 
-# --- Overlord surge, starts only after a maraca dance ---
-const SURGE_DURATION := 5.0
-const SURGE_SPAWN_COOLDOWN := 0.16
-const SURGE_SOUND_DB := -8.0
 const PICKUP_EDGE_CHANCE := 0.82
 const PICKUP_EDGE_BAND := 108.0
 const PICKUP_INSET := 54.0

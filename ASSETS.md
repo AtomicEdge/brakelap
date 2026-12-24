@@ -62,7 +62,6 @@ These clips are original synthesised audio made for this project. They are not s
 | --- | --- |
 | [`assets/audio/maraca_fiesta.wav`](assets/audio/maraca_fiesta.wav) | Short Mexican-style fiesta tune during the dance, with a closing flourish |
 | [`assets/audio/maraca_shake.wav`](assets/audio/maraca_shake.wav) | Looping maraca shake locked to the same beat |
-| [`assets/audio/overlord_surge.wav`](assets/audio/overlord_surge.wav) | Ominous sting when the dance ends and the surge begins |
 
 ## Original ground splats
 

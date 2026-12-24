@@ -394,11 +394,12 @@ func _test_sprites_animation_and_collision() -> void:
 	for path in [
 		"res://assets/audio/maraca_fiesta.wav",
 		"res://assets/audio/maraca_shake.wav",
-		"res://assets/audio/overlord_surge.wav",
 	]:
 		_check(ResourceLoader.exists(path), "%s exists" % path)
 		var stream: AudioStream = load(path)
 		_check(stream != null, "%s loads as audio" % path)
+
+	_check(not ResourceLoader.exists("res://assets/audio/overlord_surge.wav"), "surge sound file is gone")
 
 	_check(not ResourceLoader.exists("res://assets/sprites/player_down_0.png"), "old pixel Player sprite is gone")
 	_check(not ResourceLoader.exists("res://assets/sprites/goblin_right_0.png"), "old pixel goblin sprite is gone")
@@ -474,6 +475,9 @@ func _test_role_names_and_win_tokens() -> void:
 	_check(title.get_node("KeyboardHint").text.contains("Overlord"), "title keyboard hint names the Overlord")
 	_check(title.get_node("KeyboardHint").text.contains("T/F/G/H"), "title keyboard hint keeps the Overlord ability keys")
 	_check(title.get_node("DirectorCard/SpawnHint").text.contains("D-pad"), "Overlord card keeps the ability control hint")
+	var overlord_card: Control = title.get_node("DirectorCard")
+	var spawn_hint: Control = title.get_node("DirectorCard/SpawnHint")
+	_check(spawn_hint.position.y + spawn_hint.size.y <= overlord_card.size.y - 4.0, "Overlord ability hint stays inside the card")
 	_check(not title.get_node("KeyboardHint").text.contains("Player"), "title keyboard hint does not say Player")
 	_check(not title.get_node("KeyboardHint").text.contains("Director"), "title keyboard hint does not say Director")
 

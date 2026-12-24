@@ -208,11 +208,11 @@ text = "Press B on the other controller"
 [node name="SpawnHint" type="Label" parent="DirectorCard"]
 layout_mode = 0
 offset_left = 24.0
-offset_top = 326.0
+offset_top = 318.0
 offset_right = 526.0
-offset_bottom = 404.0
+offset_bottom = 384.0
 theme_override_colors/font_color = Color(0.7, 0.76, 0.8, 1)
-theme_override_font_sizes/font_size = 15
+theme_override_font_sizes/font_size = 14
 text = "Y top   B right   A bottom   X left
 LB / RB cycle Zombie and Robot    ·    Spend mana to spawn
 D-pad abilities when the ultimate bar is full"

@@ -45,7 +45,7 @@ Each role reads only its own controller device ID. One pad never drives the othe
 | Move | Left stick (D-pad also works) |
 | Aim and fire | Right stick (twin-stick; firing while the stick is held out) |
 
-The Champion has 3 lives and a short invulnerability flash after a hit. A hit leaves a small red splat, including a heart lost to flames or to an enemy while the Champion is frozen; losing the last life leaves a wide pool that spreads out with long splashes and droplets. A blue lightning pickup raises fire rate for a few seconds. A maraca pickup starts a 5-second dance: the Champion keeps moving and shooting, shakes the maraca, and every Zombie and Robot freezes in a shared routine on the beat. Dancing enemies can still be shot, they still leave green blood or oil, and they stay in place even if Overlord lightning hits them. A horde spawned during the dance joins the routine. When the dance ends they attack again, and the Overlord gets a short **Overlord surge** with free spawns. Rapid fire and the maraca can be active together. The dance and the surge do not fill or spend the Overlord ultimate bar.
+The Champion has 3 lives and a short invulnerability flash after a hit. A hit leaves a small red splat, including a heart lost to flames or to an enemy while the Champion is frozen; losing the last life leaves a wide pool that spreads out with long splashes and droplets. A blue lightning pickup raises fire rate for a few seconds. A maraca pickup starts a 5-second dance: the Champion keeps moving and shooting, shakes the maraca, and every Zombie and Robot freezes in a shared routine on the beat. Dancing enemies can still be shot, they still leave green blood or oil, and they stay in place even if Overlord lightning hits them. A horde spawned during the dance joins the routine. When the dance ends they attack again. Rapid fire and the maraca can be active together. The dance does not fill or spend the Overlord ultimate bar, and spawning still costs normal mana.
 
 ### Overlord
 
@@ -57,7 +57,7 @@ The Champion has 3 lives and a short invulnerability flash after a hit. A hit le
 | Spawn from left edge | X |
 | Previous / next enemy type | LB / RB |
 
-Spawning spends mana. Mana recharges over time. If there is not enough mana, the spawn is refused and the HUD flashes. After a maraca dance, an **Overlord surge** lasts a few seconds: Y/B/A/X still spawn, mana is not spent, the top bar shows the spawn as free, and a short cooldown limits the flood. Mana stays at the level it had when the surge began, then normal rules return.
+Spawning spends mana. Mana recharges over time. If there is not enough mana, the spawn is refused and the HUD flashes. A maraca dance does not change spawn cost or cooldown.
 
 The Overlord also has a separate **ultimate** bar. It starts empty each round and fills by itself in 30 seconds. Mana does not fill it, and spending mana does not empty it. When the bar is full, an Xbox D-pad pops up and stays until an available ability is chosen. Using one empties the bar, hides the pop-up, and starts the 30 seconds again. The bar stores only one use. Normal spawning still works while the pop-up is showing.
 
@@ -105,7 +105,6 @@ All gameplay numbers live in [`scripts/game_config.gd`](scripts/game_config.gd):
 - Character draw scales and animation frame lists / speeds
 - Power-up duration and respawn time
 - Maraca chance, dance duration, beat, cue, and resume grace
-- Overlord surge duration and spawn cooldown
 - Pickup placement: `PICKUP_EDGE_CHANCE` (how often a pickup prefers the edge), `PICKUP_EDGE_BAND`, minimum spacing, Champion-start clearance, and inset from the screen / HUD
 - Floors: `FLOOR_KINDS` (`grass`, `mud`, `sand`). Each round picks one at random and skips the floor just played. Arena art uses smooth linear filtering.
 
@@ -145,10 +144,10 @@ godot --headless --path . res://tests/ability_test.tscn
 | `assets/pickups/` | Kenney objective gem |
 | `assets/sprites/` | Original cartoon power-up, maraca, bullets, and spawn puffs |
 | `assets/splats/` | Original cartoon blood and oil marks that stay on the floor |
-| `assets/audio/` | Original maraca shake, fiesta tune, and surge sting |
+| `assets/audio/` | Original maraca shake and fiesta tune |
 | `tools/generate_toon_art.py` | Rebuilds the original floors, arena sprites, and ground splats |
 | `tools/generate_maraca_art.py` | Rebuilds the maraca sprite |
-| `tools/generate_maraca_audio.py` | Rebuilds the maraca tune, shake, and surge sting |
+| `tools/generate_maraca_audio.py` | Rebuilds the maraca tune and shake |
 | `tools/prepare_role_logos.py` | Cuts the approved role logos and bakes the WINS tokens |
 | `tools/prepare_win_audio.py` | Bakes the thud, cheer, and announcer WAVs |
 

@@ -214,25 +214,10 @@ def make_fiesta() -> np.ndarray:
     return buf[: int(duration * SR)]
 
 
-def make_surge() -> np.ndarray:
-    duration = 1.35
-    n = int(duration * SR)
-    t = np.arange(n) / SR
-    drone = 0.34 * np.sin(2 * math.pi * 55.0 * t)
-    drone += 0.18 * np.sin(2 * math.pi * 82.4 * t)
-    drone += 0.10 * np.sin(2 * math.pi * 110.0 * t + 0.4)
-    sting_freq = 196.0 * np.exp(-t * 0.55)
-    sting = 0.22 * np.sin(2 * math.pi * np.cumsum(sting_freq) / SR)
-    noise = np.random.RandomState(7).randn(n) * np.exp(-t * 2.4) * 0.05
-    env = env_adsr(n, 0.04, 0.18, 0.7, 0.42)
-    return ((drone + sting + noise) * env).astype(np.float64)
-
-
 def main() -> None:
     os.makedirs(AUDIO_DIR, exist_ok=True)
     write_wav(os.path.join(AUDIO_DIR, "maraca_shake.wav"), make_shake_loop())
     write_wav(os.path.join(AUDIO_DIR, "maraca_fiesta.wav"), make_fiesta())
-    write_wav(os.path.join(AUDIO_DIR, "overlord_surge.wav"), make_surge())
 
 
 if __name__ == "__main__":

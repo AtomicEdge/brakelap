@@ -150,18 +150,6 @@ theme_override_constants/outline_size = 6
 theme_override_font_sizes/font_size = 16
 text = "Power-up  none"
 
-[node name="Surge" type="Label" parent="Root"]
-visible = false
-offset_left = 860.0
-offset_top = 64.0
-offset_right = 1260.0
-offset_bottom = 86.0
-theme_override_colors/font_color = Color(1, 0.42, 0.72, 1)
-theme_override_colors/font_outline_color = Color(0.12, 0.02, 0.08, 1)
-theme_override_constants/outline_size = 6
-theme_override_font_sizes/font_size = 16
-text = "OVERLORD SURGE"
-
 [node name="Feedback" type="Label" parent="Root"]
 offset_left = 790.0
 offset_top = 86.0
