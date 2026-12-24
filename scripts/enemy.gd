@@ -49,6 +49,7 @@ func _physics_process(delta: float) -> void:
 		_spark_phase += delta * 14.0
 	_resolve_player()
 	if _maraca_dancing():
+		# Lightning haste may still be ticking, but the dance keeps them in place.
 		velocity = Vector2.ZERO
 		_update_sprite()
 		queue_redraw()

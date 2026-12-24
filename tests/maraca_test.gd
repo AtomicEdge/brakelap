@@ -36,6 +36,9 @@ func _run() -> void:
 	await _test_second_maraca_during_surge()
 	await _test_surge_pause_and_reset()
 	await _test_wave_stays_smooth()
+	await _test_lightning_does_not_move_dancers()
+	await _test_horde_joins_dance()
+	await _test_dance_and_surge_leave_ultimate_alone()
 	print("=== Results: %d passed, %d failed ===" % [_passed, _failed])
 	get_tree().quit(0 if _failed == 0 else 1)
 
@@ -211,6 +214,9 @@ func _test_surge_after_dance_free_spawn_and_mana() -> void:
 	await _wait_seconds(GameConfig.MARACA_DURATION + 0.12)
 	_check(_party().is_surging(), "surge starts when the dance ends")
 	_check(director.surge_active, "director enters surge mode")
+	await _wait_frames(2)
+	_check(_hud_spawn_text().contains("free"), "surge HUD shows spawning as free")
+	_check(not _hud_spawn_text().contains("cost"), "surge HUD does not show a mana cost")
 	var mana_at_start: float = director.mana
 	_check(mana_at_start >= 40.0, "surge begins from the current mana")
 	director.selected_index = 0
@@ -226,6 +232,8 @@ func _test_surge_after_dance_free_spawn_and_mana() -> void:
 	_check(_current_scene_name() == "Arena", "surge expiry test stays in the arena")
 	_check(not _party().is_surging(), "surge expires after its duration")
 	_check(not director.surge_active, "director leaves surge mode")
+	await _wait_frames(2)
+	_check(_hud_spawn_text().contains("cost"), "after the surge the HUD shows mana cost again")
 	_check(is_equal_approx(director.mana, mana_at_start) or director.mana >= mana_at_start, "mana returns to normal rules from the surge start level")
 	director.mana = 5.0
 	_check(not director.try_spawn("top"), "after the surge, empty mana refuses a spawn again")
@@ -291,6 +299,101 @@ func _test_wave_stays_smooth() -> void:
 	print("MEASURED  30 physics frames ms=", elapsed_ms)
 	_check(elapsed_ms < 1200.0, "a full surge wave stays smooth enough to play")
 	_check(_enemy_count() >= 20, "the wave remains on screen")
+
+
+func _test_lightning_does_not_move_dancers() -> void:
+	await _start_maraca_round()
+	var director := _director()
+	director.mana = GameConfig.MANA_MAX
+	director.selected_index = 0
+	director.try_spawn("left")
+	director.mana = GameConfig.MANA_MAX
+	director.selected_index = 1
+	director.try_spawn("right")
+	await _wait_frames(3)
+	await _collect_maraca()
+	_protect_player()
+	_check(_party().is_dancing(), "dance is active before lightning")
+	var held: Array[Vector2] = []
+	var enemies := get_tree().get_nodes_in_group("enemies")
+	for enemy in enemies:
+		held.append((enemy as Node2D).global_position)
+		enemy.apply_lightning_haste()
+	_check(enemies.size() >= 2, "lightning dance test has zombies and robots")
+	await _wait_seconds(0.4)
+	var stayed := true
+	var hasted := true
+	var index := 0
+	for enemy in get_tree().get_nodes_in_group("enemies"):
+		if not is_instance_valid(enemy):
+			continue
+		if (enemy as Node2D).global_position.distance_to(held[index]) >= 2.0:
+			stayed = false
+		if float(enemy.haste_left) <= 0.0:
+			hasted = false
+		index += 1
+	_check(stayed, "dancing enemies stay in place even if lightning hits them")
+	_check(hasted, "lightning still marks dancing enemies as hasted")
+	_check(_party().is_dancing(), "lightning does not end the dance")
+
+
+func _test_horde_joins_dance() -> void:
+	await _start_maraca_round()
+	await _collect_maraca()
+	_protect_player()
+	var abilities := _abilities()
+	abilities.fill_ultimate()
+	await _wait_frames(2)
+	_check(abilities.try_use("horde"), "horde can be cast during the dance")
+	await _wait_seconds(GameConfig.HORDE_ARRIVAL_TIME + 0.2)
+	_check(_enemy_count() == GameConfig.HORDE_COUNT, "horde still spawns 10 Zombies during the dance")
+	var held: Array[Vector2] = []
+	for enemy in get_tree().get_nodes_in_group("enemies"):
+		held.append((enemy as Node2D).global_position)
+	await _wait_seconds(0.35)
+	var joined := 0
+	var stayed := true
+	var index := 0
+	for enemy in get_tree().get_nodes_in_group("enemies"):
+		if not is_instance_valid(enemy):
+			continue
+		if (enemy as Node2D).global_position.distance_to(held[index]) >= 2.0:
+			stayed = false
+		if String(enemy.current_pose()) in ["jump", "cheer0", "wide", "duck", "cheer1", "show"]:
+			joined += 1
+		index += 1
+	_check(stayed, "horde Zombies spawned during the dance stay in place")
+	_check(joined == GameConfig.HORDE_COUNT, "a horde spawned during the dance joins in")
+	_check(_party().is_dancing(), "the horde does not end the dance")
+
+
+func _test_dance_and_surge_leave_ultimate_alone() -> void:
+	await _start_maraca_round()
+	var abilities := _abilities()
+	abilities.ultimate = 40.0
+	abilities.popup_visible = false
+	var before_dance: float = abilities.ultimate
+	await _collect_maraca()
+	_protect_player()
+	await _wait_seconds(0.45)
+	_check(_party().is_dancing(), "dance is running for the ultimate check")
+	_check(abilities.ultimate > before_dance, "ultimate still fills on its own during the dance")
+	_check(abilities.ultimate < 55.0, "the dance does not fill the ultimate bar")
+	_check(abilities.ultimate > 35.0, "the dance does not spend the ultimate bar")
+	_check(not abilities.is_ready(), "the dance does not ready the ultimate")
+
+	await _wait_seconds(GameConfig.MARACA_DURATION)
+	_check(_party().is_surging(), "surge is running for the ultimate check")
+	abilities.ultimate = 40.0
+	abilities.popup_visible = false
+	var director := _director()
+	director.selected_index = 0
+	_check(director.try_spawn("top"), "surge spawn still works during the ultimate check")
+	await _wait_seconds(0.35)
+	_check(abilities.ultimate > 40.0, "ultimate still fills on its own during the surge")
+	_check(abilities.ultimate < 55.0, "the surge does not fill the ultimate bar")
+	_check(abilities.ultimate > 35.0, "the surge does not spend the ultimate bar")
+	_check(not abilities.is_ready(), "the surge does not ready the ultimate")
 
 
 func _start_maraca_round() -> void:
@@ -399,6 +502,15 @@ func _player() -> CharacterBody2D:
 
 func _director() -> Node:
 	return Session.current_screen().get_node("Director")
+
+
+func _abilities() -> Node:
+	return Session.current_screen().get_node("OverlordAbilities")
+
+
+func _hud_spawn_text() -> String:
+	var hud := Session.current_screen().get_node("HUD")
+	return String(hud.get_node("Root/Enemy").text)
 
 
 func _party() -> Node:

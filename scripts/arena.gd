@@ -64,7 +64,7 @@ func _process(delta: float) -> void:
 
 	hud.set_powerup(player.powerup_left, maraca_party.dance_left if maraca_party != null else 0.0)
 	var affordable: bool = director.surge_active or director.mana + 0.001 >= director.selected_cost()
-	hud.set_enemy_selection(director.selected_name(), director.selected_cost(), affordable)
+	hud.set_enemy_selection(director.selected_name(), director.selected_cost(), affordable, director.surge_active)
 	hud.set_surge(maraca_party.surge_left if maraca_party != null else 0.0)
 	if abilities != null:
 		hud.set_ability_availability(abilities.freeze_available(), abilities.lightning_available())
@@ -161,12 +161,12 @@ func _begin_end_hold(winner: String) -> void:
 func _on_mana_changed(mana: float, mana_max: float) -> void:
 	hud.set_mana(mana, mana_max)
 	var affordable: bool = director.surge_active or mana + 0.001 >= director.selected_cost()
-	hud.set_enemy_selection(director.selected_name(), director.selected_cost(), affordable)
+	hud.set_enemy_selection(director.selected_name(), director.selected_cost(), affordable, director.surge_active)
 
 
 func _on_selection_changed(_index: int) -> void:
 	var affordable: bool = director.surge_active or director.mana + 0.001 >= director.selected_cost()
-	hud.set_enemy_selection(director.selected_name(), director.selected_cost(), affordable)
+	hud.set_enemy_selection(director.selected_name(), director.selected_cost(), affordable, director.surge_active)
 
 
 func _on_spawn_failed(reason: String) -> void:

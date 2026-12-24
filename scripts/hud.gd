@@ -77,8 +77,11 @@ func set_ultimate(value: float, maximum: float, ready: bool) -> void:
 		ultimate_label.modulate = Color.WHITE
 
 
-func set_enemy_selection(display_name: String, cost: float, affordable: bool) -> void:
-	enemy_label.text = "Spawn  %s   cost %d" % [display_name, int(round(cost))]
+func set_enemy_selection(display_name: String, cost: float, affordable: bool, free: bool = false) -> void:
+	if free:
+		enemy_label.text = "Spawn  %s   free" % display_name
+	else:
+		enemy_label.text = "Spawn  %s   cost %d" % [display_name, int(round(cost))]
 	enemy_label.modulate = Color(0.95, 0.95, 0.92, 1.0) if affordable else Color(1.0, 0.45, 0.4, 1.0)
 
 

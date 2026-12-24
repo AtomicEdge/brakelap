@@ -57,7 +57,7 @@ The Player has 3 lives and a short invulnerability flash after a hit. A blue lig
 | Spawn from left edge | X |
 | Previous / next enemy type | LB / RB |
 
-Spawning spends mana. Mana recharges over time. If there is not enough mana, the spawn is refused and the HUD flashes. After a maraca dance, an **Overlord surge** lasts a few seconds: Y/B/A/X still spawn, mana is not spent, and a short cooldown limits the flood. Mana stays at the level it had when the surge began, then normal rules return.
+Spawning spends mana. Mana recharges over time. If there is not enough mana, the spawn is refused and the HUD flashes. After a maraca dance, an **Overlord surge** lasts a few seconds: Y/B/A/X still spawn, mana is not spent, the top bar shows the spawn as free, and a short cooldown limits the flood. Mana stays at the level it had when the surge began, then normal rules return.
 
 The Director also has a separate **Overlord ultimate** bar. It starts empty each round and fills by itself in 30 seconds. Mana does not fill it, and spending mana does not empty it. When the bar is full, an Xbox D-pad pops up and stays until an available ability is chosen. Using one empties the bar, hides the pop-up, and starts the 30 seconds again. The bar stores only one use. Normal spawning still works while the pop-up is showing.
 
