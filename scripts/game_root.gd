@@ -6,6 +6,7 @@ extends Node
 ## while gameplay stays in the 1280x720 design space.
 
 var current_screen: Node = null
+var under_screen: Node = null
 var held_arena: Node = null
 var render_viewport: SubViewport = null
 var design_camera: Camera2D = null
@@ -24,24 +25,36 @@ func _ready() -> void:
 
 
 func show_title() -> void:
-	_drop_held_arena()
+	_clear_screens()
 	_swap("res://scenes/title.tscn")
 
 
 func show_arena() -> void:
-	_drop_held_arena()
+	_clear_screens()
 	_swap("res://scenes/arena.tscn")
 
 
 func show_result() -> void:
-	# Keep the finished arena under the result so ground marks stay visible.
+	# Keep the finished arena under a translucent result overlay so the
+	# battlefield, death pose, and ground marks stay visible behind the token.
+	if current_screen != null and is_instance_valid(current_screen) and String(current_screen.name) == "Result":
+		return
 	if current_screen != null and is_instance_valid(current_screen) and current_screen.is_in_group("arena"):
+		under_screen = current_screen
 		held_arena = current_screen
 		held_arena.process_mode = Node.PROCESS_MODE_DISABLED
-		if held_arena.has_node("HUD"):
-			held_arena.get_node("HUD").visible = false
+		_hide_arena_hud(held_arena)
 		current_screen = null
+	else:
+		_clear_screens()
 	_swap("res://scenes/result.tscn")
+
+
+func _hide_arena_hud(arena: Node) -> void:
+	# The HUD CanvasLayer draws above the result overlay and would clip the token.
+	var hud := arena.get_node_or_null("HUD")
+	if hud != null:
+		hud.visible = false
 
 
 func _drop_held_arena() -> void:
@@ -50,6 +63,7 @@ func _drop_held_arena() -> void:
 			screen_host.remove_child(held_arena)
 		held_arena.queue_free()
 	held_arena = null
+	under_screen = null
 
 
 func _setup_display() -> void:
@@ -95,8 +109,20 @@ func _setup_display() -> void:
 	render_viewport.add_child(screen_host)
 
 
+func _clear_screens() -> void:
+	if current_screen != null and is_instance_valid(current_screen):
+		if current_screen.has_method("stop_presentation"):
+			current_screen.stop_presentation()
+		screen_host.remove_child(current_screen)
+		current_screen.queue_free()
+		current_screen = null
+	_drop_held_arena()
+
+
 func _swap(path: String) -> void:
 	if current_screen != null and is_instance_valid(current_screen):
+		if current_screen.has_method("stop_presentation"):
+			current_screen.stop_presentation()
 		screen_host.remove_child(current_screen)
 		current_screen.queue_free()
 		current_screen = null

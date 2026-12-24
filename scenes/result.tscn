@@ -1,8 +1,10 @@
-[gd_scene load_steps=4 format=3]
+[gd_scene load_steps=8 format=3]
 
 [ext_resource type="Script" path="res://scripts/result.gd" id="1_result"]
 [ext_resource type="Texture2D" path="res://assets/input_prompts/xbox/xbox_button_a.png" id="2_a"]
 [ext_resource type="Texture2D" path="res://assets/input_prompts/xbox/xbox_button_b.png" id="3_b"]
+[ext_resource type="Texture2D" path="res://assets/logos/champion_wins.png" id="4_token"]
+[ext_resource type="Script" path="res://scripts/dust_ring.gd" id="5_dust"]
 
 [node name="Result" type="Control"]
 layout_mode = 3
@@ -21,63 +23,116 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
-color = Color(0.06, 0.07, 0.1, 0.62)
+color = Color(0.04, 0.05, 0.07, 0.46)
+
+[node name="WinnerToken" type="TextureRect" parent="."]
+layout_mode = 0
+offset_left = 425.0
+offset_top = 32.0
+offset_right = 855.0
+offset_bottom = 552.0
+texture = ExtResource("4_token")
+expand_mode = 1
+stretch_mode = 5
+mouse_filter = 2
+
+[node name="DustRing" type="Control" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("5_dust")
 
 [node name="Title" type="Label" parent="."]
+visible = false
 layout_mode = 0
 offset_left = 80.0
-offset_top = 180.0
+offset_top = 8.0
 offset_right = 1200.0
-offset_bottom = 260.0
+offset_bottom = 40.0
 theme_override_colors/font_color = Color(0.96, 0.93, 0.7, 1)
-theme_override_colors/font_outline_color = Color(0.04, 0.05, 0.07, 1)
-theme_override_constants/outline_size = 10
-theme_override_font_sizes/font_size = 56
-text = "Player wins"
+theme_override_font_sizes/font_size = 20
+text = "Champion wins"
 horizontal_alignment = 1
 
 [node name="Detail" type="Label" parent="."]
 layout_mode = 0
 offset_left = 120.0
-offset_top = 280.0
+offset_top = 548.0
 offset_right = 1160.0
-offset_bottom = 330.0
-theme_override_colors/font_color = Color(0.8, 0.84, 0.88, 1)
+offset_bottom = 586.0
+theme_override_colors/font_color = Color(0.92, 0.94, 0.96, 1)
 theme_override_colors/font_outline_color = Color(0.04, 0.05, 0.07, 1)
-theme_override_constants/outline_size = 8
-theme_override_font_sizes/font_size = 24
+theme_override_constants/outline_size = 6
+theme_override_font_sizes/font_size = 22
 text = "All five objectives were collected."
 horizontal_alignment = 1
 
 [node name="AIcon" type="TextureRect" parent="."]
 layout_mode = 0
-offset_left = 300.0
-offset_top = 420.0
-offset_right = 356.0
-offset_bottom = 476.0
+offset_left = 292.0
+offset_top = 628.0
+offset_right = 348.0
+offset_bottom = 684.0
 texture = ExtResource("2_a")
 expand_mode = 1
 stretch_mode = 5
 
+[node name="PlayAgainLabel" type="Label" parent="."]
+layout_mode = 0
+offset_left = 360.0
+offset_top = 636.0
+offset_right = 620.0
+offset_bottom = 676.0
+theme_override_colors/font_color = Color(0.95, 0.96, 0.97, 1)
+theme_override_colors/font_outline_color = Color(0.04, 0.05, 0.07, 1)
+theme_override_constants/outline_size = 6
+theme_override_font_sizes/font_size = 22
+text = "play again"
+vertical_alignment = 1
+
 [node name="BIcon" type="TextureRect" parent="."]
 layout_mode = 0
-offset_left = 760.0
-offset_top = 420.0
-offset_right = 816.0
-offset_bottom = 476.0
+offset_left = 700.0
+offset_top = 628.0
+offset_right = 756.0
+offset_bottom = 684.0
 texture = ExtResource("3_b")
 expand_mode = 1
 stretch_mode = 5
 
+[node name="TitleScreenLabel" type="Label" parent="."]
+layout_mode = 0
+offset_left = 768.0
+offset_top = 636.0
+offset_right = 1040.0
+offset_bottom = 676.0
+theme_override_colors/font_color = Color(0.95, 0.96, 0.97, 1)
+theme_override_colors/font_outline_color = Color(0.04, 0.05, 0.07, 1)
+theme_override_constants/outline_size = 6
+theme_override_font_sizes/font_size = 22
+text = "title screen"
+vertical_alignment = 1
+
 [node name="Prompt" type="Label" parent="."]
+visible = false
 layout_mode = 0
 offset_left = 80.0
-offset_top = 500.0
+offset_top = 668.0
 offset_right = 1200.0
-offset_bottom = 550.0
-theme_override_colors/font_color = Color(0.9, 0.92, 0.94, 1)
+offset_bottom = 708.0
+theme_override_colors/font_color = Color(0.95, 0.96, 0.97, 1)
 theme_override_colors/font_outline_color = Color(0.04, 0.05, 0.07, 1)
-theme_override_constants/outline_size = 8
+theme_override_constants/outline_size = 6
 theme_override_font_sizes/font_size = 22
-text = "A / Enter  —  play again          B / Esc  —  title screen"
+text = "play again          title screen"
 horizontal_alignment = 1
+
+[node name="ThudPlayer" type="AudioStreamPlayer" parent="."]
+
+[node name="CheerPlayer" type="AudioStreamPlayer" parent="."]
+
+[node name="AnnouncerPlayer" type="AudioStreamPlayer" parent="."]

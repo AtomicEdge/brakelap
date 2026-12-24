@@ -1,33 +1,26 @@
 extends Node
 
-## Owns the maraca dance, its music, and the Overlord surge that follows.
+## Owns the maraca dance and its music.
 ## Pause, win, loss, replay, and title all stop this node with the arena.
 
 signal dance_started
 signal dance_ended
-signal surge_started
-signal surge_ended
 
 var dance_left: float = 0.0
 var dance_elapsed: float = 0.0
-var surge_left: float = 0.0
 var resume_grace_left: float = 0.0
 var cue_active := false
 
 var _music: AudioStreamPlayer
 var _shake: AudioStreamPlayer
-var _surge_sfx: AudioStreamPlayer
-var _surge_mana: float = -1.0
 
 
 func _ready() -> void:
 	add_to_group("maraca_party")
 	_music = _make_player("Music", GameConfig.MARACA_MUSIC_DB, false)
 	_shake = _make_player("Shake", GameConfig.MARACA_SHAKE_DB, true)
-	_surge_sfx = _make_player("Surge", GameConfig.SURGE_SOUND_DB, false)
 	_music.stream = load("res://assets/audio/maraca_fiesta.wav")
 	_shake.stream = _looping_shake()
-	_surge_sfx.stream = load("res://assets/audio/overlord_surge.wav")
 
 
 func _process(delta: float) -> void:
@@ -38,10 +31,6 @@ func _process(delta: float) -> void:
 		_sync_shake_volume()
 		if dance_left <= 0.0:
 			_finish_dance()
-	elif surge_left > 0.0:
-		surge_left = maxf(surge_left - delta, 0.0)
-		if surge_left <= 0.0:
-			_end_surge()
 	if resume_grace_left > 0.0:
 		resume_grace_left = maxf(resume_grace_left - delta, 0.0)
 
@@ -52,10 +41,6 @@ func _exit_tree() -> void:
 
 func is_dancing() -> bool:
 	return dance_left > 0.0
-
-
-func is_surging() -> bool:
-	return surge_left > 0.0
 
 
 func blocks_contact() -> bool:
@@ -81,15 +66,8 @@ func shake_playing() -> bool:
 	return _shake != null and _shake.playing
 
 
-func surge_sound_playing() -> bool:
-	return _surge_sfx != null and _surge_sfx.playing
-
-
 func start_dance() -> void:
-	# A new pickup never stacks. If a surge is running, the dance takes over
-	# and only one fresh surge can follow this dance.
-	if surge_left > 0.0:
-		_end_surge()
+	# A new pickup never stacks. Restarting the dance does not change spawn rules.
 	dance_left = GameConfig.MARACA_DURATION
 	dance_elapsed = 0.0
 	cue_active = false
@@ -100,20 +78,13 @@ func start_dance() -> void:
 
 func stop_all() -> void:
 	var was_dance := dance_left > 0.0
-	var was_surge := surge_left > 0.0
 	dance_left = 0.0
 	dance_elapsed = 0.0
-	surge_left = 0.0
 	resume_grace_left = 0.0
 	cue_active = false
 	_stop_dance_audio()
-	if _surge_sfx != null:
-		_surge_sfx.stop()
-	_restore_surge_mana()
 	if was_dance:
 		dance_ended.emit()
-	if was_surge:
-		surge_ended.emit()
 
 
 func apply_dance_ending() -> void:
@@ -131,43 +102,6 @@ func _finish_dance() -> void:
 	_stop_dance_audio()
 	apply_dance_ending()
 	dance_ended.emit()
-	_start_surge()
-
-
-func _start_surge() -> void:
-	surge_left = GameConfig.SURGE_DURATION
-	var director := _director()
-	if director != null:
-		# Remember mana only. A later ultimate bar is a separate resource.
-		_surge_mana = float(director.mana)
-		if director.has_method("begin_surge"):
-			director.begin_surge()
-	if _surge_sfx != null:
-		_surge_sfx.stop()
-		_surge_sfx.play()
-	surge_started.emit()
-
-
-func _end_surge() -> void:
-	if surge_left <= 0.0 and _surge_mana < 0.0:
-		return
-	surge_left = 0.0
-	_restore_surge_mana()
-	var director := _director()
-	if director != null and director.has_method("end_surge"):
-		director.end_surge()
-	surge_ended.emit()
-
-
-func _restore_surge_mana() -> void:
-	if _surge_mana < 0.0:
-		return
-	var director := _director()
-	if director != null:
-		director.mana = _surge_mana
-		if director.has_signal("mana_changed"):
-			director.mana_changed.emit(director.mana, GameConfig.MANA_MAX)
-	_surge_mana = -1.0
 
 
 func _restart_dance_audio() -> void:
@@ -213,10 +147,3 @@ func _looping_shake() -> AudioStream:
 		wav.loop_end = wav.data.size() / 2
 		return wav
 	return stream
-
-
-func _director() -> Node:
-	var arena := get_parent()
-	if arena != null and arena.has_node("Director"):
-		return arena.get_node("Director")
-	return null

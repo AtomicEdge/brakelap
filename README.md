@@ -1,6 +1,6 @@
 # Brakelap
 
-Local two-player asymmetric arena game for Godot 4.8 (standard GDScript, not .NET). One person is the **Player**, the other is the **Director**. Each role uses its own Xbox controller.
+Local two-player asymmetric arena game for Godot 4.8 (standard GDScript, not .NET). One person is the **Champion**, the other is the **Overlord**. Each role uses its own Xbox controller.
 
 ## Clone and run
 
@@ -25,12 +25,12 @@ If the chosen resolution plus the window title bar cannot fit on the monitor, th
 
 ## How to play
 
-1. On the title screen, press **A** on one controller to join as the Player.
-2. Press **B** on the other controller to join as the Director.
+1. On the title screen, press **A** on one controller to join as the Champion.
+2. Press **B** on the other controller to join as the Overlord.
 3. The two roles must be on different pads. Press **A** or **B** again to swap or re-pick, or **X** to leave a role.
 4. When both roles are filled, press **Start** (Menu) to begin.
-5. The Player wins by collecting all **5** gold objective pickups. Those pickups, and one power-up, spawn in new random places each round, usually near the arena edge. Most power-ups are the blue rapid-fire badge. About **1 in 6** is a rare maraca. Each round also picks a grass, mud, or sand cartoon floor, never the same floor twice in a row. The Director wins if the Player loses all **3** lives. Killed Zombies leave green blood, killed Robots leave oil, and Player hits leave red blood. Those marks stay on the floor until the next round.
-6. After a round, **A** plays again with the same roles, **B** returns to the title screen.
+5. The Champion wins by collecting all **5** gold objective pickups. Those pickups, and one power-up, spawn in new random places each round, usually near the arena edge. Most power-ups are the blue rapid-fire badge. About **1 in 6** is a rare maraca. Each round also picks a grass, mud, or sand cartoon floor, never the same floor twice in a row. The Overlord wins if the Champion loses all **3** lives. Killed Zombies leave green blood, killed Robots leave oil, and Champion hits leave red blood. Those marks stay on the floor until the next round.
+6. After a round, **A** plays again with the same roles, **B** returns to the title screen. The winner's token slams onto the screen.
 
 If a controller disconnects mid-round, the game pauses with a message. Reconnect that pad to resume, or press Start / Esc to return to the title screen.
 
@@ -38,16 +38,16 @@ If a controller disconnects mid-round, the game pauses with a message. Reconnect
 
 Each role reads only its own controller device ID. One pad never drives the other role.
 
-### Player
+### Champion
 
 | Action | Xbox controller |
 | --- | --- |
 | Move | Left stick (D-pad also works) |
 | Aim and fire | Right stick (twin-stick; firing while the stick is held out) |
 
-The Player has 3 lives and a short invulnerability flash after a hit. A hit leaves a small red splat, including a heart lost to flames or to an enemy while the Champion is frozen; losing the last life leaves a wide pool that spreads out with long splashes and droplets. A blue lightning pickup raises fire rate for a few seconds. A maraca pickup starts a 5-second dance: the Player keeps moving and shooting, shakes the maraca, and every Zombie and Robot freezes in a shared routine on the beat. Dancing enemies can still be shot, they still leave green blood or oil, and they stay in place even if Overlord lightning hits them. A horde spawned during the dance joins the routine. When the dance ends they attack again, and the Director gets a short **Overlord surge** with free spawns. Rapid fire and the maraca can be active together. The dance and the surge do not fill or spend the Overlord ultimate bar.
+The Champion has 3 lives and a short invulnerability flash after a hit. A hit leaves a small red splat, including a heart lost to flames or to an enemy while the Champion is frozen; losing the last life leaves a wide pool that spreads out with long splashes and droplets. A blue lightning pickup raises fire rate for a few seconds. A maraca pickup starts a 5-second dance: the Champion keeps moving and shooting, shakes the maraca, and every Zombie and Robot freezes in a shared routine on the beat. Dancing enemies can still be shot, they still leave green blood or oil, and they stay in place even if Overlord lightning hits them. A horde spawned during the dance joins the routine. When the dance ends they attack again. Rapid fire and the maraca can be active together. The dance does not fill or spend the Overlord ultimate bar, and spawning still costs normal mana.
 
-### Director
+### Overlord
 
 | Action | Xbox controller |
 | --- | --- |
@@ -57,9 +57,9 @@ The Player has 3 lives and a short invulnerability flash after a hit. A hit leav
 | Spawn from left edge | X |
 | Previous / next enemy type | LB / RB |
 
-Spawning spends mana. Mana recharges over time. If there is not enough mana, the spawn is refused and the HUD flashes. After a maraca dance, an **Overlord surge** lasts a few seconds: Y/B/A/X still spawn, mana is not spent, the top bar shows the spawn as free, and a short cooldown limits the flood. Mana stays at the level it had when the surge began, then normal rules return.
+Spawning spends mana. Mana recharges over time. If there is not enough mana, the spawn is refused and the HUD flashes. A maraca dance does not change spawn cost or cooldown.
 
-The Director also has a separate **Overlord ultimate** bar. It starts empty each round and fills by itself in 30 seconds. Mana does not fill it, and spending mana does not empty it. When the bar is full, an Xbox D-pad pops up and stays until an available ability is chosen. Using one empties the bar, hides the pop-up, and starts the 30 seconds again. The bar stores only one use. Normal spawning still works while the pop-up is showing.
+The Overlord also has a separate **ultimate** bar. It starts empty each round and fills by itself in 30 seconds. Mana does not fill it, and spending mana does not empty it. When the bar is full, an Xbox D-pad pops up and stays until an available ability is chosen. Using one empties the bar, hides the pop-up, and starts the 30 seconds again. The bar stores only one use. Normal spawning still works while the pop-up is showing.
 
 | Ability | Xbox D-pad | Effect |
 | --- | --- | --- |
@@ -68,14 +68,14 @@ The Director also has a separate **Overlord ultimate** bar. It starts empty each
 | Lightning | Up | Strikes every living enemy. They move at 1.5 times normal speed for 5 seconds, with crackling sparks. A second strike restarts the timer and does not stack. Unavailable when no enemies are on screen. |
 | Horde | Down | Spawns exactly 10 Zombies from one random side, spaced out over about 1 second. |
 
-An unavailable ability does not spend the ultimate bar. Only the Director’s own controller can pick an ability. The Champion’s D-pad still moves the Champion. Title-screen D-pad left / right still changes resolution only, and only while the title screen is showing.
+An unavailable ability does not spend the ultimate bar. Only the Overlord’s own controller can pick an ability. The Champion’s D-pad still moves the Champion. Title-screen D-pad left / right still changes resolution only, and only while the title screen is showing.
 
 The ultimate bar pauses with the game and resets on a win, loss, replay, or return to the title screen.
 
 Enemy types in this build:
 
-- **Zombie** — fast, fragile, chases the Player.
-- **Robot** — slow and tough. Walks onto an uncollected objective or cuts off the Player’s path. Robots can be shot, so sitting on a pickup is an obstacle, not a dead end.
+- **Zombie** — fast, fragile, chases the Champion.
+- **Robot** — slow and tough. Walks onto an uncollected objective or cuts off the Champion’s path. Robots can be shot, so sitting on a pickup is an obstacle, not a dead end.
 
 ### Keyboard fallback (testing)
 
@@ -83,21 +83,21 @@ This stays unused unless you opt in on the title screen:
 
 | Action | Keyboard |
 | --- | --- |
-| Join as Player / Director | 1 / 2 |
+| Join as Champion / Overlord | 1 / 2 |
 | Start, play again | Enter |
 | Clear roles / title screen | Backspace / Esc |
-| Player move | WASD |
-| Player aim and fire | Arrow keys |
-| Director spawn top / right / bottom / left | I / L / K / J |
-| Director cycle enemy type | Q / E |
+| Champion move | WASD |
+| Champion aim and fire | Arrow keys |
+| Overlord spawn top / right / bottom / left | I / L / K / J |
+| Overlord cycle enemy type | Q / E |
 | Overlord abilities: lightning / freeze / horde / flames | T / F / G / H |
-| Title resolution | Left / Right arrows |
+| Change resolution on the title screen | Left / Right |
 
 ## Tuning values
 
 All gameplay numbers live in [`scripts/game_config.gd`](scripts/game_config.gd):
 
-- Player speed, lives, invulnerability, fire rate, powered fire rate
+- Champion speed, lives, invulnerability, fire rate, powered fire rate
 - Bullet speed and lifetime
 - Mana maximum, starting mana, recharge rate, fail-feedback time
 - Overlord ultimate fill time, freeze duration and immunity, flame size / warning / burn time, lightning speed and duration, and horde count
@@ -105,8 +105,7 @@ All gameplay numbers live in [`scripts/game_config.gd`](scripts/game_config.gd):
 - Character draw scales and animation frame lists / speeds
 - Power-up duration and respawn time
 - Maraca chance, dance duration, beat, cue, and resume grace
-- Overlord surge duration and spawn cooldown
-- Pickup placement: `PICKUP_EDGE_CHANCE` (how often a pickup prefers the edge), `PICKUP_EDGE_BAND`, minimum spacing, Player-start clearance, and inset from the screen / HUD
+- Pickup placement: `PICKUP_EDGE_CHANCE` (how often a pickup prefers the edge), `PICKUP_EDGE_BAND`, minimum spacing, Champion-start clearance, and inset from the screen / HUD
 - Floors: `FLOOR_KINDS` (`grass`, `mud`, `sand`). Each round picks one at random and skips the floor just played. Arena art uses smooth linear filtering.
 
 Enemy type names, scenes, and costs are listed in [`scripts/enemy_catalog.gd`](scripts/enemy_catalog.gd). Add a new type by creating a scene/script, adding tuning constants, and appending one catalog entry.
@@ -138,15 +137,19 @@ godot --headless --path . res://tests/ability_test.tscn
 | `assets/input_prompts/` | Kenney Xbox / keyboard prompt icons |
 | `assets/abilities/` | Original ice, flame, lightning, and ability icons |
 | `assets/sfx/` | Original ultimate and ability sounds |
-| `assets/characters/` | Kenney Toon Characters poses for Player, Zombie, and Robot |
+| `assets/characters/` | Kenney Toon Characters poses for Champion, Zombie, and Robot |
+| `assets/logos/` | Champion and Overlord badges, plus WINS tokens |
+| `assets/audio/` | Win-screen thud, crowd cheer, and announcer lines |
 | `assets/floors/` | Original cartoon grass, mud, and sand arena floors |
 | `assets/pickups/` | Kenney objective gem |
 | `assets/sprites/` | Original cartoon power-up, maraca, bullets, and spawn puffs |
 | `assets/splats/` | Original cartoon blood and oil marks that stay on the floor |
-| `assets/audio/` | Original maraca shake, fiesta tune, and surge sting |
+| `assets/audio/` | Original maraca shake and fiesta tune |
 | `tools/generate_toon_art.py` | Rebuilds the original floors, arena sprites, and ground splats |
 | `tools/generate_maraca_art.py` | Rebuilds the maraca sprite |
-| `tools/generate_maraca_audio.py` | Rebuilds the maraca tune, shake, and surge sting |
+| `tools/generate_maraca_audio.py` | Rebuilds the maraca tune and shake |
+| `tools/prepare_role_logos.py` | Cuts the approved role logos and bakes the WINS tokens |
+| `tools/prepare_win_audio.py` | Bakes the thud, cheer, and announcer WAVs |
 
 ## Pull future updates
 

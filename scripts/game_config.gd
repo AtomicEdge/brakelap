@@ -32,7 +32,7 @@ const RUN_FRAMES: PackedStringArray = ["run0", "run1", "run2"]
 const ROBOT_WALK_FRAMES: PackedStringArray = ["walk0", "walk1", "walk2", "walk3", "walk4", "walk5", "walk6", "walk7"]
 const CLIMB_FRAMES: PackedStringArray = ["climb0", "climb1"]
 const DOWN_MOVE_FRAMES: PackedStringArray = ["idle", "wide"]
-const ROUND_END_HOLD := 0.55
+const ROUND_END_HOLD := 1.15
 const ENEMY_DEFEAT_HOLD := 0.34
 const PICKUP_DRAW_SCALE := 0.34
 const POWERUP_DRAW_SCALE := 0.42
@@ -84,10 +84,6 @@ const MARACA_DANCE_HOP := 7.0
 const MARACA_DANCE_TILT := 0.16
 const MARACA_SHAKE_ANGLE := 0.55
 
-# --- Overlord surge, starts only after a maraca dance ---
-const SURGE_DURATION := 5.0
-const SURGE_SPAWN_COOLDOWN := 0.16
-const SURGE_SOUND_DB := -8.0
 const PICKUP_EDGE_CHANCE := 0.82
 const PICKUP_EDGE_BAND := 108.0
 const PICKUP_INSET := 54.0

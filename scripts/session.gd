@@ -169,7 +169,7 @@ func _on_joy_connection_changed(device: int, connected: bool) -> void:
 
 	disconnect_paused = true
 	disconnected_device = device
-	disconnected_role = "Player" if device == player_device else "Director"
+	disconnected_role = "Champion" if device == player_device else "Overlord"
 	get_tree().paused = true
 	disconnect_pause_changed.emit(true)
 

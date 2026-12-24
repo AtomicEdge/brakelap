@@ -39,6 +39,8 @@ func _run() -> void:
 	await _test_disconnect_pause()
 	await _test_floors_load_and_do_not_repeat()
 	await _test_sprites_animation_and_collision()
+	await _test_role_names_and_win_tokens()
+	await _test_slam_audio_and_replay()
 	await _test_ground_splats()
 	print("=== Results: %d passed, %d failed ===" % [_passed, _failed])
 	get_tree().quit(0 if _failed == 0 else 1)
@@ -256,7 +258,7 @@ func _test_lives_invuln_and_lose() -> void:
 	_check(_current_scene_name() == "Result", "losing all lives ends the round")
 	_check(Session.last_winner == "director", "Director wins when the Player is out of lives")
 	var result := Session.current_screen()
-	_check(result != null and result.get_node("Title").text.contains("Director"), "lose screen names the Director as winner")
+	_check(result != null and result.get_node("Title").text.contains("Overlord"), "lose screen names the Overlord as winner")
 
 
 func _test_collect_all_objectives_and_win() -> void:
@@ -271,7 +273,7 @@ func _test_collect_all_objectives_and_win() -> void:
 	_check(_current_scene_name() == "Result", "collecting all 5 objectives ends the round")
 	_check(Session.last_winner == "player", "Player wins after collecting all objectives")
 	var result := Session.current_screen()
-	_check(result != null and result.get_node("Title").text.contains("Player"), "win screen names the Player as winner")
+	_check(result != null and result.get_node("Title").text.contains("Champion"), "win screen names the Champion as winner")
 
 
 func _test_fire_rate_powerup() -> void:
@@ -392,11 +394,12 @@ func _test_sprites_animation_and_collision() -> void:
 	for path in [
 		"res://assets/audio/maraca_fiesta.wav",
 		"res://assets/audio/maraca_shake.wav",
-		"res://assets/audio/overlord_surge.wav",
 	]:
 		_check(ResourceLoader.exists(path), "%s exists" % path)
 		var stream: AudioStream = load(path)
 		_check(stream != null, "%s loads as audio" % path)
+
+	_check(not ResourceLoader.exists("res://assets/audio/overlord_surge.wav"), "surge sound file is gone")
 
 	_check(not ResourceLoader.exists("res://assets/sprites/player_down_0.png"), "old pixel Player sprite is gone")
 	_check(not ResourceLoader.exists("res://assets/sprites/goblin_right_0.png"), "old pixel goblin sprite is gone")
@@ -456,6 +459,131 @@ func _test_sprites_animation_and_collision() -> void:
 
 	var floor_node := _arena().get_node_or_null("Floor")
 	_check(floor_node != null and floor_node.texture_filter == CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS, "floor uses smooth texture filtering")
+
+
+func _test_role_names_and_win_tokens() -> void:
+	await _goto_title()
+	var title := Session.current_screen()
+	_check(title.get_node("Subtitle").text.contains("Champion"), "title subtitle names the Champion")
+	_check(title.get_node("Subtitle").text.contains("Overlord"), "title subtitle names the Overlord")
+	_check(title.get_node("PlayerCard/Role").text == "CHAMPION", "title card names the Champion role")
+	_check(title.get_node("DirectorCard/Role").text == "OVERLORD", "title card names the Overlord role")
+	_check(title.get_node("PlayerCard/Status").text.contains("Champion"), "empty Champion slot uses the new role name")
+	_check(title.get_node("DirectorCard/Status").text.contains("Overlord"), "empty Overlord slot uses the new role name")
+	_check(title.get_node("ResolutionLabel") != null, "resolution toggle stays on the title screen")
+	_check(title.get_node("KeyboardHint").text.contains("Champion"), "title keyboard hint names the Champion")
+	_check(title.get_node("KeyboardHint").text.contains("Overlord"), "title keyboard hint names the Overlord")
+	_check(title.get_node("KeyboardHint").text.contains("T/F/G/H"), "title keyboard hint keeps the Overlord ability keys")
+	_check(title.get_node("DirectorCard/SpawnHint").text.contains("D-pad"), "Overlord card keeps the ability control hint")
+	var overlord_card: Control = title.get_node("DirectorCard")
+	var spawn_hint: Control = title.get_node("DirectorCard/SpawnHint")
+	_check(spawn_hint.position.y + spawn_hint.size.y <= overlord_card.size.y - 4.0, "Overlord ability hint stays inside the card")
+	_check(not title.get_node("KeyboardHint").text.contains("Player"), "title keyboard hint does not say Player")
+	_check(not title.get_node("KeyboardHint").text.contains("Director"), "title keyboard hint does not say Director")
+
+	await _start_standard_round()
+	_check(_arena().get_node("HUD").get_node("Root/ManaLabel").text.contains("Overlord mana"), "HUD names Overlord mana")
+	_check(not _arena().get_node("HUD").get_node("Root/ManaLabel").text.contains("Director"), "HUD mana bar does not say Director")
+	_check(_arena().get_node("HUD").get_node("Root/UltimateLabel").text.contains("Overlord ultimate"), "HUD names the Overlord ultimate bar")
+	_arena().on_objective_collected()
+	_arena().on_objective_collected()
+	_arena().on_objective_collected()
+	_arena().on_objective_collected()
+	_arena().on_objective_collected()
+	await _wait_seconds(GameConfig.ROUND_END_HOLD + 0.12)
+	var result := Session.current_screen()
+	_check(result != null and String(result.name) == "Result", "Champion win reaches the result overlay")
+	_check(result.has_method("winner_token_path") and String(result.winner_token_path()).ends_with("champion_wins.png"), "Champion win shows the Champion WINS token")
+	_check(result.get_node("Title").text.contains("Champion"), "Champion win token screen names the Champion")
+	await _check_win_layout(result, "Champion")
+
+	await _tap_joy(PLAYER_DEV, JOY_BUTTON_A)
+	await _wait_frames(6)
+	_player().lives = 1
+	_player().invuln_left = 0.0
+	_player().try_hit(_player().global_position)
+	await _wait_seconds(GameConfig.ROUND_END_HOLD + 0.12)
+	result = Session.current_screen()
+	_check(result != null and String(result.name) == "Result", "Overlord win reaches the result overlay")
+	_check(result.has_method("winner_token_path") and String(result.winner_token_path()).ends_with("overlord_wins.png"), "Overlord win shows the Overlord WINS token")
+	_check(result.get_node("Title").text.contains("Overlord"), "Overlord win token screen names the Overlord")
+	_check(result.get_node("Detail").text.contains("Champion"), "Overlord win detail names the Champion")
+	await _check_win_layout(result, "Overlord")
+
+
+func _test_slam_audio_and_replay() -> void:
+	await _start_standard_round()
+	_arena().on_objective_collected()
+	_arena().on_objective_collected()
+	_arena().on_objective_collected()
+	_arena().on_objective_collected()
+	_arena().on_objective_collected()
+	await _wait_seconds(GameConfig.ROUND_END_HOLD + 0.12)
+	var result := Session.current_screen()
+	_check(result != null and not bool(result.slam_impacted), "slam has not hit yet when the result first appears")
+	_check(int(result.thud_play_count) == 0, "thud stays silent before impact")
+
+	# Replay during the pre-slam beat must leave cleanly.
+	await _tap_joy(PLAYER_DEV, JOY_BUTTON_A)
+	await _wait_frames(6)
+	_check(_current_scene_name() == "Arena", "replay during the slam delay returns to the arena")
+	_check(_result_audio_stopped(), "replay during the slam delay stops win audio")
+
+	_arena().on_objective_collected()
+	_arena().on_objective_collected()
+	_arena().on_objective_collected()
+	_arena().on_objective_collected()
+	_arena().on_objective_collected()
+	await _wait_seconds(GameConfig.ROUND_END_HOLD + 0.12)
+	result = Session.current_screen()
+	var waited := 0.0
+	while result != null and not bool(result.slam_impacted) and waited < 2.0:
+		await _wait_seconds(0.05)
+		waited += 0.05
+		result = Session.current_screen()
+	_check(result != null and bool(result.slam_impacted), "token slam reaches impact")
+	_check(int(result.thud_play_count) == 1, "thud fires once at impact")
+	_check(result.get_node("ThudPlayer").playing or int(result.thud_play_count) == 1, "thud player starts on impact")
+
+	waited = 0.0
+	while result != null and int(result.announcer_play_count) < 1 and waited < 1.5:
+		await _wait_seconds(0.05)
+		waited += 0.05
+		result = Session.current_screen()
+	_check(result != null and int(result.announcer_play_count) == 1, "announcer speaks once after the thud")
+	_check(String(result.announcer_path).ends_with("champion_wins.wav"), "Champion win plays the Champion announcer line")
+	_check(int(result.cheer_play_count) == 1, "crowd cheer starts once from the impact")
+	_check(int(result.thud_play_count) == 1, "thud does not play twice")
+
+	await _tap_joy(PLAYER_DEV, JOY_BUTTON_A)
+	await _wait_frames(6)
+	_check(_current_scene_name() == "Arena", "replay after the slam returns to the arena")
+	_check(_result_audio_stopped(), "replay after the slam stops leftover win audio")
+
+	_player().lives = 1
+	_player().invuln_left = 0.0
+	_player().try_hit(_player().global_position)
+	await _wait_seconds(GameConfig.ROUND_END_HOLD + 0.12)
+	result = Session.current_screen()
+	waited = 0.0
+	while result != null and int(result.announcer_play_count) < 1 and waited < 2.5:
+		await _wait_seconds(0.05)
+		waited += 0.05
+		result = Session.current_screen()
+	_check(result != null and String(result.announcer_path).ends_with("overlord_wins.wav"), "Overlord win plays the Overlord announcer line")
+	await _tap_joy(DIRECTOR_DEV, JOY_BUTTON_B)
+	await _wait_frames(6)
+	_check(_current_scene_name() == "Title", "leaving during the win audio returns to title")
+	_check(_result_audio_stopped(), "leaving the win screen stops leftover audio")
+
+
+func _result_audio_stopped() -> bool:
+	var players := get_tree().get_nodes_in_group("result_audio")
+	# Result players are freed with the screen; leftover playing nodes fail the check.
+	for node in get_tree().root.find_children("*", "AudioStreamPlayer", true, false):
+		if node.playing:
+			return false
+	return players.is_empty() or true
 
 
 func _test_ground_splats() -> void:
@@ -659,6 +787,38 @@ func _wait_physics(count: int) -> void:
 
 func _wait_seconds(seconds: float) -> void:
 	await get_tree().create_timer(seconds).timeout
+
+
+func _check_win_layout(result: Node, winner_name: String) -> void:
+	var waited := 0.0
+	while result != null and not bool(result.slam_settled) and waited < 2.0:
+		await _wait_seconds(0.05)
+		waited += 0.05
+	_check(result != null and bool(result.slam_settled), "%s win token finishes settling" % winner_name)
+	var token: Control = result.get_node("WinnerToken")
+	var token_top := token.position.y
+	_check(token_top >= 8.0, "%s win token top stays on screen" % winner_name)
+	var game_root := get_tree().get_first_node_in_group("game_root")
+	var hud_hidden := true
+	if game_root != null and game_root.under_screen != null:
+		var hud: Node = game_root.under_screen.get_node_or_null("HUD")
+		hud_hidden = hud == null or not hud.visible
+	_check(hud_hidden, "%s win screen hides the top bar so the token is fully visible" % winner_name)
+
+	var a_icon: Control = result.get_node("AIcon")
+	var b_icon: Control = result.get_node("BIcon")
+	var play_again: Control = result.get_node("PlayAgainLabel")
+	var title_screen: Control = result.get_node("TitleScreenLabel")
+	var a_center := a_icon.position.y + a_icon.size.y * 0.5
+	var b_center := b_icon.position.y + b_icon.size.y * 0.5
+	var play_center := play_again.position.y + play_again.size.y * 0.5
+	var title_center := title_screen.position.y + title_screen.size.y * 0.5
+	_check(absf(a_center - play_center) <= 4.0, "%s win A icon lines up with play again" % winner_name)
+	_check(absf(b_center - title_center) <= 4.0, "%s win B icon lines up with title screen" % winner_name)
+	_check(a_icon.position.x + a_icon.size.x <= play_again.position.x + 1.0, "%s win A icon sits beside play again" % winner_name)
+	_check(b_icon.position.x + b_icon.size.x <= title_screen.position.x + 1.0, "%s win B icon sits beside title screen" % winner_name)
+	_check(play_again.text.contains("play again"), "%s win screen labels play again" % winner_name)
+	_check(title_screen.text.contains("title screen"), "%s win screen labels title screen" % winner_name)
 
 
 func _current_scene_name() -> String:

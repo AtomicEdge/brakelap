@@ -1,6 +1,6 @@
 extends Node
 
-## Maraca dance, music, and Overlord surge checks.
+## Maraca dance and music checks.
 ## Run: godot --headless --path . res://tests/maraca_test.tscn
 
 const PLAYER_DEV := 0
@@ -31,16 +31,12 @@ func _run() -> void:
 	await _test_timer_restart_and_expiry()
 	await _test_pause_and_round_reset()
 	await _test_music_start_restart_pause_stop()
-	await _test_fire_rate_does_not_surge()
-	await _test_surge_after_dance_free_spawn_and_mana()
-	await _test_second_maraca_during_surge()
-	await _test_surge_pause_and_reset()
-	await _test_wave_stays_smooth()
+	await _test_spawn_cost_during_and_after_dance()
 	await _test_lightning_does_not_move_dancers()
 	await _test_horde_joins_dance()
-	await _test_dance_and_surge_leave_ultimate_alone()
+	await _test_dance_leaves_ultimate_alone()
 	await _test_dancing_kills_leave_blood_and_oil()
-	await _test_new_round_clears_splats_dance_and_surge()
+	await _test_new_round_clears_splats_and_dance()
 	print("=== Results: %d passed, %d failed ===" % [_passed, _failed])
 	get_tree().quit(0 if _failed == 0 else 1)
 
@@ -132,10 +128,8 @@ func _test_timer_restart_and_expiry() -> void:
 	_check(left_before < GameConfig.MARACA_DURATION - 0.3, "dance timer counts down")
 	_party().start_dance()
 	_check(_party().dance_left > GameConfig.MARACA_DURATION - 0.15, "second maraca restarts the timer")
-	_check(not _party().is_surging(), "restarting the dance does not start a surge")
 	await _wait_seconds(GameConfig.MARACA_DURATION + 0.12)
 	_check(not _party().is_dancing(), "dance expires after its duration")
-	_check(_party().is_surging(), "surge starts only after the dance ends")
 
 
 func _test_pause_and_round_reset() -> void:
@@ -162,7 +156,7 @@ func _test_pause_and_round_reset() -> void:
 	await _tap_joy(PLAYER_DEV, JOY_BUTTON_A)
 	await _wait_frames(6)
 	_check(_current_scene_name() == "Arena", "replay starts a fresh arena")
-	_check(not _party().is_dancing() and not _party().is_surging(), "replay clears dance and surge")
+	_check(not _party().is_dancing(), "replay clears the dance")
 
 	await _collect_maraca()
 	Session.return_to_title()
@@ -192,115 +186,37 @@ func _test_music_start_restart_pause_stop() -> void:
 	_check(not _party().shake_playing(), "shake stops when the dance ends")
 
 
-func _test_fire_rate_does_not_surge() -> void:
-	Session.forced_powerup_kind = "rapid"
-	await _start_standard_round()
-	Session.forced_powerup_kind = ""
-	var powerups := get_tree().get_nodes_in_group("powerups")
-	_player().global_position = (powerups[0] as Node2D).global_position
-	await _wait_physics(8)
-	_check(_player().powerup_left > 0.0, "rapid fire still starts")
-	_check(not _party().is_dancing(), "rapid fire does not start a dance")
-	_check(not _party().is_surging(), "rapid fire does not trigger a surge")
-	await _wait_seconds(0.2)
-	_check(not _party().is_surging(), "rapid fire still has no surge after a short wait")
-
-
-func _test_surge_after_dance_free_spawn_and_mana() -> void:
+func _test_spawn_cost_during_and_after_dance() -> void:
 	await _start_maraca_round()
 	var director := _director()
+	director.selected_index = 0
 	director.mana = 40.0
 	await _collect_maraca()
 	_protect_player()
-	_check(not _party().is_surging(), "surge does not start during the dance")
+	_check(_party().is_dancing(), "dance is active for the spawn-cost check")
+	await _wait_frames(2)
+	_check(_hud_spawn_text().contains("cost"), "dance HUD still shows the mana cost")
+	_check(not _hud_spawn_text().contains("free"), "dance HUD does not show spawning as free")
+	var cost: float = director.selected_cost()
+	var mana_before: float = director.mana
+	_check(director.try_spawn("left"), "spawn during the dance succeeds")
+	_check(director.mana <= mana_before - cost + 0.2, "spawn during the dance spends normal mana")
+	_check(director.try_spawn("right"), "a second spawn during the dance uses the normal cooldown")
+	_check(director.mana <= mana_before - cost * 2.0 + 0.4, "the second dance spawn also spends normal mana")
+
 	await _wait_seconds(GameConfig.MARACA_DURATION + 0.12)
-	_check(_party().is_surging(), "surge starts when the dance ends")
-	_check(director.surge_active, "director enters surge mode")
-	await _wait_frames(2)
-	_check(_hud_spawn_text().contains("free"), "surge HUD shows spawning as free")
-	_check(not _hud_spawn_text().contains("cost"), "surge HUD does not show a mana cost")
-	var mana_at_start: float = director.mana
-	_check(mana_at_start >= 40.0, "surge begins from the current mana")
-	director.selected_index = 0
-	var before := _enemy_count()
-	_check(director.try_spawn("left"), "surge spawn succeeds with no mana cost")
-	_check(is_equal_approx(director.mana, mana_at_start), "surge spawn does not spend mana")
-	_check(_enemy_count() == before + 1, "surge spawn adds an enemy")
-	_check(not director.try_spawn("right"), "surge cooldown blocks an immediate second spawn")
-	await _wait_seconds(GameConfig.SURGE_SPAWN_COOLDOWN + 0.03)
-	_check(director.try_spawn("right"), "surge spawn works again after the cooldown")
 	_protect_player()
-	await _wait_seconds(GameConfig.SURGE_DURATION + 0.12)
-	_check(_current_scene_name() == "Arena", "surge expiry test stays in the arena")
-	_check(not _party().is_surging(), "surge expires after its duration")
-	_check(not director.surge_active, "director leaves surge mode")
+	_check(not _party().is_dancing(), "dance has ended before the after-dance spawn check")
 	await _wait_frames(2)
-	_check(_hud_spawn_text().contains("cost"), "after the surge the HUD shows mana cost again")
-	_check(is_equal_approx(director.mana, mana_at_start) or director.mana >= mana_at_start, "mana returns to normal rules from the surge start level")
+	_check(_hud_spawn_text().contains("cost"), "after the dance the HUD still shows mana cost")
+	_check(not _hud_spawn_text().contains("free"), "after the dance the HUD does not show spawning as free")
+	director.mana = 40.0
+	mana_before = director.mana
+	_check(director.try_spawn("top"), "spawn straight after the dance succeeds")
+	_check(director.mana <= mana_before - cost + 0.2, "spawn straight after the dance spends normal mana")
+	_check(director.try_spawn("bottom"), "a second spawn straight after the dance uses the normal cooldown")
 	director.mana = 5.0
-	_check(not director.try_spawn("top"), "after the surge, empty mana refuses a spawn again")
-
-
-func _test_second_maraca_during_surge() -> void:
-	await _start_maraca_round()
-	await _collect_maraca()
-	await _wait_seconds(GameConfig.MARACA_DURATION + 0.12)
-	_check(_party().is_surging(), "surge is running before the second maraca")
-	_party().start_dance()
-	_protect_player()
-	_check(_party().is_dancing(), "second maraca starts a new dance")
-	_check(not _party().is_surging(), "second maraca ends the surge")
-	_party().start_dance()
-	_check(_party().dance_left > GameConfig.MARACA_DURATION - 0.2, "restarting the dance does not bank extra surges")
-	await _wait_seconds(GameConfig.MARACA_DURATION + 0.12)
-	_check(_party().is_surging(), "one new surge follows the interrupted dance")
-	_check(not _party().is_dancing(), "dance is over when the new surge begins")
-
-
-func _test_surge_pause_and_reset() -> void:
-	await _start_maraca_round()
-	await _collect_maraca()
-	await _wait_seconds(GameConfig.MARACA_DURATION + 0.12)
-	_protect_player()
-	_check(_party().is_surging(), "surge is active for the pause test")
-	var left: float = _party().surge_left
-	Session.notify_joy_connection(DIRECTOR_DEV, false)
-	await _wait_frames(3)
-	await _wait_seconds(0.3)
-	_check(_party().surge_left > left - 0.05, "surge timer pauses with the game")
-	Session.notify_joy_connection(DIRECTOR_DEV, true)
-	await _wait_frames(3)
-
-	_arena().on_objective_collected()
-	_arena().on_objective_collected()
-	_arena().on_objective_collected()
-	_arena().on_objective_collected()
-	_arena().on_objective_collected()
-	await _wait_seconds(GameConfig.ROUND_END_HOLD + 0.12)
-	_check(_current_scene_name() == "Result", "win during a surge reaches the result screen")
-	_check(_held_party_stopped(), "win stops the surge on the held arena")
-
-
-func _test_wave_stays_smooth() -> void:
-	await _start_maraca_round()
-	await _collect_maraca()
-	await _wait_seconds(GameConfig.MARACA_DURATION + 0.12)
-	_protect_player()
-	var director := _director()
-	director.selected_index = 0
-	var spawned := 0
-	while _party() != null and _party().is_surging():
-		if director.try_spawn(["top", "right", "bottom", "left"][spawned % 4]):
-			spawned += 1
-		await get_tree().process_frame
-	print("MEASURED  surge_spawns=", spawned, " enemies=", _enemy_count())
-	_check(spawned >= 20, "a fast Overlord can flood the arena during the surge")
-	var t0 := Time.get_ticks_usec()
-	await _wait_physics(30)
-	var elapsed_ms := float(Time.get_ticks_usec() - t0) / 1000.0
-	print("MEASURED  30 physics frames ms=", elapsed_ms)
-	_check(elapsed_ms < 1200.0, "a full surge wave stays smooth enough to play")
-	_check(_enemy_count() >= 20, "the wave remains on screen")
+	_check(not director.try_spawn("left"), "after the dance, empty mana refuses a spawn")
 
 
 func _test_lightning_does_not_move_dancers() -> void:
@@ -369,7 +285,7 @@ func _test_horde_joins_dance() -> void:
 	_check(_party().is_dancing(), "the horde does not end the dance")
 
 
-func _test_dance_and_surge_leave_ultimate_alone() -> void:
+func _test_dance_leaves_ultimate_alone() -> void:
 	await _start_maraca_round()
 	var abilities := _abilities()
 	abilities.ultimate = 40.0
@@ -383,19 +299,6 @@ func _test_dance_and_surge_leave_ultimate_alone() -> void:
 	_check(abilities.ultimate < 55.0, "the dance does not fill the ultimate bar")
 	_check(abilities.ultimate > 35.0, "the dance does not spend the ultimate bar")
 	_check(not abilities.is_ready(), "the dance does not ready the ultimate")
-
-	await _wait_seconds(GameConfig.MARACA_DURATION)
-	_check(_party().is_surging(), "surge is running for the ultimate check")
-	abilities.ultimate = 40.0
-	abilities.popup_visible = false
-	var director := _director()
-	director.selected_index = 0
-	_check(director.try_spawn("top"), "surge spawn still works during the ultimate check")
-	await _wait_seconds(0.35)
-	_check(abilities.ultimate > 40.0, "ultimate still fills on its own during the surge")
-	_check(abilities.ultimate < 55.0, "the surge does not fill the ultimate bar")
-	_check(abilities.ultimate > 35.0, "the surge does not spend the ultimate bar")
-	_check(not abilities.is_ready(), "the surge does not ready the ultimate")
 
 
 func _test_dancing_kills_leave_blood_and_oil() -> void:
@@ -435,7 +338,7 @@ func _test_dancing_kills_leave_blood_and_oil() -> void:
 	_check(_party().is_dancing(), "killing dancing enemies does not end the dance")
 
 
-func _test_new_round_clears_splats_dance_and_surge() -> void:
+func _test_new_round_clears_splats_and_dance() -> void:
 	await _start_maraca_round()
 	var director := _director()
 	director.mana = GameConfig.MANA_MAX
@@ -456,28 +359,7 @@ func _test_new_round_clears_splats_dance_and_surge() -> void:
 	await _wait_frames(6)
 	_check(_current_scene_name() == "Arena", "replay after a dancing kill starts a new round")
 	_check(_arena().splat_count() == 0, "a new round clears the dance splats")
-	_check(not _party().is_dancing() and not _party().is_surging(), "a new round clears the dance")
-
-	await _collect_maraca()
-	await _wait_seconds(GameConfig.MARACA_DURATION + 0.12)
-	_protect_player()
-	_check(_party().is_surging(), "surge is active before the surge replay")
-	director = _director()
-	director.selected_index = 0
-	_check(director.try_spawn("right"), "surge can spawn a Zombie for the clear check")
-	await _wait_frames(2)
-	_latest_enemy().take_damage(GameConfig.GOBLIN_HEALTH)
-	await _wait_frames(2)
-	_check(_arena().splat_count() >= 1, "the surge round has a splat before replay")
-
-	for i in range(GameConfig.OBJECTIVE_COUNT):
-		_arena().on_objective_collected()
-	await _wait_seconds(GameConfig.ROUND_END_HOLD + 0.12)
-	await _tap_joy(PLAYER_DEV, JOY_BUTTON_A)
-	await _wait_frames(6)
-	_check(_current_scene_name() == "Arena", "replay after a surge starts a new round")
-	_check(_arena().splat_count() == 0, "a new round clears the surge splats")
-	_check(not _party().is_dancing() and not _party().is_surging(), "a new round clears the surge")
+	_check(not _party().is_dancing(), "a new round clears the dance")
 
 
 func _start_maraca_round() -> void:
@@ -611,7 +493,7 @@ func _held_party_stopped() -> bool:
 	if not root.held_arena.has_node("MaracaParty"):
 		return true
 	var party: Node = root.held_arena.get_node("MaracaParty")
-	return not party.is_dancing() and not party.is_surging()
+	return not party.is_dancing() and not party.music_playing() and not party.shake_playing()
 
 
 func _enemy_count() -> int:
