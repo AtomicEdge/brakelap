@@ -1,10 +1,11 @@
-[gd_scene load_steps=9 format=3]
+[gd_scene load_steps=10 format=3]
 
 [ext_resource type="Script" path="res://scripts/arena.gd" id="1_arena"]
 [ext_resource type="PackedScene" path="res://scenes/player.tscn" id="2_player"]
 [ext_resource type="Script" path="res://scripts/director.gd" id="3_director"]
 [ext_resource type="PackedScene" path="res://scenes/hud.tscn" id="4_hud"]
 [ext_resource type="PackedScene" path="res://scenes/splat_layer.tscn" id="5_splats"]
+[ext_resource type="Script" path="res://scripts/overlord_abilities.gd" id="6_abilities"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_h"]
 size = Vector2(1400, 40)
@@ -47,6 +48,9 @@ position = Vector2(640, 400)
 
 [node name="Director" type="Node" parent="."]
 script = ExtResource("3_director")
+
+[node name="OverlordAbilities" type="Node" parent="."]
+script = ExtResource("6_abilities")
 
 [node name="HUD" parent="." instance=ExtResource("4_hud")]
 

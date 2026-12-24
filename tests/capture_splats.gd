@@ -144,12 +144,12 @@ func _shot_death_pool(kind: String, size: Vector2i, result_shot: bool) -> void:
 	player.try_hit(player.global_position + Vector2(10, 0))
 	player.knockback = Vector2.ZERO
 	player.global_position = Vector2(640, 400)
-	await _wait_seconds(GameConfig.SPLAT_DEATH_SPREAD_TIME + 0.08)
+	await _wait_seconds(GameConfig.SPLAT_DEATH_SPREAD_TIME + 0.04)
 	player.knockback = Vector2.ZERO
 	player.global_position = Vector2(640, 400)
 	if player.has_method("_update_sprite"):
 		player._update_sprite()
-	await _wait_frames(2)
+	await get_tree().process_frame
 	if result_shot:
 		await _wait_seconds(GameConfig.ROUND_END_HOLD)
 		await _save_shot("death_pool_result_%s_%dx%d.png" % [kind, size.x, size.y])
