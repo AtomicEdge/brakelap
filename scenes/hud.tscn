@@ -86,30 +86,23 @@ show_percentage = false
 theme_override_styles/background = SubResource("StyleBoxFlat_mana_bg")
 theme_override_styles/fill = SubResource("StyleBoxFlat_mana_fill")
 
-[node name="LbIcon" type="TextureRect" parent="Root"]
+[node name="Enemy" type="Label" parent="Root"]
 offset_left = 790.0
 offset_top = 16.0
-offset_right = 826.0
-offset_bottom = 52.0
-expand_mode = 1
-stretch_mode = 5
-
-[node name="Enemy" type="Label" parent="Root"]
-offset_left = 832.0
-offset_top = 18.0
-offset_right = 1188.0
+offset_right = 1260.0
 offset_bottom = 50.0
 theme_override_colors/font_color = Color(0.95, 0.95, 0.92, 1)
-theme_override_font_sizes/font_size = 18
-text = "Spawn  Zombie   cost 12"
+theme_override_font_sizes/font_size = 16
+text = "A Zombie cost 12    B Robot cost 36"
 
-[node name="RbIcon" type="TextureRect" parent="Root"]
-offset_left = 1194.0
-offset_top = 16.0
-offset_right = 1230.0
-offset_bottom = 52.0
-expand_mode = 1
-stretch_mode = 5
+[node name="MatchScore" type="Label" parent="Root"]
+offset_left = 790.0
+offset_top = 52.0
+offset_right = 1260.0
+offset_bottom = 74.0
+theme_override_colors/font_color = Color(0.95, 0.88, 0.55, 1)
+theme_override_font_sizes/font_size = 15
+text = ""
 
 [node name="UltimateLabel" type="Label" parent="Root"]
 offset_left = 360.0
@@ -161,110 +154,110 @@ text = ""
 
 [node name="AbilityPopup" type="Control" parent="Root"]
 visible = false
-offset_left = 848.0
-offset_top = 116.0
-offset_right = 1268.0
-offset_bottom = 292.0
-pivot_offset = Vector2(210, 88)
+offset_left = 1008.0
+offset_top = 556.0
+offset_right = 1260.0
+offset_bottom = 704.0
+pivot_offset = Vector2(126, 74)
 mouse_filter = 2
 script = ExtResource("2_popup")
 
 [node name="Panel" type="ColorRect" parent="Root/AbilityPopup"]
-offset_right = 420.0
-offset_bottom = 176.0
+offset_right = 252.0
+offset_bottom = 148.0
 mouse_filter = 2
-color = Color(0.06, 0.07, 0.1, 0.9)
+color = Color(0.06, 0.07, 0.1, 0.42)
 
 [node name="Dpad" type="TextureRect" parent="Root/AbilityPopup"]
-offset_left = 174.0
-offset_top = 48.0
-offset_right = 246.0
-offset_bottom = 120.0
+offset_left = 104.0
+offset_top = 50.0
+offset_right = 148.0
+offset_bottom = 94.0
 expand_mode = 1
 stretch_mode = 5
 mouse_filter = 2
 
 [node name="FreezeIcon" type="TextureRect" parent="Root/AbilityPopup"]
-offset_left = 18.0
-offset_top = 62.0
-offset_right = 62.0
-offset_bottom = 106.0
+offset_left = 8.0
+offset_top = 56.0
+offset_right = 36.0
+offset_bottom = 84.0
 expand_mode = 1
 stretch_mode = 5
 mouse_filter = 2
 
 [node name="FreezeLabel" type="Label" parent="Root/AbilityPopup"]
-offset_left = 66.0
-offset_top = 70.0
-offset_right = 168.0
-offset_bottom = 100.0
+offset_left = 38.0
+offset_top = 56.0
+offset_right = 100.0
+offset_bottom = 84.0
 theme_override_colors/font_color = Color(0.82, 0.94, 1, 1)
 theme_override_colors/font_outline_color = Color(0.04, 0.05, 0.07, 1)
-theme_override_constants/outline_size = 5
-theme_override_font_sizes/font_size = 16
+theme_override_constants/outline_size = 4
+theme_override_font_sizes/font_size = 12
 text = "Freeze"
 vertical_alignment = 1
 
 [node name="FlameIcon" type="TextureRect" parent="Root/AbilityPopup"]
-offset_left = 358.0
-offset_top = 62.0
-offset_right = 402.0
-offset_bottom = 106.0
+offset_left = 216.0
+offset_top = 56.0
+offset_right = 244.0
+offset_bottom = 84.0
 expand_mode = 1
 stretch_mode = 5
 mouse_filter = 2
 
 [node name="FlameLabel" type="Label" parent="Root/AbilityPopup"]
-offset_left = 252.0
-offset_top = 70.0
-offset_right = 354.0
-offset_bottom = 100.0
+offset_left = 150.0
+offset_top = 56.0
+offset_right = 214.0
+offset_bottom = 84.0
 theme_override_colors/font_color = Color(1, 0.78, 0.42, 1)
 theme_override_colors/font_outline_color = Color(0.04, 0.05, 0.07, 1)
-theme_override_constants/outline_size = 5
-theme_override_font_sizes/font_size = 16
+theme_override_constants/outline_size = 4
+theme_override_font_sizes/font_size = 12
 text = "Flames"
 horizontal_alignment = 2
 vertical_alignment = 1
 
 [node name="LightningIcon" type="TextureRect" parent="Root/AbilityPopup"]
-offset_left = 188.0
+offset_left = 112.0
 offset_top = 6.0
-offset_right = 232.0
-offset_bottom = 50.0
+offset_right = 140.0
+offset_bottom = 34.0
 expand_mode = 1
 stretch_mode = 5
 mouse_filter = 2
 
 [node name="LightningLabel" type="Label" parent="Root/AbilityPopup"]
-offset_left = 236.0
-offset_top = 12.0
-offset_right = 400.0
-offset_bottom = 44.0
+offset_left = 142.0
+offset_top = 8.0
+offset_right = 244.0
+offset_bottom = 34.0
 theme_override_colors/font_color = Color(1, 0.92, 0.45, 1)
 theme_override_colors/font_outline_color = Color(0.04, 0.05, 0.07, 1)
-theme_override_constants/outline_size = 5
-theme_override_font_sizes/font_size = 16
+theme_override_constants/outline_size = 4
+theme_override_font_sizes/font_size = 12
 text = "Lightning"
 vertical_alignment = 1
 
 [node name="HordeIcon" type="TextureRect" parent="Root/AbilityPopup"]
-offset_left = 188.0
-offset_top = 124.0
-offset_right = 232.0
-offset_bottom = 168.0
+offset_left = 112.0
+offset_top = 112.0
+offset_right = 140.0
+offset_bottom = 140.0
 expand_mode = 1
 stretch_mode = 5
 mouse_filter = 2
 
 [node name="HordeLabel" type="Label" parent="Root/AbilityPopup"]
-offset_left = 236.0
-offset_top = 130.0
-offset_right = 400.0
-offset_bottom = 162.0
+offset_left = 142.0
+offset_top = 112.0
+offset_right = 244.0
+offset_bottom = 140.0
 theme_override_colors/font_color = Color(0.7, 0.92, 0.62, 1)
 theme_override_colors/font_outline_color = Color(0.04, 0.05, 0.07, 1)
-theme_override_constants/outline_size = 5
-theme_override_font_sizes/font_size = 16
+theme_override_constants/outline_size = 4
+theme_override_font_sizes/font_size = 12
 text = "Horde"
 vertical_alignment = 1

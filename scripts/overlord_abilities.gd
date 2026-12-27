@@ -141,20 +141,58 @@ func flame_position_is_fair(center: Vector2) -> bool:
 	return true
 
 
+func flame_strip_spacing() -> float:
+	return GameConfig.flame_radius() * GameConfig.FLAME_STRIP_SPACING_MULT
+
+
+func flame_strip_positions(center: Vector2, horizontal: bool) -> Array[Vector2]:
+	var positions: Array[Vector2] = []
+	var count := GameConfig.FLAME_STRIP_COUNT
+	var spacing := flame_strip_spacing()
+	var mid := float(count - 1) * 0.5
+	for i in range(count):
+		var offset := (float(i) - mid) * spacing
+		if horizontal:
+			positions.append(center + Vector2(offset, 0.0))
+		else:
+			positions.append(center + Vector2(0.0, offset))
+	return positions
+
+
+func flame_strip_is_fair(center: Vector2, horizontal: bool) -> bool:
+	for pos in flame_strip_positions(center, horizontal):
+		if not flame_position_is_fair(pos):
+			return false
+	return true
+
+
 func pick_flame_position(rng: RandomNumberGenerator = null) -> Vector2:
+	return pick_flame_strip(rng)["center"]
+
+
+func pick_flame_strip(rng: RandomNumberGenerator = null) -> Dictionary:
 	var radius := GameConfig.flame_radius()
 	var size := GameConfig.ARENA_SIZE
 	var pad := GameConfig.FLAME_EDGE_PAD
-	var min_x := radius + pad
-	var max_x := size.x - radius - pad
-	var min_y := GameConfig.HUD_TOP + radius + pad
-	var max_y := size.y - radius - pad
+	var spacing := flame_strip_spacing()
+	var half_span := spacing * float(GameConfig.FLAME_STRIP_COUNT - 1) * 0.5
 	var roller := rng if rng != null else _default_rng()
-	for _i in range(24):
+	for _i in range(36):
+		var horizontal := roller.randf() < 0.5
+		var min_x := radius + pad + (half_span if horizontal else 0.0)
+		var max_x := size.x - radius - pad - (half_span if horizontal else 0.0)
+		var min_y := GameConfig.HUD_TOP + radius + pad + (0.0 if horizontal else half_span)
+		var max_y := size.y - radius - pad - (0.0 if horizontal else half_span)
+		if min_x > max_x or min_y > max_y:
+			continue
 		var pos := Vector2(roller.randf_range(min_x, max_x), roller.randf_range(min_y, max_y))
-		if flame_position_is_fair(pos):
-			return pos
-	return Vector2((min_x + max_x) * 0.5, (min_y + max_y) * 0.5)
+		if flame_strip_is_fair(pos, horizontal):
+			return {"center": pos, "horizontal": horizontal}
+	var fallback_h := true
+	var fallback := Vector2(size.x * 0.5, (GameConfig.HUD_TOP + size.y) * 0.5)
+	if not flame_strip_is_fair(fallback, true):
+		fallback_h = false
+	return {"center": fallback, "horizontal": fallback_h}
 
 
 func horde_spawn_position(edge: String, index: int, count: int) -> Vector2:
@@ -227,9 +265,13 @@ func _cast_flame() -> bool:
 	var packed: PackedScene = load("res://scenes/flame_patch.tscn")
 	if packed == null:
 		return false
-	var patch: Node2D = packed.instantiate()
-	_arena.add_child(patch)
-	patch.global_position = pick_flame_position()
+	var strip: Dictionary = pick_flame_strip()
+	var center: Vector2 = strip["center"]
+	var horizontal: bool = strip["horizontal"]
+	for pos in flame_strip_positions(center, horizontal):
+		var patch: Node2D = packed.instantiate()
+		_arena.add_child(patch)
+		patch.global_position = pos
 	_play_sfx("res://assets/sfx/ability_flame.wav")
 	return true
 

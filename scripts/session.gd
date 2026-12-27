@@ -4,9 +4,15 @@ extends Node
 
 signal roles_changed
 signal disconnect_pause_changed(paused: bool)
+signal match_mode_changed(mode: String)
+
+const MODE_SINGLE := "single"
+const MODE_FIVE := "five"
 
 var player_device: int = -1
 var director_device: int = -1
+var player1_device: int = -1
+var player2_device: int = -1
 var last_winner: String = ""
 var round_active: bool = false
 var disconnect_paused: bool = false
@@ -16,6 +22,15 @@ var last_floor_kind: String = ""
 var current_floor_kind: String = ""
 var forced_floor_kind: String = ""
 var forced_powerup_kind: String = ""
+var match_mode: String = MODE_SINGLE
+var match_round: int = 0
+var player1_wins: int = 0
+var player2_wins: int = 0
+var match_over: bool = false
+var match_winner_player: int = 0
+var forced_champion_device: int = -1
+var last_round_champion_player: int = 0
+var last_round_overlord_player: int = 0
 
 
 func _ready() -> void:
@@ -31,11 +46,47 @@ func _process(_delta: float) -> void:
 func reset_roles() -> void:
 	player_device = -1
 	director_device = -1
+	player1_device = -1
+	player2_device = -1
 	roles_changed.emit()
 
 
 func both_roles_assigned() -> bool:
 	return player_device != -1 and director_device != -1 and player_device != director_device
+
+
+func is_five_round() -> bool:
+	return match_mode == MODE_FIVE
+
+
+func set_match_mode(mode: String) -> void:
+	var next := MODE_FIVE if mode == MODE_FIVE else MODE_SINGLE
+	if match_mode == next:
+		return
+	match_mode = next
+	reset_match_progress()
+	reset_roles()
+	match_mode_changed.emit(match_mode)
+
+
+func cycle_match_mode(step: int = 1) -> void:
+	if step == 0:
+		return
+	set_match_mode(MODE_SINGLE if is_five_round() else MODE_FIVE)
+
+
+func match_mode_label() -> String:
+	return "5-Round Match" if is_five_round() else "Single Round"
+
+
+func reset_match_progress() -> void:
+	match_round = 0
+	player1_wins = 0
+	player2_wins = 0
+	match_over = false
+	match_winner_player = 0
+	last_round_champion_player = 0
+	last_round_overlord_player = 0
 
 
 func device_label(device: int) -> String:
@@ -47,6 +98,14 @@ func device_label(device: int) -> String:
 	if pad_name.is_empty():
 		return "Controller %d" % device
 	return "%s  (device %d)" % [pad_name, device]
+
+
+func player_number_for(device: int) -> int:
+	if device == player1_device:
+		return 1
+	if device == player2_device:
+		return 2
+	return 0
 
 
 func role_of(device: int) -> String:
@@ -67,9 +126,11 @@ func assign_player(device: int) -> void:
 		else:
 			director_device = -1
 		player_device = device
+		_note_join(device)
 		roles_changed.emit()
 		return
 	player_device = device
+	_note_join(device)
 	roles_changed.emit()
 
 
@@ -82,9 +143,11 @@ func assign_director(device: int) -> void:
 		else:
 			player_device = -1
 		director_device = device
+		_note_join(device)
 		roles_changed.emit()
 		return
 	director_device = device
+	_note_join(device)
 	roles_changed.emit()
 
 
@@ -95,6 +158,13 @@ func clear_device(device: int) -> void:
 		changed = true
 	if director_device == device:
 		director_device = -1
+		changed = true
+	if player1_device == device:
+		player1_device = player2_device
+		player2_device = -1
+		changed = true
+	elif player2_device == device:
+		player2_device = -1
 		changed = true
 	if changed:
 		roles_changed.emit()
@@ -116,9 +186,21 @@ func pick_floor_kind() -> String:
 	return current_floor_kind
 
 
-func start_round() -> void:
+func start_match() -> void:
 	if not both_roles_assigned():
 		return
+	reset_match_progress()
+	start_round()
+
+
+func start_round() -> void:
+	if not both_roles_assigned() and not (player1_device != -1 and player2_device != -1):
+		return
+	if is_five_round():
+		if match_over:
+			reset_match_progress()
+		match_round += 1
+		_assign_round_roles()
 	last_winner = ""
 	round_active = true
 	_clear_disconnect_pause()
@@ -127,12 +209,16 @@ func start_round() -> void:
 
 
 func play_again() -> void:
-	start_round()
+	if is_five_round() and not match_over and match_round > 0 and match_round < GameConfig.MATCH_ROUNDS:
+		start_round()
+		return
+	start_match()
 
 
 func return_to_title() -> void:
 	round_active = false
 	last_winner = ""
+	reset_match_progress()
 	_clear_disconnect_pause()
 	get_tree().paused = false
 	_show_title()
@@ -143,13 +229,73 @@ func finish_round(winner: String) -> void:
 		return
 	round_active = false
 	last_winner = winner
+	if is_five_round():
+		_record_round_win(winner)
+		if match_round >= GameConfig.MATCH_ROUNDS:
+			match_over = true
+			if player1_wins > player2_wins:
+				match_winner_player = 1
+			elif player2_wins > player1_wins:
+				match_winner_player = 2
+			else:
+				match_winner_player = 0
 	_clear_disconnect_pause()
 	get_tree().paused = false
 	call_deferred("_show_result")
 
 
+func round_banner_text() -> String:
+	if not is_five_round():
+		return "Champion  vs  Overlord"
+	var champ := last_round_champion_player
+	var over := last_round_overlord_player
+	return "Round %d / %d    Player %d is Champion    Player %d is Overlord" % [
+		match_round, GameConfig.MATCH_ROUNDS, champ, over
+	]
+
+
+func score_text() -> String:
+	return "Player 1  %d    Player 2  %d" % [player1_wins, player2_wins]
+
+
 func notify_joy_connection(device: int, connected: bool) -> void:
 	_on_joy_connection_changed(device, connected)
+
+
+func _note_join(device: int) -> void:
+	if device < 0 and device != GameConfig.KEYBOARD_PLAYER_DEVICE and device != GameConfig.KEYBOARD_DIRECTOR_DEVICE:
+		return
+	if player1_device == device or player2_device == device:
+		return
+	if player1_device == -1:
+		player1_device = device
+	elif player2_device == -1:
+		player2_device = device
+
+
+func _assign_round_roles() -> void:
+	if player1_device == -1 or player2_device == -1:
+		player1_device = player_device
+		player2_device = director_device
+	var champion := player1_device
+	if forced_champion_device == player1_device or forced_champion_device == player2_device:
+		champion = forced_champion_device
+	elif randi() % 2 == 0:
+		champion = player2_device
+	player_device = champion
+	director_device = player2_device if champion == player1_device else player1_device
+	last_round_champion_player = player_number_for(player_device)
+	last_round_overlord_player = player_number_for(director_device)
+	roles_changed.emit()
+
+
+func _record_round_win(winner: String) -> void:
+	var winning_device := player_device if winner == "player" else director_device
+	var number := player_number_for(winning_device)
+	if number == 1:
+		player1_wins += 1
+	elif number == 2:
+		player2_wins += 1
 
 
 func _on_joy_connection_changed(device: int, connected: bool) -> void:
@@ -160,7 +306,7 @@ func _on_joy_connection_changed(device: int, connected: bool) -> void:
 		return
 
 	if not round_active:
-		if device == player_device or device == director_device:
+		if device == player_device or device == director_device or device == player1_device or device == player2_device:
 			clear_device(device)
 		return
 

@@ -5,6 +5,8 @@ extends "res://scripts/enemy.gd"
 
 
 var _sit_target: Node2D = null
+var _shot_cooldown: float = 0.0
+var shots_fired: int = 0
 
 
 func _ready() -> void:
@@ -20,6 +22,11 @@ func _ready() -> void:
 
 func _physics_process(delta: float) -> void:
 	super._physics_process(delta)
+	if defeated:
+		return
+	if _shot_cooldown > 0.0:
+		_shot_cooldown = maxf(_shot_cooldown - delta, 0.0)
+	_try_gem_turret()
 
 
 func _update_ai(_delta: float) -> void:
@@ -32,6 +39,13 @@ func _update_ai(_delta: float) -> void:
 		velocity = Vector2.ZERO
 		return
 	velocity = offset.normalized() * current_move_speed()
+
+
+func is_overlapping_gem() -> bool:
+	if defeated:
+		return false
+	var gem: Node2D = _overlapping_gem()
+	return gem != null
 
 
 func is_sitting_on_pickup() -> bool:
@@ -80,6 +94,40 @@ func _best_objective() -> Node2D:
 			best_score = score
 			best = pickup
 	return best
+
+
+func _overlapping_gem() -> Node2D:
+	var reach := body_radius + GameConfig.OBJECTIVE_RADIUS
+	for node in get_tree().get_nodes_in_group("objectives"):
+		if not (node is Node2D) or not is_instance_valid(node):
+			continue
+		if node.has_method("is_collected") and node.is_collected():
+			continue
+		if global_position.distance_to((node as Node2D).global_position) <= reach:
+			return node as Node2D
+	return null
+
+
+func _try_gem_turret() -> void:
+	if _maraca_dancing():
+		return
+	if _shot_cooldown > 0.0:
+		return
+	if not is_overlapping_gem():
+		return
+	if player == null or not is_instance_valid(player):
+		return
+	var arena := get_tree().get_first_node_in_group("arena")
+	if arena != null and arena.get("round_over") == true:
+		return
+	var aim: Vector2 = player.global_position - global_position
+	if aim.length() < 1.0:
+		aim = Vector2.RIGHT
+	if arena != null and arena.has_method("spawn_robot_shot"):
+		arena.spawn_robot_shot(global_position + aim.normalized() * (body_radius + 8.0), aim)
+		shots_fired += 1
+		_shot_cooldown = GameConfig.ROBOT_SHOT_INTERVAL
+		contact_pose_left = 0.18
 
 
 func _draw() -> void:

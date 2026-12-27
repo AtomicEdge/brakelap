@@ -50,6 +50,17 @@ func _ready() -> void:
 		detail_label.text = "The Champion ran out of lives."
 		token.texture = load("res://assets/logos/overlord_wins.png")
 		announcer_path = "res://assets/audio/overlord_wins.wav"
+	if Session.is_five_round():
+		var score := Session.score_text()
+		if Session.match_over:
+			if Session.match_winner_player == 1:
+				detail_label.text = "Match over. Player 1 wins the 5-round match.  %s" % score
+			elif Session.match_winner_player == 2:
+				detail_label.text = "Match over. Player 2 wins the 5-round match.  %s" % score
+			else:
+				detail_label.text = "Match over.  %s" % score
+		else:
+			detail_label.text = "Round %d winner.  %s    Next round assigns new roles." % [Session.match_round, score]
 	prompt_label.text = "play again          title screen"
 	var play_again := get_node_or_null("PlayAgainLabel") as Label
 	var title_screen := get_node_or_null("TitleScreenLabel") as Label

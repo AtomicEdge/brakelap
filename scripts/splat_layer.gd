@@ -46,6 +46,8 @@ func add_splat(kind: String, world_pos: Vector2) -> Node2D:
 	var base := _base_size(kind)
 	var jitter := 1.0 + randf_range(-GameConfig.SPLAT_SIZE_JITTER, GameConfig.SPLAT_SIZE_JITTER)
 	var world_size := base * jitter
+	if kind == KIND_PLAYER_DEATH:
+		world_size = maxf(world_size, 196.0 * 2.7)
 	mark.set_meta("splat_kind", kind)
 	mark.set_meta("splat_radius", world_size * 0.5)
 	add_child(mark)

@@ -98,6 +98,19 @@ func director_just_pressed(device: int, button: JoyButton) -> bool:
 	return joy_just_pressed(device, button)
 
 
+func director_left_stick(device: int) -> Vector2:
+	## Overlord pointing uses the left stick only. D-pad stays reserved for ultimates.
+	if device == GameConfig.KEYBOARD_DIRECTOR_DEVICE:
+		return _keyboard_director_point()
+	if device < 0:
+		return Vector2.ZERO
+	var raw := Vector2(
+		Input.get_joy_axis(device, JOY_AXIS_LEFT_X),
+		Input.get_joy_axis(device, JOY_AXIS_LEFT_Y)
+	)
+	return _deadzone(raw, GameConfig.OVERLORD_STICK_DEADZONE)
+
+
 func player_start_just_pressed() -> bool:
 	if Session.player_device == GameConfig.KEYBOARD_PLAYER_DEVICE:
 		return key_just_pressed(KEY_ENTER)
@@ -150,18 +163,10 @@ func _keyboard_player_aim() -> Vector2:
 
 func _keyboard_director_just_pressed(button: JoyButton) -> bool:
 	match button:
-		JOY_BUTTON_Y:
-			return key_just_pressed(KEY_I)
-		JOY_BUTTON_B:
-			return key_just_pressed(KEY_L)
 		JOY_BUTTON_A:
-			return key_just_pressed(KEY_K)
-		JOY_BUTTON_X:
-			return key_just_pressed(KEY_J)
-		JOY_BUTTON_LEFT_SHOULDER:
-			return key_just_pressed(KEY_Q)
-		JOY_BUTTON_RIGHT_SHOULDER:
-			return key_just_pressed(KEY_E)
+			return key_just_pressed(KEY_Z)
+		JOY_BUTTON_B:
+			return key_just_pressed(KEY_C)
 		JOY_BUTTON_START:
 			return key_just_pressed(KEY_ENTER)
 		JOY_BUTTON_DPAD_LEFT:
@@ -174,6 +179,18 @@ func _keyboard_director_just_pressed(button: JoyButton) -> bool:
 			return key_just_pressed(KEY_G)
 		_:
 			return false
+
+
+func _keyboard_director_point() -> Vector2:
+	var v := Vector2(
+		float(key_pressed(KEY_L) or key_pressed(KEY_O) or key_pressed(KEY_PERIOD)) \
+			- float(key_pressed(KEY_J) or key_pressed(KEY_U) or key_pressed(KEY_COMMA)),
+		float(key_pressed(KEY_K) or key_pressed(KEY_COMMA) or key_pressed(KEY_PERIOD)) \
+			- float(key_pressed(KEY_I) or key_pressed(KEY_U) or key_pressed(KEY_O))
+	)
+	if v.length() > 1.0:
+		v = v.normalized()
+	return v
 
 
 func overlord_dpad_just_pressed(device: int, button: JoyButton) -> bool:
@@ -198,7 +215,7 @@ func _button_key(device: int, button: JoyButton) -> String:
 
 func _tracked_keys() -> Array[Key]:
 	return [
-		KEY_A, KEY_B, KEY_D, KEY_E, KEY_F, KEY_G, KEY_H, KEY_I, KEY_J, KEY_K, KEY_L, KEY_Q, KEY_S, KEY_T, KEY_W,
-		KEY_1, KEY_2, KEY_ENTER, KEY_ESCAPE, KEY_SPACE, KEY_BACKSPACE,
-		KEY_LEFT, KEY_RIGHT, KEY_UP, KEY_DOWN,
+		KEY_A, KEY_B, KEY_C, KEY_D, KEY_E, KEY_F, KEY_G, KEY_H, KEY_I, KEY_J, KEY_K, KEY_L, KEY_O, KEY_Q, KEY_S, KEY_T, KEY_U, KEY_W, KEY_Z,
+		KEY_1, KEY_2, KEY_3, KEY_ENTER, KEY_ESCAPE, KEY_SPACE, KEY_BACKSPACE,
+		KEY_LEFT, KEY_RIGHT, KEY_UP, KEY_DOWN, KEY_COMMA, KEY_PERIOD,
 	]

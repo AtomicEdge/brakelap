@@ -8,8 +8,7 @@ extends CanvasLayer
 @onready var powerup_label: Label = $Root/Powerup
 @onready var powerup_back: ColorRect = $Root/PowerupBack
 @onready var feedback_label: Label = $Root/Feedback
-@onready var mana_icon_lb: TextureRect = $Root/LbIcon
-@onready var mana_icon_rb: TextureRect = $Root/RbIcon
+@onready var match_label: Label = $Root/MatchScore
 @onready var ultimate_label: Label = $Root/UltimateLabel
 @onready var ultimate_bar: ProgressBar = $Root/UltimateBar
 @onready var ability_popup: Control = $Root/AbilityPopup
@@ -25,9 +24,9 @@ func _ready() -> void:
 	ultimate_bar.max_value = GameConfig.ULTIMATE_MAX
 	ultimate_bar.value = 0.0
 	feedback_label.text = ""
-	_load_icons()
 	set_ultimate(0.0, GameConfig.ULTIMATE_MAX, false)
 	hide_ability_popup()
+	set_match_score(0, 0, 0)
 
 
 func _process(delta: float) -> void:
@@ -72,9 +71,27 @@ func set_ultimate(value: float, maximum: float, ready: bool) -> void:
 		ultimate_label.modulate = Color.WHITE
 
 
-func set_enemy_selection(display_name: String, cost: float, affordable: bool) -> void:
-	enemy_label.text = "Spawn  %s   cost %d" % [display_name, int(round(cost))]
-	enemy_label.modulate = Color(0.95, 0.95, 0.92, 1.0) if affordable else Color(1.0, 0.45, 0.4, 1.0)
+func set_enemy_selection(_display_name: String, _cost: float, affordable: bool) -> void:
+	set_overlord_spawns(GameConfig.MANA_MAX if affordable else 0.0)
+
+
+func set_overlord_spawns(mana: float) -> void:
+	var zombie_ok := mana + 0.001 >= GameConfig.GOBLIN_MANA_COST
+	var robot_ok := mana + 0.001 >= GameConfig.TANK_MANA_COST
+	enemy_label.text = "A Zombie cost %d    B Robot cost %d" % [int(GameConfig.GOBLIN_MANA_COST), int(GameConfig.TANK_MANA_COST)]
+	if zombie_ok or robot_ok:
+		enemy_label.modulate = Color(0.95, 0.95, 0.92, 1.0)
+	else:
+		enemy_label.modulate = Color(1.0, 0.45, 0.4, 1.0)
+
+
+func set_match_score(round_number: int, player1_wins: int, player2_wins: int) -> void:
+	if match_label == null:
+		return
+	if round_number <= 0:
+		match_label.text = ""
+		return
+	match_label.text = "Round %d/%d   P1 %d  P2 %d" % [round_number, GameConfig.MATCH_ROUNDS, player1_wins, player2_wins]
 
 
 func set_powerup(seconds_left: float, maraca_left: float = 0.0) -> void:
@@ -135,10 +152,3 @@ func flash_ability(reason: String) -> void:
 	_feedback_left = GameConfig.MANA_FAIL_FEEDBACK_TIME
 
 
-func _load_icons() -> void:
-	var lb := load("res://assets/input_prompts/xbox/xbox_lb.png")
-	var rb := load("res://assets/input_prompts/xbox/xbox_rb.png")
-	if lb:
-		mana_icon_lb.texture = lb
-	if rb:
-		mana_icon_rb.texture = rb

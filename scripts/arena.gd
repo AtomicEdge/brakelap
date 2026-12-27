@@ -9,6 +9,11 @@ var _powerup_spawn_count := 0
 var floor_kind: String = "grass"
 var _end_hold_left: float = 0.0
 var _pending_winner: String = ""
+var _gem_gap_left: float = 0.0
+var _role_banner_left: float = 0.0
+var gems_spawned: int = 0
+var last_wave_size: int = 0
+var moving_gems_spawned: int = 0
 
 @onready var player: CharacterBody2D = $Player
 @onready var director: Node = $Director
@@ -20,6 +25,8 @@ var _pending_winner: String = ""
 @onready var maraca_party: Node = $MaracaParty
 @onready var splat_layer: Node2D = $SplatLayer
 
+var role_banner: Label = null
+
 
 func _ready() -> void:
 	add_to_group("arena")
@@ -28,7 +35,7 @@ func _ready() -> void:
 	_apply_floor()
 	objectives_total = GameConfig.OBJECTIVE_COUNT
 	round_layout = PickupPlacer.generate_round_layout()
-	_spawn_objectives()
+	_spawn_gem_wave()
 	_spawn_powerup()
 	director.setup(self)
 	abilities.setup(self)
@@ -41,6 +48,8 @@ func _ready() -> void:
 	abilities.popup_changed.connect(_on_popup_changed)
 	abilities.ability_refused.connect(_on_ability_refused)
 	Session.disconnect_pause_changed.connect(_on_disconnect_pause_changed)
+	_ensure_role_banner()
+	_show_role_banner()
 	_refresh_hud()
 	_on_disconnect_pause_changed(Session.disconnect_paused)
 	queue_redraw()
@@ -58,14 +67,26 @@ func _process(delta: float) -> void:
 			Session.finish_round(_pending_winner)
 			_pending_winner = ""
 
+	if _role_banner_left > 0.0:
+		_role_banner_left = maxf(_role_banner_left - delta, 0.0)
+		if role_banner != null:
+			role_banner.visible = _role_banner_left > 0.0
+			role_banner.modulate.a = clampf(_role_banner_left / 0.35, 0.0, 1.0) if _role_banner_left < 0.35 else 1.0
+
+	if _gem_gap_left > 0.0 and not round_over:
+		_gem_gap_left = maxf(_gem_gap_left - delta, 0.0)
+		if _gem_gap_left <= 0.0:
+			_spawn_gem_wave()
+
 	if powerup_respawn_left > 0.0:
 		powerup_respawn_left = maxf(powerup_respawn_left - delta, 0.0)
 		if powerup_respawn_left <= 0.0 and get_tree().get_nodes_in_group("powerups").is_empty():
 			_spawn_powerup()
 
 	hud.set_powerup(player.powerup_left, maraca_party.dance_left if maraca_party != null else 0.0)
-	var affordable: bool = director.mana + 0.001 >= director.selected_cost()
-	hud.set_enemy_selection(director.selected_name(), director.selected_cost(), affordable)
+	hud.set_overlord_spawns(director.mana)
+	if Session.is_five_round() and hud.has_method("set_match_score"):
+		hud.set_match_score(Session.match_round, Session.player1_wins, Session.player2_wins)
 	if abilities != null:
 		hud.set_ability_availability(abilities.freeze_available(), abilities.lightning_available())
 	queue_redraw()
@@ -84,6 +105,25 @@ func spawn_bullet(origin: Vector2, direction: Vector2) -> void:
 	bullet.rotation = direction.angle()
 
 
+func spawn_robot_shot(origin: Vector2, direction: Vector2) -> void:
+	var packed: PackedScene = load("res://scenes/projectile.tscn")
+	var shot: Area2D = packed.instantiate()
+	bullets_root.add_child(shot)
+	shot.global_position = origin
+	if shot.has_method("setup_robot_shot"):
+		shot.setup_robot_shot(direction)
+	shot.rotation = direction.angle()
+
+
+func living_objective_count() -> int:
+	var count := 0
+	for node in get_tree().get_nodes_in_group("objectives"):
+		if node.has_method("is_collected") and node.is_collected():
+			continue
+		count += 1
+	return count
+
+
 func on_objective_collected() -> void:
 	if round_over:
 		return
@@ -91,9 +131,13 @@ func on_objective_collected() -> void:
 	hud.set_objectives(objectives_collected, objectives_total)
 	if objectives_collected >= objectives_total:
 		round_over = true
+		_gem_gap_left = 0.0
 		if player != null and player.has_method("play_celebrate"):
 			player.play_celebrate()
 		_begin_end_hold("player")
+		return
+	if living_objective_count() <= 0:
+		_gem_gap_left = GameConfig.GEM_RESPAWN_GAP
 
 
 func on_powerup_collected() -> void:
@@ -132,13 +176,41 @@ func splat_count() -> int:
 	return 0
 
 
-func _spawn_objectives() -> void:
+func force_next_wave_for_test(count: int, moving: bool = false) -> void:
+	_gem_gap_left = 0.0
+	_spawn_gem_wave(count, moving)
+
+
+func _spawn_gem_wave(forced_count: int = -1, forced_moving: bool = false) -> void:
+	if round_over:
+		return
+	var remaining := objectives_total - objectives_collected - living_objective_count()
+	if remaining <= 0:
+		return
+	var wave: int = forced_count if forced_count > 0 else PickupPlacer.choose_wave_size(remaining)
+	wave = clampi(wave, 1, remaining)
+	last_wave_size = wave
 	var packed: PackedScene = load("res://scenes/objective.tscn")
-	var positions: Array = round_layout.get("objectives", [])
-	for pos in positions:
+	for i in range(wave):
 		var pickup: Area2D = packed.instantiate()
 		add_child(pickup)
-		pickup.global_position = pos
+		pickup.global_position = PickupPlacer.place_objective(_occupied_pickup_points(), player.global_position if player != null else GameConfig.PLAYER_SPAWN)
+		var moving := forced_moving or (forced_count < 0 and PickupPlacer.choose_moving_gem())
+		if moving and pickup.has_method("start_moving"):
+			pickup.start_moving()
+			moving_gems_spawned += 1
+		gems_spawned += 1
+
+
+func _occupied_pickup_points() -> Array[Vector2]:
+	var occupied: Array[Vector2] = []
+	for node in get_tree().get_nodes_in_group("objectives"):
+		if node.has_method("is_collected") and node.is_collected():
+			continue
+		occupied.append((node as Node2D).global_position)
+	for node in get_tree().get_nodes_in_group("powerups"):
+		occupied.append((node as Node2D).global_position)
+	return occupied
 
 
 func _spawn_powerup() -> void:
@@ -148,16 +220,9 @@ func _spawn_powerup() -> void:
 	var packed: PackedScene = load("res://scenes/maraca.tscn" if kind == "maraca" else "res://scenes/powerup.tscn")
 	var pickup: Area2D = packed.instantiate()
 	add_child(pickup)
-	var occupied: Array[Vector2] = []
-	for node in get_tree().get_nodes_in_group("objectives"):
-		if node.has_method("is_collected") and node.is_collected():
-			continue
-		occupied.append((node as Node2D).global_position)
+	var occupied := _occupied_pickup_points()
 	var avoid := player.global_position if player != null else GameConfig.PLAYER_SPAWN
-	if _powerup_spawn_count == 0 and round_layout.has("powerup"):
-		pickup.global_position = round_layout["powerup"]
-	else:
-		pickup.global_position = PickupPlacer.place_powerup(occupied, avoid)
+	pickup.global_position = PickupPlacer.place_powerup(occupied, avoid)
 	_powerup_spawn_count += 1
 
 
@@ -183,13 +248,11 @@ func _begin_end_hold(winner: String) -> void:
 
 func _on_mana_changed(mana: float, mana_max: float) -> void:
 	hud.set_mana(mana, mana_max)
-	var affordable: bool = mana + 0.001 >= director.selected_cost()
-	hud.set_enemy_selection(director.selected_name(), director.selected_cost(), affordable)
+	hud.set_overlord_spawns(mana)
 
 
 func _on_selection_changed(_index: int) -> void:
-	var affordable: bool = director.mana + 0.001 >= director.selected_cost()
-	hud.set_enemy_selection(director.selected_name(), director.selected_cost(), affordable)
+	hud.set_overlord_spawns(director.mana)
 
 
 func _on_spawn_failed(reason: String) -> void:
@@ -222,10 +285,43 @@ func _refresh_hud() -> void:
 	hud.set_lives(player.lives)
 	hud.set_objectives(objectives_collected, objectives_total)
 	hud.set_mana(director.mana, GameConfig.MANA_MAX)
-	hud.set_enemy_selection(director.selected_name(), director.selected_cost(), true)
+	hud.set_overlord_spawns(director.mana)
 	hud.set_powerup(0.0, 0.0)
 	hud.set_ultimate(0.0, GameConfig.ULTIMATE_MAX, false)
 	hud.hide_ability_popup()
+	if hud.has_method("set_match_score"):
+		if Session.is_five_round():
+			hud.set_match_score(Session.match_round, Session.player1_wins, Session.player2_wins)
+		else:
+			hud.set_match_score(0, 0, 0)
+
+
+func _ensure_role_banner() -> void:
+	if role_banner != null:
+		return
+	var layer := CanvasLayer.new()
+	layer.name = "RoleBannerLayer"
+	layer.follow_viewport_enabled = true
+	add_child(layer)
+	role_banner = Label.new()
+	role_banner.name = "RoleBanner"
+	role_banner.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	role_banner.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	role_banner.position = Vector2(140, 300)
+	role_banner.size = Vector2(1000, 80)
+	role_banner.add_theme_font_size_override("font_size", 28)
+	role_banner.add_theme_color_override("font_color", Color(0.98, 0.94, 0.72, 1))
+	role_banner.add_theme_color_override("font_outline_color", Color(0.04, 0.05, 0.07, 1))
+	role_banner.add_theme_constant_override("outline_size", 8)
+	layer.add_child(role_banner)
+
+
+func _show_role_banner() -> void:
+	_ensure_role_banner()
+	role_banner.text = Session.round_banner_text()
+	role_banner.visible = true
+	role_banner.modulate.a = 1.0
+	_role_banner_left = GameConfig.ROLE_BANNER_TIME
 
 
 func _apply_floor() -> void:
@@ -257,8 +353,3 @@ func _draw() -> void:
 		var cue := Color(0.95, 0.78, 0.22, 0.55)
 		draw_rect(Rect2(0, GameConfig.HUD_TOP, size.x, 6.0), cue, true)
 		draw_rect(Rect2(0, size.y - 6.0, size.x, 6.0), cue, true)
-	# Soft edge markers so Director spawns read clearly.
-	draw_string(ThemeDB.fallback_font, Vector2(size.x * 0.5 - 18, GameConfig.HUD_TOP + 8), "Y", HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color(0.95, 0.85, 0.3, 0.35))
-	draw_string(ThemeDB.fallback_font, Vector2(size.x - 28, size.y * 0.5), "B", HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color(0.9, 0.3, 0.28, 0.35))
-	draw_string(ThemeDB.fallback_font, Vector2(size.x * 0.5 - 8, size.y - 16), "A", HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color(0.4, 0.85, 0.4, 0.35))
-	draw_string(ThemeDB.fallback_font, Vector2(12, size.y * 0.5), "X", HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color(0.35, 0.55, 0.95, 0.35))

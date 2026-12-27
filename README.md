@@ -17,7 +17,7 @@ cd brakelap
 
 ## Resolution
 
-The title screen shows the current output resolution. Switch among **1280×720**, **1920×1080**, and **3840×2160** with **D-pad left / right** or the keyboard **Left / Right** arrows. The change applies immediately and is saved for the next launch. A missing or invalid save falls back to 1280×720.
+The title screen shows the current output resolution. Switch among **1280×720**, **1920×1080**, and **3840×2160** with **D-pad left / right** or the keyboard **Left / Right** arrows. **D-pad Up / Down** chooses Single Round or 5-Round Match. The change applies immediately and is saved for the next launch. A missing or invalid save falls back to 1280×720.
 
 The arena is designed at 1280×720. Raising the resolution makes the window and the drawing sharper; it does not change arena size, visible area, sprite size relative to the screen, speeds, collisions, spawn positions, pickup layout, or HUD layout.
 
@@ -25,12 +25,14 @@ If the chosen resolution plus the window title bar cannot fit on the monitor, th
 
 ## How to play
 
-1. On the title screen, press **A** on one controller to join as the Champion.
-2. Press **B** on the other controller to join as the Overlord.
-3. The two roles must be on different pads. Press **A** or **B** again to swap or re-pick, or **X** to leave a role.
-4. When both roles are filled, press **Start** (Menu) to begin.
-5. The Champion wins by collecting all **5** gold objective pickups. Those pickups, and one power-up, spawn in new random places each round, usually near the arena edge. Most power-ups are the blue rapid-fire badge. About **1 in 6** is a rare maraca. Each round also picks a grass, mud, or sand cartoon floor, never the same floor twice in a row. The Overlord wins if the Champion loses all **3** lives. Killed Zombies leave green blood, killed Robots leave oil, and Champion hits leave red blood. Those marks stay on the floor until the next round.
-6. After a round, **A** plays again with the same roles, **B** returns to the title screen. The winner's token slams onto the screen.
+1. On the title screen, choose **Single Round** or **5-Round Match** with **D-pad Up / Down**, or the keyboard **Up / Down** arrows or **3**.
+2. Press **A** on one controller to join as the Champion.
+3. Press **B** on the other controller to join as the Overlord.
+4. The two roles must be on different pads. Press **A** or **B** again to swap or re-pick, or **X** to leave a role.
+5. When both roles are filled, press **Start** (Menu) to begin.
+6. The Champion wins by collecting all **5** gold objective pickups. Gems usually appear **one at a time**, with a **2-second** gap after a collect before the next one. Sometimes two gems appear together, and sometimes a gem travels and bounces around the arena. Spawn places stay varied, usually near the arena edge. One power-up also appears. Most power-ups are the blue rapid-fire badge. About **1 in 6** is a rare maraca. Each round also picks a grass, mud, or sand cartoon floor, never the same floor twice in a row. The Overlord wins if the Champion loses all **3** lives. The moment the Champion collects the last gem, the Champion is invulnerable and cannot lose a heart. Killed Zombies leave green blood, killed Robots leave oil, and Champion hits leave red blood. Those marks stay on the floor until the next round.
+7. After a single round, **A** plays again with the same roles, **B** returns to the title screen. The winner's token slams onto the screen.
+8. In **5-Round Match**, each round randomly assigns which of the two joined players is Champion and which is Overlord. The round start banner names each player's role. Round wins are tracked as Player 1 vs Player 2. After round 5 the match winner is shown, with play again or title screen.
 
 If a controller disconnects mid-round, the game pauses with a message. Reconnect that pad to resume, or press Start / Esc to return to the title screen.
 
@@ -51,20 +53,18 @@ The Champion has 3 lives and a short invulnerability flash after a hit. A hit le
 
 | Action | Xbox controller |
 | --- | --- |
-| Spawn from top edge | Y |
-| Spawn from right edge | B |
-| Spawn from bottom edge | A |
-| Spawn from left edge | X |
-| Previous / next enemy type | LB / RB |
+| Point at one of 8 edge spawns | Left stick |
+| Spawn a Zombie at the pointed spawn | A |
+| Spawn a Robot at the pointed spawn | B |
 
-Spawning spends mana. Mana recharges over time. If there is not enough mana, the spawn is refused and the HUD flashes. A maraca dance does not change spawn cost or cooldown.
+The eight spawns sit around the arena rim: top, top-right, right, bottom-right, bottom, bottom-left, left, and top-left. The four corner spawns are pulled slightly inward so the points are more evenly spread on the 16:9 edge. Nothing on screen marks where the Overlord is pointing. If the stick is neutral, the last pointed direction stays, starting at the top. Spawning spends mana. Mana recharges over time. If there is not enough mana, the spawn is refused and the HUD flashes. A maraca dance does not change spawn cost or cooldown.
 
-The Overlord also has a separate **ultimate** bar. It starts empty each round and fills by itself in 30 seconds. Mana does not fill it, and spending mana does not empty it. When the bar is full, an Xbox D-pad pops up and stays until an available ability is chosen. Using one empties the bar, hides the pop-up, and starts the 30 seconds again. The bar stores only one use. Normal spawning still works while the pop-up is showing.
+The Overlord also has a separate **ultimate** bar. It starts empty each round and fills by itself in 30 seconds. Mana does not fill it, and spending mana does not empty it. When the bar is full, a smaller semi-transparent Xbox D-pad pops up in the bottom-right corner and stays until an available ability is chosen. Using one empties the bar, hides the pop-up, and starts the 30 seconds again. The bar stores only one use. Normal spawning still works while the pop-up is showing.
 
 | Ability | Xbox D-pad | Effect |
 | --- | --- | --- |
 | Freeze | Left | Freezes the Champion for 1.5 seconds. The Champion cannot move or shoot, but can still be hurt. After thaw, freeze is unavailable for 3 seconds. |
-| Flames | Right | Marks a random spot for 1 second, then burns a blob about 4.5 Champion widths across for 6 seconds. Touching the fire costs a heart under the normal hit rules. Enemies are unharmed. |
+| Flames | Right | Marks a strip of spots for 1 second, then burns a line of the existing flame blobs across part of the arena for 6 seconds. Each blob is about 4.5 Champion widths across. Touching the fire costs a heart under the normal hit rules. Enemies are unharmed. |
 | Lightning | Up | Strikes every living enemy. They move at 1.5 times normal speed for 5 seconds, with crackling sparks. A second strike restarts the timer and does not stack. Unavailable when no enemies are on screen. |
 | Horde | Down | Spawns exactly 10 Zombies from one random side, spaced out over about 1 second. |
 
@@ -75,7 +75,7 @@ The ultimate bar pauses with the game and resets on a win, loss, replay, or retu
 Enemy types in this build:
 
 - **Zombie** — fast, fragile, chases the Champion.
-- **Robot** — slow and tough. Walks onto an uncollected objective or cuts off the Champion’s path. Robots can be shot, so sitting on a pickup is an obstacle, not a dead end.
+- **Robot** — slow and tough. Walks onto an uncollected objective or cuts off the Champion’s path. While a Robot is overlapping a gem, it shoots toward the Champion once every 1 second. Those shots cost a heart and leave a red blood splat, using the normal invulnerability frames. Robots can be shot, so sitting on a pickup is an obstacle, not a dead end.
 
 ### Keyboard fallback (testing)
 
@@ -86,10 +86,11 @@ This stays unused unless you opt in on the title screen:
 | Join as Champion / Overlord | 1 / 2 |
 | Start, play again | Enter |
 | Clear roles / title screen | Backspace / Esc |
+| Choose Single Round or 5-Round Match | 3, or Up / Down |
 | Champion move | WASD |
 | Champion aim and fire | Arrow keys |
-| Overlord spawn top / right / bottom / left | I / L / K / J |
-| Overlord cycle enemy type | Q / E |
+| Overlord point at the 8 spawns | I top, O top-right, L right, . bottom-right, K bottom, , bottom-left, J left, U top-left |
+| Overlord spawn Zombie / Robot | Z / C |
 | Overlord abilities: lightning / freeze / horde / flames | T / F / G / H |
 | Change resolution on the title screen | Left / Right |
 
@@ -118,6 +119,7 @@ godot --headless --path . res://tests/layout_test.tscn
 godot --headless --path . res://tests/resolution_test.tscn
 godot --headless --path . res://tests/maraca_test.tscn
 godot --headless --path . res://tests/ability_test.tscn
+godot --headless --path . res://tests/updates_test.tscn
 ```
 
 ## Project layout
