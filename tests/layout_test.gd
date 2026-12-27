@@ -84,10 +84,10 @@ func _run() -> void:
 	for node in get_tree().get_nodes_in_group("objectives"):
 		live_objectives.append((node as Node2D).global_position)
 	var live_powerups := get_tree().get_nodes_in_group("powerups")
-	_check(live_objectives.size() == 5, "live round places 5 objectives")
+	_check(live_objectives.size() >= 1 and live_objectives.size() <= 2, "live round opens with one gem, or sometimes two")
 	_check(live_powerups.size() == 1, "live round places a power-up")
 	if live_powerups.size() == 1:
-		var live_problems := PickupPlacer.layout_problems(live_objectives, (live_powerups[0] as Node2D).global_position)
+		var live_problems := _live_pickup_problems(live_objectives, (live_powerups[0] as Node2D).global_position)
 		_check(live_problems.is_empty(), "live round layout obeys fairness rules")
 
 	var first_signature := _signature(live_objectives, (live_powerups[0] as Node2D).global_position if live_powerups.size() == 1 else Vector2.ZERO)
@@ -103,10 +103,33 @@ func _run() -> void:
 	var replay_signature := _signature(replay_objectives, replay_power)
 	_check(replay_signature != first_signature, "replaying a round gives a fresh layout")
 	if replay_powerups.size() == 1:
-		_check(PickupPlacer.layout_problems(replay_objectives, replay_power).is_empty(), "replay layout obeys fairness rules")
+		_check(_live_pickup_problems(replay_objectives, replay_power).is_empty(), "replay layout obeys fairness rules")
 
 	print("=== Results: %d passed, %d failed ===" % [_passed, _failed])
 	get_tree().quit(0 if _failed == 0 else 1)
+
+
+func _live_pickup_problems(objectives: Array, powerup: Vector2) -> PackedStringArray:
+	var problems: PackedStringArray = []
+	var points: Array[Vector2] = []
+	for item in objectives:
+		points.append(item as Vector2)
+	points.append(powerup)
+	for i in range(points.size()):
+		var pos := points[i]
+		var radius := GameConfig.POWERUP_RADIUS if i == points.size() - 1 else GameConfig.OBJECTIVE_RADIUS
+		if not PickupPlacer.is_fully_on_screen(pos, radius):
+			problems.append("pickup %d is not fully on screen" % i)
+		if not PickupPlacer.is_clear_of_hud(pos, radius):
+			problems.append("pickup %d is hidden under the HUD" % i)
+		if PickupPlacer.overlaps_ability_popup(pos, radius):
+			problems.append("pickup %d is hidden under the ability pop-up" % i)
+		if pos.distance_to(GameConfig.PLAYER_SPAWN) < GameConfig.PICKUP_PLAYER_CLEARANCE:
+			problems.append("pickup %d is on the Player start" % i)
+		for j in range(i + 1, points.size()):
+			if pos.distance_to(points[j]) < GameConfig.PICKUP_MIN_SEPARATION:
+				problems.append("pickups %d and %d overlap or clump" % [i, j])
+	return problems
 
 
 func _signature(objectives: Array, powerup: Vector2) -> String:

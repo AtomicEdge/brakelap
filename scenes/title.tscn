@@ -45,20 +45,31 @@ horizontal_alignment = 1
 [node name="Subtitle" type="Label" parent="."]
 layout_mode = 0
 offset_left = 80.0
-offset_top = 68.0
+offset_top = 64.0
 offset_right = 1200.0
-offset_bottom = 98.0
+offset_bottom = 88.0
 theme_override_colors/font_color = Color(0.62, 0.72, 0.8, 1)
 theme_override_font_sizes/font_size = 18
 text = "Local two-player arena  ·  one Champion, one Overlord"
 horizontal_alignment = 1
 
+[node name="ModeLabel" type="Label" parent="."]
+layout_mode = 0
+offset_left = 80.0
+offset_top = 86.0
+offset_right = 1200.0
+offset_bottom = 110.0
+theme_override_colors/font_color = Color(0.95, 0.88, 0.55, 1)
+theme_override_font_sizes/font_size = 18
+text = "Mode  Single Round     D-pad Up / Down  or  3"
+horizontal_alignment = 1
+
 [node name="PlayerCard" type="ColorRect" parent="."]
 layout_mode = 0
 offset_left = 70.0
-offset_top = 108.0
+offset_top = 114.0
 offset_right = 620.0
-offset_bottom = 500.0
+offset_bottom = 506.0
 color = Color(0.08, 0.14, 0.16, 0.92)
 
 [node name="Logo" type="TextureRect" parent="PlayerCard"]
@@ -138,9 +149,9 @@ autowrap_mode = 3
 [node name="DirectorCard" type="ColorRect" parent="."]
 layout_mode = 0
 offset_left = 660.0
-offset_top = 108.0
+offset_top = 114.0
 offset_right = 1210.0
-offset_bottom = 500.0
+offset_bottom = 506.0
 color = Color(0.16, 0.08, 0.12, 0.92)
 
 [node name="Logo" type="TextureRect" parent="DirectorCard"]
@@ -213,15 +224,15 @@ offset_right = 526.0
 offset_bottom = 384.0
 theme_override_colors/font_color = Color(0.7, 0.76, 0.8, 1)
 theme_override_font_sizes/font_size = 14
-text = "Y top   B right   A bottom   X left
-LB / RB cycle Zombie and Robot    ·    Spend mana to spawn
+text = "Left stick points at 8 edge spawns
+A Zombie    B Robot    ·    Spend mana to spawn
 D-pad abilities when the ultimate bar is full"
 autowrap_mode = 3
 
 [node name="StartIcon" type="TextureRect" parent="."]
 layout_mode = 0
 offset_left = 430.0
-offset_top = 512.0
+offset_top = 518.0
 offset_right = 478.0
 offset_bottom = 560.0
 texture = ExtResource("4_start")
@@ -241,7 +252,7 @@ text = "Assign both roles on different controllers to start"
 [node name="XIcon" type="TextureRect" parent="."]
 layout_mode = 0
 offset_left = 70.0
-offset_top = 516.0
+offset_top = 522.0
 offset_right = 106.0
 offset_bottom = 552.0
 texture = ExtResource("5_x")
@@ -251,7 +262,7 @@ stretch_mode = 5
 [node name="Warning" type="Label" parent="."]
 layout_mode = 0
 offset_left = 116.0
-offset_top = 516.0
+offset_top = 522.0
 offset_right = 420.0
 offset_bottom = 584.0
 theme_override_colors/font_color = Color(0.7, 0.74, 0.78, 1)
@@ -328,6 +339,7 @@ offset_top = 668.0
 offset_right = 1240.0
 offset_bottom = 704.0
 theme_override_colors/font_color = Color(0.5, 0.56, 0.62, 1)
-theme_override_font_sizes/font_size = 14
-text = "Keyboard test fallback:  1 = Champion,  2 = Overlord,  Enter = Start,  Backspace = clear roles,  Left / Right = resolution,  T/F/G/H = Overlord abilities"
+theme_override_font_sizes/font_size = 13
+text = "Keyboard: 1 Champion  2 Overlord  Enter Start  3 / Up / Down mode  I/J/K/L/U/O/,/. point  Z Zombie  C Robot  T/F/G/H abilities"
 horizontal_alignment = 1
+autowrap_mode = 3

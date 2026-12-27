@@ -14,21 +14,25 @@ extends Control
 @onready var warning_label: Label = $Warning
 @onready var keyboard_hint: Label = $KeyboardHint
 @onready var resolution_label: Label = $ResolutionLabel
+@onready var mode_label: Label = $ModeLabel
 
 
 func _ready() -> void:
 	Session.round_active = false
 	Session.roles_changed.connect(_refresh)
+	Session.match_mode_changed.connect(_on_match_mode_changed)
 	ResolutionSettings.resolution_changed.connect(_on_resolution_changed)
 	_refresh()
 	_refresh_resolution()
+	_refresh_mode()
 
 
 func _process(_delta: float) -> void:
 	_poll_join_input()
 	_poll_resolution_input()
+	_poll_mode_input()
 	if Session.both_roles_assigned() and PadInput.player_start_just_pressed():
-		Session.start_round()
+		Session.start_match()
 		return
 	if PadInput.key_just_pressed(KEY_BACKSPACE):
 		Session.reset_roles()
@@ -63,6 +67,27 @@ func _poll_resolution_input() -> void:
 			step += 1
 	if step != 0:
 		ResolutionSettings.cycle(step)
+
+
+func _poll_mode_input() -> void:
+	var toggle := false
+	if PadInput.key_just_pressed(KEY_UP) or PadInput.key_just_pressed(KEY_DOWN) or PadInput.key_just_pressed(KEY_3):
+		toggle = true
+	for device in range(GameConfig.JOYPAD_DEVICE_MAX):
+		if PadInput.joy_just_pressed(device, JOY_BUTTON_DPAD_UP) or PadInput.joy_just_pressed(device, JOY_BUTTON_DPAD_DOWN):
+			toggle = true
+	if toggle:
+		Session.cycle_match_mode()
+
+
+func _on_match_mode_changed(_mode: String) -> void:
+	_refresh_mode()
+	_refresh()
+
+
+func _refresh_mode() -> void:
+	if mode_label != null:
+		mode_label.text = "Mode  %s     D-pad Up / Down  or  3" % Session.match_mode_label()
 
 
 func _on_resolution_changed(_size: Vector2i) -> void:
@@ -102,10 +127,13 @@ func _refresh() -> void:
 		director_card.color = Color(0.32, 0.08, 0.12, 0.96)
 
 	if Session.both_roles_assigned():
-		start_hint.text = "Both roles ready  —  press Start to begin"
+		if Session.is_five_round():
+			start_hint.text = "Both players ready  —  press Start. Roles swap at random each round"
+		else:
+			start_hint.text = "Both roles ready  —  press Start to begin"
 		warning_label.text = "A on a pad claims Champion, B claims Overlord. X leaves a role. Same pad cannot hold both."
 	else:
 		start_hint.text = "Assign both roles on different controllers to start"
 		warning_label.text = "The two roles must use different controllers."
 
-	keyboard_hint.text = "Keyboard test fallback:  1 = Champion,  2 = Overlord,  Enter = Start,  Backspace = clear roles,  Left / Right = resolution,  T/F/G/H = Overlord abilities"
+	keyboard_hint.text = "Keyboard: 1 Champion  2 Overlord  Enter Start  3 / Up / Down mode  I/J/K/L/U/O/,/. point  Z Zombie  C Robot  T/F/G/H abilities"

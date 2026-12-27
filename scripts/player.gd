@@ -120,6 +120,11 @@ func is_frozen() -> bool:
 func play_celebrate() -> void:
 	celebrating = true
 	defeated = false
+	invuln_left = 999.0
+
+
+func is_win_invulnerable() -> bool:
+	return celebrating
 
 
 func current_pose() -> String:
@@ -127,7 +132,7 @@ func current_pose() -> String:
 
 
 func try_hit(from_position: Vector2) -> void:
-	if invuln_left > 0.0 or lives <= 0 or defeated:
+	if celebrating or invuln_left > 0.0 or lives <= 0 or defeated:
 		return
 	lives -= 1
 	invuln_left = GameConfig.PLAYER_INVULN_TIME
@@ -166,7 +171,7 @@ func _clamp_to_arena() -> void:
 
 
 func _update_sprite() -> void:
-	var blink := invuln_left > 0.0 and int(invuln_left * 12.0) % 2 == 0 and not defeated
+	var blink := invuln_left > 0.0 and not celebrating and int(invuln_left * 12.0) % 2 == 0 and not defeated
 	sprite.visible = not blink
 	var choice := {"pose": "idle", "flip": facing == "left"}
 	var dancing_still := _maraca_dancing() and velocity.length() <= 12.0 and PadInput.right_stick(Session.player_device) == Vector2.ZERO

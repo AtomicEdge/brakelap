@@ -7,8 +7,8 @@ extends Node
 const ARENA_SIZE := Vector2(1280, 720)
 const ARENA_MARGIN := 36.0
 const HUD_TOP := 112.0
-## Pop-up sits in the top-right playfield. Pickups stay out of this box.
-const ABILITY_POPUP_RECT := Rect2(840.0, 112.0, 436.0, 188.0)
+## Smaller D-pad pop-up sits in the bottom-right corner. Pickups stay out of this box.
+const ABILITY_POPUP_RECT := Rect2(1000.0, 548.0, 268.0, 160.0)
 
 # --- Pickup placement ---
 # Each round, 5 objectives and the fire-rate power-up are placed at random.
@@ -19,6 +19,12 @@ const OBJECTIVE_RADIUS := 14.0
 const OBJECTIVE_COLLECT_RADIUS := 22.0
 const POWERUP_RADIUS := 14.0
 const FLOOR_KINDS: PackedStringArray = ["grass", "mud", "sand"]
+const MATCH_ROUNDS := 5
+const GEM_RESPAWN_GAP := 2.0
+const GEM_MULTI_CHANCE := 0.28
+const GEM_MOVE_CHANCE := 0.32
+const GEM_MOVE_SPEED := 96.0
+const ROLE_BANNER_TIME := 2.4
 
 # --- Toon character drawing and animation ---
 # Scales fit the HD Kenney poses to readable arena sizes. Robot stays the big one.
@@ -116,6 +122,9 @@ const MANA_RECHARGE_PER_SEC := 13.0
 const MANA_FAIL_FEEDBACK_TIME := 0.85
 const SPAWN_EDGE_INSET := 34.0
 const SPAWN_EDGE_PADDING := 90.0
+## Extra horizontal pull so the four corner spawns sit more evenly on the 16:9 rim.
+const SPAWN_CORNER_INSET_X := 210.0
+const OVERLORD_STICK_DEADZONE := 0.38
 
 # --- Zombie (fast chaser; catalog id remains goblin) ---
 const GOBLIN_SPEED := 198.0
@@ -130,6 +139,10 @@ const TANK_MANA_COST := 36.0
 const TANK_RADIUS := 30.0
 const TANK_SIT_DISTANCE := 8.0
 const TANK_BLOCK_LOOKAHEAD := 96.0
+const ROBOT_SHOT_INTERVAL := 1.0
+const ROBOT_SHOT_SPEED := 340.0
+const ROBOT_SHOT_LIFETIME := 2.2
+const ROBOT_SHOT_RADIUS := 7.0
 
 # Shared enemy contact
 const ENEMY_CONTACT_DAMAGE := 1
@@ -159,6 +172,8 @@ const FLAME_SIZE_MULT := 4.5
 const FLAME_WARNING_TIME := 1.0
 const FLAME_BURN_TIME := 6.0
 const FLAME_EDGE_PAD := 8.0
+const FLAME_STRIP_COUNT := 5
+const FLAME_STRIP_SPACING_MULT := 0.50
 
 # Lightning (D-pad up): every living enemy moves faster. Repeats restart, they do not stack.
 const LIGHTNING_SPEED_MULT := 1.5

@@ -6,6 +6,8 @@ enum Kind { OBJECTIVE, POWERUP, MARACA }
 
 var collected := false
 var pulse := 0.0
+var moving := false
+var move_velocity := Vector2.ZERO
 
 
 func _ready() -> void:
@@ -27,10 +29,47 @@ func _ready() -> void:
 	_update_sprite()
 
 
+func start_moving(direction: Vector2 = Vector2.ZERO) -> void:
+	if kind != Kind.OBJECTIVE:
+		return
+	moving = true
+	if direction.length() < 0.1:
+		var angle := randf() * TAU
+		direction = Vector2(cos(angle), sin(angle))
+	move_velocity = direction.normalized() * GameConfig.GEM_MOVE_SPEED
+
+
+func is_moving() -> bool:
+	return moving and not collected
+
+
 func _process(delta: float) -> void:
 	pulse += delta * 3.2
+	if moving and not collected:
+		_advance_moving(delta)
 	_update_sprite()
 	queue_redraw()
+
+
+func _advance_moving(delta: float) -> void:
+	var rect := PickupPlacer.playable_rect()
+	var radius := GameConfig.OBJECTIVE_RADIUS
+	global_position += move_velocity * delta
+	if global_position.x - radius < rect.position.x:
+		global_position.x = rect.position.x + radius
+		move_velocity.x = absf(move_velocity.x)
+	elif global_position.x + radius > rect.end.x:
+		global_position.x = rect.end.x - radius
+		move_velocity.x = -absf(move_velocity.x)
+	if global_position.y - radius < rect.position.y:
+		global_position.y = rect.position.y + radius
+		move_velocity.y = absf(move_velocity.y)
+	elif global_position.y + radius > rect.end.y:
+		global_position.y = rect.end.y - radius
+		move_velocity.y = -absf(move_velocity.y)
+	if PickupPlacer.overlaps_ability_popup(global_position, radius):
+		move_velocity = -move_velocity
+		global_position += move_velocity.normalized() * 8.0
 
 
 func is_collected() -> bool:

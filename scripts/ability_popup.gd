@@ -34,7 +34,7 @@ func _process(delta: float) -> void:
 	var bounce := 1.0 + 0.16 * sin(_pop * PI) * (1.0 - _pop)
 	var scale_now := lerpf(0.42, 1.0, _ease_out(_pop)) * bounce
 	scale = Vector2(scale_now, scale_now)
-	modulate.a = clampf(_pop * 1.6, 0.0, 1.0)
+	modulate.a = clampf(_pop * 1.6, 0.0, 0.62)
 
 
 func show_popup() -> void:

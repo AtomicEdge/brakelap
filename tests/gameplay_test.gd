@@ -114,47 +114,58 @@ func _test_spawn_from_all_edges() -> void:
 	var director := _director()
 	director.mana = GameConfig.MANA_MAX
 
-	await _tap_joy(DIRECTOR_DEV, JOY_BUTTON_Y)
+	await _point_overlord(0.0, -1.0)
+	await _tap_joy(DIRECTOR_DEV, JOY_BUTTON_A)
 	await _wait_physics(2)
 	var top := _latest_enemy()
-	_check(top != null and top.global_position.y < 160.0, "Y spawns from the top edge")
+	_check(top != null and top.global_position.y < 160.0, "left stick up plus A spawns a Zombie from the top edge")
 
 	director.mana = GameConfig.MANA_MAX
+	await _point_overlord(1.0, 0.0)
 	await _tap_joy(DIRECTOR_DEV, JOY_BUTTON_B)
 	await _wait_physics(2)
 	var right := _latest_enemy()
-	_check(right != null and right.global_position.x > 1100.0, "B spawns from the right edge")
+	_check(right != null and right.global_position.x > 1100.0, "left stick right plus B spawns a Robot from the right edge")
 
 	director.mana = GameConfig.MANA_MAX
+	await _point_overlord(0.0, 1.0)
 	await _tap_joy(DIRECTOR_DEV, JOY_BUTTON_A)
 	await _wait_physics(2)
 	var bottom := _latest_enemy()
-	_check(bottom != null and bottom.global_position.y > 600.0, "A spawns from the bottom edge")
+	_check(bottom != null and bottom.global_position.y > 600.0, "left stick down plus A spawns from the bottom edge")
 
 	director.mana = GameConfig.MANA_MAX
-	await _tap_joy(DIRECTOR_DEV, JOY_BUTTON_X)
+	await _point_overlord(-1.0, 0.0)
+	await _tap_joy(DIRECTOR_DEV, JOY_BUTTON_A)
 	await _wait_physics(2)
 	var left := _latest_enemy()
-	_check(left != null and left.global_position.x < 180.0, "X spawns from the left edge")
+	_check(left != null and left.global_position.x < 180.0, "left stick left plus A spawns from the left edge")
 
 	# Player face buttons must not spawn.
 	var count := _enemy_count()
 	director.mana = GameConfig.MANA_MAX
-	await _tap_joy(PLAYER_DEV, JOY_BUTTON_Y)
+	await _tap_joy(PLAYER_DEV, JOY_BUTTON_A)
 	await _wait_physics(2)
-	_check(_enemy_count() == count, "Player Y does not spawn enemies")
+	_check(_enemy_count() == count, "Champion A does not spawn enemies")
+	await _point_overlord(0.0, 0.0)
 
 
 func _test_enemy_type_switching() -> void:
 	await _start_standard_round()
 	var director := _director()
-	_check(director.selected_name() == "Zombie", "Director starts on Zombie")
-	await _tap_joy(DIRECTOR_DEV, JOY_BUTTON_RIGHT_SHOULDER)
-	_check(director.selected_name() == "Robot", "RB cycles to Robot")
-	await _tap_joy(DIRECTOR_DEV, JOY_BUTTON_LEFT_SHOULDER)
-	_check(director.selected_name() == "Zombie", "LB cycles back to Zombie")
-	await _tap_joy(PLAYER_DEV, JOY_BUTTON_RIGHT_SHOULDER)
-	_check(director.selected_name() == "Zombie", "Player shoulder buttons do not cycle Director type")
+	_check(director.pointed_dir == "top", "Overlord starts pointing at the top spawn")
+	director.mana = GameConfig.MANA_MAX
+	await _tap_joy(DIRECTOR_DEV, JOY_BUTTON_A)
+	await _wait_physics(2)
+	var zombie := _latest_enemy()
+	_check(zombie != null and not zombie.has_method("is_sitting_on_pickup"), "A spawns a Zombie")
+	director.mana = GameConfig.MANA_MAX
+	await _tap_joy(DIRECTOR_DEV, JOY_BUTTON_B)
+	await _wait_physics(2)
+	var robot := _latest_enemy()
+	_check(robot != null and robot.has_method("is_sitting_on_pickup"), "B spawns a Robot")
+	await _tap_joy(PLAYER_DEV, JOY_BUTTON_B)
+	_check(_enemy_count() == 2, "Champion B does not spawn enemies")
 
 
 func _test_mana_spend_recharge_and_refusal() -> void:
@@ -162,7 +173,7 @@ func _test_mana_spend_recharge_and_refusal() -> void:
 	var director := _director()
 	director.mana = 50.0
 	var before: float = director.mana
-	await _tap_joy(DIRECTOR_DEV, JOY_BUTTON_Y)
+	await _tap_joy(DIRECTOR_DEV, JOY_BUTTON_A)
 	await _wait_physics(2)
 	_check(director.mana < before, "spawning spends mana")
 	director.mana = 50.0
@@ -176,7 +187,7 @@ func _test_mana_spend_recharge_and_refusal() -> void:
 
 	director.mana = 0.0
 	var enemies_before := _enemy_count()
-	await _tap_joy(DIRECTOR_DEV, JOY_BUTTON_Y)
+	await _tap_joy(DIRECTOR_DEV, JOY_BUTTON_A)
 	await _wait_physics(2)
 	_check(_enemy_count() == enemies_before, "spawn refused when mana is empty")
 	_check(director.last_fail_reason == "Not enough mana", "empty mana reports clear failure feedback")
@@ -265,9 +276,15 @@ func _test_collect_all_objectives_and_win() -> void:
 	await _start_standard_round()
 	var player := _player()
 	var objectives := get_tree().get_nodes_in_group("objectives")
-	_check(objectives.size() == 5, "five objective pickups are placed")
-	for node in objectives:
-		player.global_position = (node as Node2D).global_position
+	_check(objectives.size() >= 1 and objectives.size() <= 2, "the round opens with one gem, or sometimes two")
+	var guard := 0
+	while _arena().objectives_collected < 5 and guard < 20:
+		guard += 1
+		var live := _nearest_objective(player.global_position)
+		if live == null:
+			await _wait_seconds(GameConfig.GEM_RESPAWN_GAP + 0.08)
+			continue
+		player.global_position = live.global_position
 		await _wait_physics(6)
 	await _wait_seconds(GameConfig.ROUND_END_HOLD + 0.12)
 	_check(_current_scene_name() == "Result", "collecting all 5 objectives ends the round")
@@ -475,6 +492,9 @@ func _test_role_names_and_win_tokens() -> void:
 	_check(title.get_node("KeyboardHint").text.contains("Overlord"), "title keyboard hint names the Overlord")
 	_check(title.get_node("KeyboardHint").text.contains("T/F/G/H"), "title keyboard hint keeps the Overlord ability keys")
 	_check(title.get_node("DirectorCard/SpawnHint").text.contains("D-pad"), "Overlord card keeps the ability control hint")
+	_check(title.get_node("DirectorCard/SpawnHint").text.contains("Left stick"), "Overlord card explains 8-way left stick spawning")
+	_check(title.get_node("ModeLabel").text.contains("Single Round") or title.get_node("ModeLabel").text.contains("5-Round"), "title screen shows the match mode")
+	_check(title.get_node("KeyboardHint").text.contains("Z Zombie"), "title keyboard hint uses the new Overlord spawn keys")
 	var overlord_card: Control = title.get_node("DirectorCard")
 	var spawn_hint: Control = title.get_node("DirectorCard/SpawnHint")
 	_check(spawn_hint.position.y + spawn_hint.size.y <= overlord_card.size.y - 4.0, "Overlord ability hint stays inside the card")
@@ -743,6 +763,12 @@ func _tap_joy(device: int, button: JoyButton) -> void:
 	await _wait_frames(3)
 	_joy_button(device, button, false)
 	await _wait_frames(3)
+
+
+func _point_overlord(x: float, y: float) -> void:
+	await _set_axis(DIRECTOR_DEV, JOY_AXIS_LEFT_X, x)
+	await _set_axis(DIRECTOR_DEV, JOY_AXIS_LEFT_Y, y)
+	await _wait_frames(2)
 
 
 func _set_axis(device: int, axis: JoyAxis, value: float) -> void:

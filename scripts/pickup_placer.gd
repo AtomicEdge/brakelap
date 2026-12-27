@@ -39,6 +39,7 @@ func is_near_edge(pos: Vector2) -> bool:
 
 
 func generate_round_layout(rng: RandomNumberGenerator = null) -> Dictionary:
+	## Sample layout used by tests and the opening power-up. Live gems spawn in waves.
 	var roller := rng if rng != null else _default_rng()
 	var occupied: Array[Vector2] = []
 	var objectives: Array[Vector2] = []
@@ -51,6 +52,25 @@ func generate_round_layout(rng: RandomNumberGenerator = null) -> Dictionary:
 		"objectives": objectives,
 		"powerup": powerup,
 	}
+
+
+func place_objective(occupied: Array[Vector2], avoid_player: Vector2, rng: RandomNumberGenerator = null) -> Vector2:
+	var roller := rng if rng != null else _default_rng()
+	return _place_one(roller, occupied, GameConfig.OBJECTIVE_RADIUS, avoid_player)
+
+
+func choose_wave_size(remaining: int, rng: RandomNumberGenerator = null) -> int:
+	if remaining <= 1:
+		return maxi(remaining, 0)
+	var roller := rng if rng != null else _default_rng()
+	if roller.randf() < GameConfig.GEM_MULTI_CHANCE:
+		return mini(2, remaining)
+	return 1
+
+
+func choose_moving_gem(rng: RandomNumberGenerator = null) -> bool:
+	var roller := rng if rng != null else _default_rng()
+	return roller.randf() < GameConfig.GEM_MOVE_CHANCE
 
 
 func choose_powerup_kind(rng: RandomNumberGenerator = null) -> String:

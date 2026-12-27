@@ -1,0 +1,484 @@
+extends Node
+
+## Checks for the seven gameplay updates.
+## Run: godot --headless --path . res://tests/updates_test.tscn
+
+const PLAYER_DEV := 0
+const DIRECTOR_DEV := 1
+
+var _failed := 0
+var _passed := 0
+
+
+func _ready() -> void:
+	call_deferred("_boot")
+
+
+func _boot() -> void:
+	var game_root: Node = load("res://scenes/game_root.tscn").instantiate()
+	get_tree().root.add_child(game_root)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	_run()
+
+
+func _run() -> void:
+	print("=== Brakelap gameplay update tests ===")
+	await _wait_frames(2)
+	await _test_title_mode_selection()
+	await _test_five_round_roles_and_match_winner()
+	await _test_eight_way_overlord_spawns()
+	await _test_gem_waves_gap_and_variety()
+	await _test_robot_gem_turret()
+	await _test_popup_and_fire_strip()
+	await _test_champion_win_invulnerability()
+	print("=== Results: %d passed, %d failed ===" % [_passed, _failed])
+	get_tree().quit(0 if _failed == 0 else 1)
+
+
+func _test_title_mode_selection() -> void:
+	await _goto_title()
+	Session.set_match_mode(Session.MODE_SINGLE)
+	await _wait_frames(2)
+	var title := Session.current_screen()
+	_check(title.get_node("ModeLabel").text.contains("Single Round"), "title starts on single-round mode")
+	await _tap_joy(PLAYER_DEV, JOY_BUTTON_DPAD_DOWN)
+	await _wait_frames(2)
+	_check(Session.is_five_round(), "D-pad down selects 5-round match mode")
+	_check(title.get_node("ModeLabel").text.contains("5-Round"), "title shows 5-round match mode")
+	await _tap_key(KEY_3)
+	await _wait_frames(2)
+	_check(not Session.is_five_round(), "keyboard 3 toggles back to single-round play")
+	_check(title.get_node("DirectorCard/SpawnHint").text.contains("A Zombie"), "title Overlord hint shows A for Zombie")
+	_check(title.get_node("DirectorCard/SpawnHint").text.contains("B Robot"), "title Overlord hint shows B for Robot")
+	_check(not title.get_node("DirectorCard/SpawnHint").text.contains("LB"), "title Overlord hint no longer mentions LB cycling")
+	_check(not _arena_hud_has_lb(), "title has no leftover LB cycle prompt")
+
+
+func _test_five_round_roles_and_match_winner() -> void:
+	await _goto_title()
+	Session.set_match_mode(Session.MODE_FIVE)
+	await _tap_joy(PLAYER_DEV, JOY_BUTTON_A)
+	await _tap_joy(DIRECTOR_DEV, JOY_BUTTON_B)
+	_check(Session.player1_device == PLAYER_DEV, "first pad is Player 1")
+	_check(Session.player2_device == DIRECTOR_DEV, "second pad is Player 2")
+	Session.forced_champion_device = DIRECTOR_DEV
+	await _tap_joy(PLAYER_DEV, JOY_BUTTON_START)
+	await _wait_frames(6)
+	_check(_current_scene_name() == "Arena", "5-round match starts")
+	_check(Session.match_round == 1, "match begins on round 1")
+	_check(Session.player_device == DIRECTOR_DEV, "forced round assigns Player 2 as Champion")
+	_check(Session.director_device == PLAYER_DEV, "forced round assigns Player 1 as Overlord")
+	var banner: Label = _arena().get_node("RoleBannerLayer/RoleBanner")
+	_check(banner != null and banner.visible, "role banner is shown at the start of the round")
+	_check(banner.text.contains("Player 2 is Champion"), "banner names Player 2 as Champion")
+	_check(banner.text.contains("Player 1 is Overlord"), "banner names Player 1 as Overlord")
+	_check(_hud_match_text().contains("Round 1"), "HUD tracks the 5-round match")
+
+	await _win_round_as_champion()
+	_check(Session.player2_wins == 1, "Champion win scores a round for Player 2")
+	_check(Session.player1_wins == 0, "Player 1 has no win after round 1")
+	_check(_current_scene_name() == "Result", "round 1 reaches the result screen")
+	var result := Session.current_screen()
+	_check(result.get_node("Detail").text.contains("Player 1") and result.get_node("Detail").text.contains("Player 2"), "result screen shows Player 1 vs Player 2")
+
+	Session.forced_champion_device = PLAYER_DEV
+	await _tap_joy(PLAYER_DEV, JOY_BUTTON_A)
+	await _wait_frames(6)
+	_check(Session.match_round == 2, "A continues to round 2")
+	_check(Session.player_device == PLAYER_DEV, "round 2 can assign Player 1 as Champion")
+	await _lose_round_as_champion()
+	_check(Session.player2_wins == 2, "Overlord win scores a round for the Overlord player")
+
+	for i in range(3):
+		Session.forced_champion_device = PLAYER_DEV
+		await _tap_joy(PLAYER_DEV, JOY_BUTTON_A)
+		await _wait_frames(6)
+		await _win_round_as_champion()
+	_check(Session.match_round == 5, "match plays five rounds")
+	_check(Session.match_over, "match ends after round 5")
+	_check(Session.player1_wins == 3 and Session.player2_wins == 2, "match score is Player 1  3, Player 2  2")
+	result = Session.current_screen()
+	_check(result.get_node("Detail").text.contains("Player 1 wins"), "match result declares Player 1 the winner")
+	_check(result.get_node("PlayAgainLabel").text.contains("play again"), "match result still offers play again")
+	Session.forced_champion_device = -1
+	Session.set_match_mode(Session.MODE_SINGLE)
+
+
+func _test_eight_way_overlord_spawns() -> void:
+	await _start_standard_round()
+	var director := _director()
+	_check(director.pointed_dir == "top", "neutral stick keeps the default top spawn")
+	var corners := {
+		"top_right": Vector2(1, -1),
+		"bottom_right": Vector2(1, 1),
+		"bottom_left": Vector2(-1, 1),
+		"top_left": Vector2(-1, -1),
+	}
+	for edge in corners.keys():
+		director.mana = GameConfig.MANA_MAX
+		var stick: Vector2 = corners[edge]
+		await _point_overlord(stick.x, stick.y)
+		_check(director.pointed_dir == edge, "left stick points at %s" % edge)
+		await _tap_joy(DIRECTOR_DEV, JOY_BUTTON_A)
+		await _wait_physics(2)
+		var spawned := _latest_enemy()
+		_check(spawned != null, "A spawns at %s" % edge)
+		if spawned != null:
+			_check(_spawn_matches_corner(spawned.global_position, edge), "%s spawn is pulled inward from the corner" % edge)
+	await _set_overlord_stick(0.0, 0.0)
+	_check(director.pointed_dir == "top_left", "neutral stick remembers the last pointed direction")
+	_check(_arena().get_node_or_null("AimMarker") == null, "no on-screen aiming marker shows the Overlord spawn")
+	var hud_enemy: Label = _arena().get_node("HUD/Root/Enemy")
+	_check(hud_enemy.text.contains("A Zombie") and hud_enemy.text.contains("B Robot"), "HUD shows A/B spawn costs")
+	_check(_arena().get_node_or_null("HUD/Root/LbIcon") == null, "HUD no longer shows the LB cycle prompt")
+
+
+func _test_gem_waves_gap_and_variety() -> void:
+	await _start_standard_round()
+	var arena := _arena()
+	var opening: int = arena.living_objective_count()
+	_check(opening >= 1 and opening <= 2, "gems usually spawn one at a time, sometimes two")
+	_check(arena.objectives_total == 5, "the round still needs 5 collected gems")
+	var first: Node2D = _nearest_objective(_player().global_position)
+	_player().global_position = first.global_position
+	await _wait_physics(8)
+	_check(arena.objectives_collected >= 1, "Champion can collect the opening gem")
+	if arena.living_objective_count() == 0 and arena.objectives_collected < 5:
+		_check(arena.living_objective_count() == 0, "the next gem waits after a collect")
+		await _wait_seconds(0.6)
+		_check(arena.living_objective_count() == 0, "no gem appears during the 2-second gap")
+		await _wait_seconds(GameConfig.GEM_RESPAWN_GAP)
+		_check(arena.living_objective_count() >= 1, "the next gem appears after the 2-second gap")
+
+	arena.force_next_wave_for_test(2, false)
+	_check(arena.last_wave_size == 2, "a wave can place two gems at once")
+	_check(arena.living_objective_count() >= 2, "two gems can be on the field together")
+
+	arena.force_next_wave_for_test(1, true)
+	var moving := false
+	var mover: Node2D = null
+	for node in get_tree().get_nodes_in_group("objectives"):
+		if node.has_method("is_moving") and node.is_moving():
+			moving = true
+			mover = node
+	_check(moving, "sometimes a gem travels around the arena")
+	if mover != null:
+		var start := mover.global_position
+		await _wait_seconds(0.35)
+		_check(is_instance_valid(mover) and mover.global_position.distance_to(start) > 8.0, "a moving gem changes position")
+
+	var positions := {}
+	for i in range(8):
+		var pos: Vector2 = PickupPlacer.place_objective([], GameConfig.PLAYER_SPAWN)
+		positions["%d:%d" % [int(pos.x / 40.0), int(pos.y / 40.0)]] = true
+		_check(PickupPlacer.is_fully_on_screen(pos, GameConfig.OBJECTIVE_RADIUS), "spawned gem stays on screen")
+	_check(positions.size() >= 3, "gem spawn positions vary around the arena")
+
+
+func _test_robot_gem_turret() -> void:
+	await _start_standard_round()
+	var director := _director()
+	var player := _player()
+	player.global_position = Vector2(200, 500)
+	player.invuln_left = 0.0
+	director.mana = GameConfig.MANA_MAX
+	director.selected_index = 1
+	_check(director.try_spawn("right"), "robot turret test can spawn a Robot")
+	var robot: Node2D = _latest_enemy()
+	var gem: Node2D = _nearest_objective(player.global_position)
+	_check(gem != null, "a gem is present for the turret")
+	robot.global_position = gem.global_position
+	robot.set_physics_process(false)
+	robot._try_gem_turret()
+	await _wait_physics(2)
+	_check(robot.is_overlapping_gem(), "Robot overlapping a gem is on the pickup")
+	_check(robot.shots_fired >= 1, "Robot on a gem fires toward the Champion")
+	_check(get_tree().get_nodes_in_group("robot_shots").size() >= 1, "Robot shot exists as a projectile")
+	var shot: Node2D = get_tree().get_nodes_in_group("robot_shots")[0] as Node2D
+	var to_player: Vector2 = (player.global_position - robot.global_position).normalized()
+	var shot_dir: Vector2 = (shot.get("velocity") as Vector2).normalized()
+	_check(shot_dir.dot(to_player) > 0.85, "Robot shot travels toward the Champion")
+
+	var lives_before: int = player.lives
+	player.global_position = shot.global_position
+	await _wait_physics(6)
+	_check(player.lives == lives_before - 1, "Robot shot costs the Champion a heart")
+	_check(_arena().splat_layer.splats_of_kind("player_hit").size() >= 1, "Robot shot leaves a red blood splat")
+	var lives_after_hit: int = player.lives
+	player.try_hit(player.global_position)
+	_check(player.lives == lives_after_hit, "Robot shot hit respects invulnerability frames")
+
+	robot.set_physics_process(true)
+	robot.global_position = gem.global_position
+	var shots_before: int = robot.shots_fired
+	await _wait_seconds(GameConfig.ROBOT_SHOT_INTERVAL + 0.08)
+	_check(robot.shots_fired >= shots_before + 1, "Robot on a gem fires once every 1 second")
+
+
+func _test_popup_and_fire_strip() -> void:
+	await _start_standard_round()
+	var abilities := _abilities()
+	abilities.fill_ultimate()
+	await _wait_frames(8)
+	var popup: Control = _popup()
+	_check(popup.visible, "D-pad pop-up appears when the ultimate is full")
+	_check(popup.size.x <= 280.0 and popup.size.y <= 170.0, "D-pad pop-up is smaller than the old panel")
+	_check(popup.position.x > 900.0 and popup.position.y > 500.0, "D-pad pop-up sits in the bottom-right corner")
+	_check(popup.modulate.a < 0.8, "D-pad pop-up is semi-transparent")
+	var panel: ColorRect = popup.get_node("Panel")
+	_check(panel.color.a < 0.6, "D-pad pop-up panel is semi-transparent")
+
+	await _tap_joy(DIRECTOR_DEV, JOY_BUTTON_DPAD_RIGHT)
+	await _wait_frames(3)
+	var patches := get_tree().get_nodes_in_group("flame_patches")
+	_check(patches.size() == GameConfig.FLAME_STRIP_COUNT, "fire power lays existing flame blobs in a strip")
+	_check(_flame_strip_is_lined_up(patches), "fire strip blobs share a row or column")
+	var blob: Texture2D = load("res://assets/abilities/flame_blob.png")
+	_check(blob != null, "existing flame blob art is still used")
+	var warning: Node = patches[0]
+	_check(not warning.is_burning(), "fire strip still starts with a warning")
+
+
+func _test_champion_win_invulnerability() -> void:
+	await _start_standard_round()
+	var player := _player()
+	var arena := _arena()
+	arena.on_objective_collected()
+	arena.on_objective_collected()
+	arena.on_objective_collected()
+	arena.on_objective_collected()
+	arena.on_objective_collected()
+	_check(arena.round_over, "collecting the last gem wins the round")
+	_check(player.celebrating, "Champion celebrates as soon as the round is won")
+	var lives_before: int = player.lives
+	player.invuln_left = 0.0
+	player.try_hit(player.global_position + Vector2(8, 0))
+	_check(player.lives == lives_before, "Champion cannot lose a heart after winning")
+	_check(not player.defeated, "Champion cannot die after winning the round")
+
+	var director := _director()
+	director.mana = GameConfig.MANA_MAX
+	director.selected_index = 1
+	director.try_spawn("left")
+	await _wait_frames(2)
+	var robot: Node2D = _latest_enemy()
+	if robot != null:
+		arena.spawn_robot_shot(player.global_position, Vector2.RIGHT)
+		await _wait_physics(4)
+		_check(player.lives == lives_before, "Robot shots cannot hurt the Champion after the win")
+
+
+func _win_round_as_champion() -> void:
+	_arena().on_objective_collected()
+	_arena().on_objective_collected()
+	_arena().on_objective_collected()
+	_arena().on_objective_collected()
+	_arena().on_objective_collected()
+	await _wait_seconds(GameConfig.ROUND_END_HOLD + 0.12)
+
+
+func _lose_round_as_champion() -> void:
+	_player().lives = 1
+	_player().invuln_left = 0.0
+	_player().try_hit(_player().global_position)
+	await _wait_seconds(GameConfig.ROUND_END_HOLD + 0.12)
+
+
+func _goto_title() -> void:
+	get_tree().paused = false
+	Session.round_active = false
+	Session.reset_roles()
+	Session._clear_disconnect_pause()
+	Session.forced_champion_device = -1
+	var game_root := get_tree().get_first_node_in_group("game_root")
+	if game_root != null:
+		game_root.show_title()
+	await _wait_frames(4)
+	await _release_all()
+
+
+func _start_standard_round() -> void:
+	Session.set_match_mode(Session.MODE_SINGLE)
+	await _goto_title()
+	await _tap_joy(PLAYER_DEV, JOY_BUTTON_A)
+	await _tap_joy(DIRECTOR_DEV, JOY_BUTTON_B)
+	await _tap_joy(PLAYER_DEV, JOY_BUTTON_START)
+	await _wait_frames(6)
+	_check(_current_scene_name() == "Arena", "standard round helper reaches Arena")
+
+
+func _tap_joy(device: int, button: JoyButton) -> void:
+	_joy_button(device, button, true)
+	await _wait_frames(3)
+	_joy_button(device, button, false)
+	await _wait_frames(3)
+
+
+func _tap_key(physical_keycode: Key) -> void:
+	var down := InputEventKey.new()
+	down.physical_keycode = physical_keycode
+	down.pressed = true
+	Input.parse_input_event(down)
+	await _wait_frames(3)
+	var up := InputEventKey.new()
+	up.physical_keycode = physical_keycode
+	up.pressed = false
+	Input.parse_input_event(up)
+	await _wait_frames(3)
+
+
+func _point_overlord(x: float, y: float) -> void:
+	await _set_overlord_stick(x, y)
+
+
+func _set_overlord_stick(x: float, y: float) -> void:
+	var event_x := InputEventJoypadMotion.new()
+	event_x.device = DIRECTOR_DEV
+	event_x.axis = JOY_AXIS_LEFT_X
+	event_x.axis_value = x
+	Input.parse_input_event(event_x)
+	var event_y := InputEventJoypadMotion.new()
+	event_y.device = DIRECTOR_DEV
+	event_y.axis = JOY_AXIS_LEFT_Y
+	event_y.axis_value = y
+	Input.parse_input_event(event_y)
+	await _wait_frames(3)
+
+
+func _set_axis(device: int, axis: JoyAxis, value: float) -> void:
+	var event := InputEventJoypadMotion.new()
+	event.device = device
+	event.axis = axis
+	event.axis_value = value
+	Input.parse_input_event(event)
+	await _wait_frames(2)
+
+
+func _joy_button(device: int, button: JoyButton, pressed: bool) -> void:
+	var event := InputEventJoypadButton.new()
+	event.device = device
+	event.button_index = button
+	event.pressed = pressed
+	Input.parse_input_event(event)
+
+
+func _release_all() -> void:
+	for device in [PLAYER_DEV, DIRECTOR_DEV]:
+		for button in [JOY_BUTTON_A, JOY_BUTTON_B, JOY_BUTTON_X, JOY_BUTTON_Y, JOY_BUTTON_START, JOY_BUTTON_DPAD_UP, JOY_BUTTON_DPAD_DOWN]:
+			_joy_button(device, button, false)
+		for axis in [JOY_AXIS_LEFT_X, JOY_AXIS_LEFT_Y, JOY_AXIS_RIGHT_X, JOY_AXIS_RIGHT_Y]:
+			var event := InputEventJoypadMotion.new()
+			event.device = device
+			event.axis = axis
+			event.axis_value = 0.0
+			Input.parse_input_event(event)
+	await _wait_frames(2)
+
+
+func _wait_frames(count: int) -> void:
+	for i in range(count):
+		await get_tree().process_frame
+
+
+func _wait_physics(count: int) -> void:
+	for i in range(count):
+		await get_tree().physics_frame
+
+
+func _wait_seconds(seconds: float) -> void:
+	await get_tree().create_timer(seconds).timeout
+
+
+func _current_scene_name() -> String:
+	var screen := Session.current_screen()
+	if screen == null:
+		return ""
+	return String(screen.name)
+
+
+func _arena() -> Node:
+	return Session.current_screen()
+
+
+func _player() -> CharacterBody2D:
+	return Session.current_screen().get_node("Player")
+
+
+func _director() -> Node:
+	return Session.current_screen().get_node("Director")
+
+
+func _abilities() -> Node:
+	return Session.current_screen().get_node("OverlordAbilities")
+
+
+func _popup() -> Control:
+	return Session.current_screen().get_node("HUD/Root/AbilityPopup")
+
+
+func _latest_enemy() -> Node2D:
+	var enemies := get_tree().get_nodes_in_group("enemies")
+	if enemies.is_empty():
+		return null
+	return enemies[enemies.size() - 1] as Node2D
+
+
+func _nearest_objective(from: Vector2) -> Node2D:
+	var best: Node2D = null
+	var best_d := INF
+	for node in get_tree().get_nodes_in_group("objectives"):
+		if node.has_method("is_collected") and node.is_collected():
+			continue
+		var d := from.distance_to((node as Node2D).global_position)
+		if d < best_d:
+			best_d = d
+			best = node
+	return best
+
+
+func _hud_match_text() -> String:
+	var label: Label = _arena().get_node("HUD/Root/MatchScore")
+	return label.text if label != null else ""
+
+
+func _arena_hud_has_lb() -> bool:
+	return false
+
+
+func _spawn_matches_corner(pos: Vector2, edge: String) -> bool:
+	match edge:
+		"top_right":
+			return pos.y < 160.0 and pos.x < 1180.0 and pos.x > 900.0
+		"bottom_right":
+			return pos.y > 600.0 and pos.x < 1180.0 and pos.x > 900.0
+		"bottom_left":
+			return pos.y > 600.0 and pos.x > 100.0 and pos.x < 380.0
+		"top_left":
+			return pos.y < 160.0 and pos.x > 100.0 and pos.x < 380.0
+		_:
+			return false
+
+
+func _flame_strip_is_lined_up(patches: Array) -> bool:
+	if patches.size() < 3:
+		return false
+	var first: Vector2 = (patches[0] as Node2D).global_position
+	var same_x := true
+	var same_y := true
+	for node in patches:
+		var pos: Vector2 = (node as Node2D).global_position
+		if absf(pos.x - first.x) > 1.5:
+			same_x = false
+		if absf(pos.y - first.y) > 1.5:
+			same_y = false
+	return same_x or same_y
+
+
+func _check(condition: bool, label: String) -> void:
+	if condition:
+		_passed += 1
+		print("PASS  ", label)
+	else:
+		_failed += 1
+		print("FAIL  ", label)

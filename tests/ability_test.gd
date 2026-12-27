@@ -80,7 +80,7 @@ func _test_mana_independent_of_ultimate() -> void:
 	await _wait_frames(2)
 	var mana_before: float = director.mana
 	director.mana = GameConfig.MANA_MAX
-	await _tap_joy(DIRECTOR_DEV, JOY_BUTTON_Y)
+	await _tap_joy(DIRECTOR_DEV, JOY_BUTTON_A)
 	await _wait_physics(2)
 	_check(director.mana < GameConfig.MANA_MAX, "normal spawn still spends mana")
 	_check(abilities.is_ready(), "spending mana does not empty the ultimate")
@@ -172,9 +172,10 @@ func _test_flame_warning_burn_and_expiry() -> void:
 	await _tap_joy(DIRECTOR_DEV, JOY_BUTTON_DPAD_RIGHT)
 	await _wait_frames(3)
 	var patches := get_tree().get_nodes_in_group("flame_patches")
-	_check(patches.size() == 1, "flames drop one burning patch")
+	_check(patches.size() == GameConfig.FLAME_STRIP_COUNT, "flames drop a strip of existing blobs")
 	var patch: Node2D = patches[0]
 	_check(abilities.flame_position_is_fair(patch.global_position), "flame stays fully inside the arena")
+	_check(_flame_strip_is_lined_up(patches), "flame blobs sit in a line")
 	_check(not patch.is_burning(), "flame starts with a warning marker")
 	_check(is_equal_approx(GameConfig.flame_radius() * 2.0, GameConfig.CHAMPION_DRAWN_SIZE * GameConfig.FLAME_SIZE_MULT), "flame is about 4.5 Champion widths across")
 
@@ -302,7 +303,7 @@ func _test_pause_and_round_reset() -> void:
 	abilities.fill_ultimate()
 	await _tap_joy(DIRECTOR_DEV, JOY_BUTTON_DPAD_RIGHT)
 	await _wait_frames(2)
-	_check(get_tree().get_nodes_in_group("flame_patches").size() == 1, "flame is active before the round ends")
+	_check(get_tree().get_nodes_in_group("flame_patches").size() == GameConfig.FLAME_STRIP_COUNT, "flame strip is active before the round ends")
 	_arena().on_objective_collected()
 	_arena().on_objective_collected()
 	_arena().on_objective_collected()
@@ -343,7 +344,7 @@ func _test_flame_and_frozen_hits_leave_splats() -> void:
 	await _tap_joy(DIRECTOR_DEV, JOY_BUTTON_DPAD_RIGHT)
 	await _wait_frames(3)
 	var patches := get_tree().get_nodes_in_group("flame_patches")
-	_check(patches.size() == 1, "flame splat check starts with one patch")
+	_check(patches.size() == GameConfig.FLAME_STRIP_COUNT, "flame splat check starts with a strip of blobs")
 	var patch: Node2D = patches[0]
 	player.global_position = patch.global_position
 	player.invuln_left = 0.0
@@ -386,8 +387,8 @@ func _test_flame_and_frozen_hits_leave_splats() -> void:
 	await _tap_joy(DIRECTOR_DEV, JOY_BUTTON_DPAD_RIGHT)
 	await _wait_frames(3)
 	patches = get_tree().get_nodes_in_group("flame_patches")
-	_check(patches.size() == 1, "flame death check starts with one patch")
-	if patches.size() == 1:
+	_check(patches.size() == GameConfig.FLAME_STRIP_COUNT, "flame death check starts with a strip of blobs")
+	if patches.size() >= 1:
 		patch = patches[0]
 		player.global_position = patch.global_position
 		player.invuln_left = 0.0
@@ -561,6 +562,21 @@ func _spawn_matches_edge(pos: Vector2, edge: String) -> bool:
 			return pos.y > 640.0
 		_:
 			return false
+
+
+func _flame_strip_is_lined_up(patches: Array) -> bool:
+	if patches.size() < 3:
+		return false
+	var first: Vector2 = (patches[0] as Node2D).global_position
+	var same_x := true
+	var same_y := true
+	for node in patches:
+		var pos: Vector2 = (node as Node2D).global_position
+		if absf(pos.x - first.x) > 1.5:
+			same_x = false
+		if absf(pos.y - first.y) > 1.5:
+			same_y = false
+	return same_x or same_y
 
 
 func _latest_enemy() -> Node2D:
