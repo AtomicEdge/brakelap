@@ -18,7 +18,8 @@ func _update_ai(_delta: float) -> void:
 	if player == null or not is_instance_valid(player):
 		velocity = Vector2.ZERO
 		return
-	var offset := player.global_position - global_position
+	var chase_target := WallLayout.detour_point(global_position, player.global_position, body_radius)
+	var offset := chase_target - global_position
 	if offset.length() < 2.0:
 		velocity = Vector2.ZERO
 		return

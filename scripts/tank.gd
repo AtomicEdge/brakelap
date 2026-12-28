@@ -30,14 +30,17 @@ func _physics_process(delta: float) -> void:
 
 
 func _update_ai(_delta: float) -> void:
-	var target := _choose_target()
-	if target == Vector2.INF:
+	var goal := _choose_target()
+	if goal == Vector2.INF:
 		velocity = Vector2.ZERO
 		return
+	if global_position.distance_to(goal) <= GameConfig.TANK_SIT_DISTANCE:
+		velocity = Vector2.ZERO
+		return
+	var target := WallLayout.detour_point(global_position, goal, body_radius)
 	var offset := target - global_position
-	if offset.length() <= GameConfig.TANK_SIT_DISTANCE:
-		velocity = Vector2.ZERO
-		return
+	if offset.length() < 1.0:
+		offset = goal - global_position
 	velocity = offset.normalized() * current_move_speed()
 
 

@@ -27,7 +27,7 @@ func _boot() -> void:
 
 
 func _run() -> void:
-	print("=== Brakelap resolution tests ===")
+	print("=== Maze of Mayhem resolution tests ===")
 	await _test_default_and_invalid_save()
 	await _test_toggle_and_no_role_clash()
 	await _test_saved_setting_round_trip()

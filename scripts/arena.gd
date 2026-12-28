@@ -7,6 +7,7 @@ var powerup_respawn_left := 0.0
 var round_layout: Dictionary = {}
 var _powerup_spawn_count := 0
 var floor_kind: String = "grass"
+var wall_layout: String = "pillars"
 var _end_hold_left: float = 0.0
 var _pending_winner: String = ""
 var _gem_gap_left: float = 0.0
@@ -33,6 +34,7 @@ func _ready() -> void:
 	hud.follow_viewport_enabled = true
 	pause_layer.follow_viewport_enabled = true
 	_apply_floor()
+	_apply_walls()
 	objectives_total = GameConfig.OBJECTIVE_COUNT
 	round_layout = PickupPlacer.generate_round_layout()
 	_spawn_gem_wave()
@@ -124,6 +126,20 @@ func living_objective_count() -> int:
 	return count
 
 
+func on_gem_expired(gem: Node) -> void:
+	if round_over or gem == null or not is_instance_valid(gem):
+		return
+	if player != null and player.has_method("try_hit"):
+		player.try_hit((gem as Node2D).global_position)
+	if round_over:
+		return
+	if gem.has_method("relocate_after_timeout"):
+		var occupied := _occupied_pickup_points()
+		occupied.erase((gem as Node2D).global_position)
+		var avoid := player.global_position if player != null else GameConfig.PLAYER_SPAWN
+		gem.relocate_after_timeout(PickupPlacer.place_objective(occupied, avoid))
+
+
 func on_objective_collected() -> void:
 	if round_over:
 		return
@@ -195,6 +211,8 @@ func _spawn_gem_wave(forced_count: int = -1, forced_moving: bool = false) -> voi
 		var pickup: Area2D = packed.instantiate()
 		add_child(pickup)
 		pickup.global_position = PickupPlacer.place_objective(_occupied_pickup_points(), player.global_position if player != null else GameConfig.PLAYER_SPAWN)
+		if pickup.has_method("start_countdown"):
+			pickup.start_countdown()
 		var moving := forced_moving or (forced_count < 0 and PickupPlacer.choose_moving_gem())
 		if moving and pickup.has_method("start_moving"):
 			pickup.start_moving()
@@ -244,6 +262,7 @@ func _begin_end_hold(winner: String) -> void:
 		maraca_party.stop_all()
 	if abilities != null and abilities.has_method("clear_effects"):
 		abilities.clear_effects()
+	_clear_barriers()
 
 
 func _on_mana_changed(mana: float, mana_max: float) -> void:
@@ -322,6 +341,41 @@ func _show_role_banner() -> void:
 	role_banner.visible = true
 	role_banner.modulate.a = 1.0
 	_role_banner_left = GameConfig.ROLE_BANNER_TIME
+
+
+func _apply_walls() -> void:
+	wall_layout = Session.pick_wall_layout()
+	var root := get_node_or_null("CorridorWalls")
+	if root == null:
+		root = Node2D.new()
+		root.name = "CorridorWalls"
+		add_child(root)
+		move_child(root, 1)
+	for child in root.get_children():
+		child.queue_free()
+	for rect in WallLayout.wall_rects:
+		var wall: StaticBody2D = load("res://scripts/arena_wall.gd").new()
+		root.add_child(wall)
+		wall.setup(rect, GameConfig.WALL_FILL, GameConfig.WALL_BORDER_COLOR, false)
+		wall.add_to_group("arena_walls")
+
+
+func spawn_barrier(rect: Rect2) -> Node:
+	var packed_script: Script = load("res://scripts/overlord_barrier.gd")
+	var barrier: StaticBody2D = packed_script.new()
+	add_child(barrier)
+	barrier.setup_barrier(rect)
+	return barrier
+
+
+func active_barrier_count() -> int:
+	return get_tree().get_nodes_in_group("overlord_barriers").size()
+
+
+func _clear_barriers() -> void:
+	for node in get_tree().get_nodes_in_group("overlord_barriers"):
+		node.queue_free()
+	WallLayout.clear_barriers()
 
 
 func _apply_floor() -> void:

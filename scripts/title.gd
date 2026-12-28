@@ -136,4 +136,4 @@ func _refresh() -> void:
 		start_hint.text = "Assign both roles on different controllers to start"
 		warning_label.text = "The two roles must use different controllers."
 
-	keyboard_hint.text = "Keyboard: 1 Champion  2 Overlord  Enter Start  3 / Up / Down mode  I/J/K/L/U/O/,/. point  Z Zombie  C Robot  T/F/G/H abilities"
+	keyboard_hint.text = "Keyboard: 1 Champion  2 Overlord  Enter Start  3 / Up / Down mode  I/J/K/L/U/O/,/. point  Z Zombie  C Robot  X Barrier  T/F/G/H abilities"

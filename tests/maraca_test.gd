@@ -23,7 +23,7 @@ func _boot() -> void:
 
 
 func _run() -> void:
-	print("=== Brakelap maraca tests ===")
+	print("=== Maze of Mayhem maraca tests ===")
 	await _test_spawn_chance()
 	await _test_freeze_and_no_contact()
 	await _test_kill_dancing_enemy()

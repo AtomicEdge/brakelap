@@ -78,8 +78,11 @@ func set_enemy_selection(_display_name: String, _cost: float, affordable: bool) 
 func set_overlord_spawns(mana: float) -> void:
 	var zombie_ok := mana + 0.001 >= GameConfig.GOBLIN_MANA_COST
 	var robot_ok := mana + 0.001 >= GameConfig.TANK_MANA_COST
-	enemy_label.text = "A Zombie cost %d    B Robot cost %d" % [int(GameConfig.GOBLIN_MANA_COST), int(GameConfig.TANK_MANA_COST)]
-	if zombie_ok or robot_ok:
+	var barrier_ok := mana + 0.001 >= GameConfig.BARRIER_MANA_COST
+	enemy_label.text = "A Zombie cost %d   B Robot cost %d   X Barrier cost %d" % [
+		int(GameConfig.GOBLIN_MANA_COST), int(GameConfig.TANK_MANA_COST), int(GameConfig.BARRIER_MANA_COST)
+	]
+	if zombie_ok or robot_ok or barrier_ok:
 		enemy_label.modulate = Color(0.95, 0.95, 0.92, 1.0)
 	else:
 		enemy_label.modulate = Color(1.0, 0.45, 0.4, 1.0)

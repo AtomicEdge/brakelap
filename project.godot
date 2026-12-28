@@ -10,7 +10,7 @@ config_version=5
 
 [application]
 
-config/name="brakelap"
+config/name="Maze of Mayhem"
 config/description="Local two-player asymmetric arena game for two Xbox controllers."
 run/main_scene="res://scenes/game_root.tscn"
 config/features=PackedStringArray("4.8", "GL Compatibility")
@@ -21,9 +21,11 @@ config/icon="res://icon.svg"
 GameConfig="*res://scripts/game_config.gd"
 EnemyCatalog="*res://scripts/enemy_catalog.gd"
 PickupPlacer="*res://scripts/pickup_placer.gd"
+WallLayout="*res://scripts/wall_layout.gd"
 Session="*res://scripts/session.gd"
 PadInput="*res://scripts/pad_input.gd"
 ResolutionSettings="*res://scripts/resolution_settings.gd"
+IntroAudio="*res://scripts/intro_audio.gd"
 
 [display]
 

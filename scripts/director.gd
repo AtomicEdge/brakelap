@@ -16,7 +16,21 @@ var selected_index: int = 0
 var fail_feedback_left: float = 0.0
 var last_fail_reason: String = ""
 var pointed_dir: String = "top"
+var last_zombie_spawn_clip_index: int = -1
+var last_zombie_spawn_clip_path: String = ""
+var zombie_spawn_sfx_plays: int = 0
+var last_robot_spawn_clip_index: int = -1
+var last_robot_spawn_clip_path: String = ""
+var robot_spawn_sfx_plays: int = 0
+var last_barrier_sfx_path: String = ""
+var _barrier_player: AudioStreamPlayer = null
 var _arena: Node = null
+var _zombie_spawn_players: Array[AudioStreamPlayer] = []
+var _zombie_spawn_player_index: int = 0
+var _robot_spawn_players: Array[AudioStreamPlayer] = []
+var _robot_spawn_player_index: int = 0
+var _horde_sfx_left: int = 0
+var _horde_sfx_timer: float = 0.0
 
 
 func setup(arena: Node) -> void:
@@ -24,6 +38,16 @@ func setup(arena: Node) -> void:
 	mana = GameConfig.MANA_START
 	selected_index = 0
 	pointed_dir = "top"
+	last_zombie_spawn_clip_index = -1
+	last_zombie_spawn_clip_path = ""
+	zombie_spawn_sfx_plays = 0
+	last_robot_spawn_clip_index = -1
+	last_robot_spawn_clip_path = ""
+	robot_spawn_sfx_plays = 0
+	_horde_sfx_left = 0
+	_horde_sfx_timer = 0.0
+	_ensure_zombie_spawn_players()
+	_ensure_robot_spawn_players()
 	mana_changed.emit(mana, GameConfig.MANA_MAX)
 	selection_changed.emit(selected_index)
 
@@ -31,6 +55,7 @@ func setup(arena: Node) -> void:
 func _process(delta: float) -> void:
 	if fail_feedback_left > 0.0:
 		fail_feedback_left = maxf(fail_feedback_left - delta, 0.0)
+	_tick_horde_spawn_sfx(delta)
 	var before := mana
 	mana = minf(GameConfig.MANA_MAX, mana + GameConfig.MANA_RECHARGE_PER_SEC * delta)
 	if not is_equal_approx(before, mana):
@@ -45,6 +70,8 @@ func _process(delta: float) -> void:
 	elif PadInput.director_just_pressed(device, JOY_BUTTON_B):
 		selected_index = 1
 		try_spawn(pointed_dir)
+	elif PadInput.director_just_pressed(device, JOY_BUTTON_X):
+		try_place_barrier(pointed_dir)
 
 
 func cycle_selection(step: int) -> void:
@@ -67,10 +94,112 @@ func try_spawn(edge: String) -> bool:
 	return try_spawn_type(edge, selected_index)
 
 
+func living_normal_enemy_count() -> int:
+	var count := 0
+	for enemy in get_tree().get_nodes_in_group("enemies"):
+		if enemy.has_method("is_living"):
+			if enemy.is_living():
+				count += 1
+		elif is_instance_valid(enemy):
+			count += 1
+	return count
+
+
+func try_place_barrier(edge: String) -> bool:
+	if _arena == null:
+		return false
+	if mana + 0.001 < GameConfig.BARRIER_MANA_COST:
+		last_fail_reason = "Not enough mana"
+		fail_feedback_left = GameConfig.MANA_FAIL_FEEDBACK_TIME
+		spawn_failed.emit(last_fail_reason)
+		return false
+	var active := 0
+	if _arena.has_method("active_barrier_count"):
+		active = int(_arena.active_barrier_count())
+	if active >= GameConfig.BARRIER_MAX_ACTIVE:
+		last_fail_reason = "Two barriers already up"
+		fail_feedback_left = GameConfig.MANA_FAIL_FEEDBACK_TIME
+		spawn_failed.emit(last_fail_reason)
+		return false
+	var champion := Vector2(GameConfig.PLAYER_SPAWN)
+	if _arena.has_method("get_player") and _arena.get_player() != null:
+		champion = (_arena.get_player() as Node2D).global_position
+	var rect := barrier_rect_for_dir(edge, champion)
+	if rect.size.x < 4.0 or rect.size.y < 4.0:
+		last_fail_reason = "No room for a barrier"
+		fail_feedback_left = GameConfig.MANA_FAIL_FEEDBACK_TIME
+		spawn_failed.emit(last_fail_reason)
+		return false
+	mana -= GameConfig.BARRIER_MANA_COST
+	mana_changed.emit(mana, GameConfig.MANA_MAX)
+	if _arena.has_method("spawn_barrier"):
+		_arena.spawn_barrier(rect)
+	play_barrier_sound()
+	return true
+
+
+func barrier_rect_for_dir(edge: String, champion: Vector2) -> Rect2:
+	var length := GameConfig.BARRIER_LENGTH
+	var thick := GameConfig.BARRIER_THICKNESS
+	var center := GameConfig.ARENA_SIZE * 0.5
+	center.y = (GameConfig.HUD_TOP + GameConfig.ARENA_SIZE.y) * 0.5
+	var offset := Vector2.ZERO
+	var size := Vector2(length, thick)
+	match edge:
+		"top":
+			offset = Vector2(0.0, -168.0)
+			size = Vector2(length, thick)
+		"bottom":
+			offset = Vector2(0.0, 168.0)
+			size = Vector2(length, thick)
+		"left":
+			offset = Vector2(-210.0, 0.0)
+			size = Vector2(thick, length)
+		"right":
+			offset = Vector2(210.0, 0.0)
+			size = Vector2(thick, length)
+		"top_left":
+			offset = Vector2(-168.0, -128.0)
+			size = Vector2(length * 0.82, thick)
+		"top_right":
+			offset = Vector2(168.0, -128.0)
+			size = Vector2(length * 0.82, thick)
+		"bottom_left":
+			offset = Vector2(-168.0, 128.0)
+			size = Vector2(length * 0.82, thick)
+		"bottom_right":
+			offset = Vector2(168.0, 128.0)
+			size = Vector2(length * 0.82, thick)
+		_:
+			offset = Vector2(0.0, -168.0)
+	var pos := center + offset
+	var rect := Rect2(pos - size * 0.5, size)
+	if _barrier_hits_champion(rect, champion):
+		var away := (pos - champion)
+		if away.length() < 1.0:
+			away = offset if offset.length() > 1.0 else Vector2.UP
+		pos += away.normalized() * (GameConfig.BARRIER_CHAMPION_CLEARANCE + 24.0)
+		rect = Rect2(pos - size * 0.5, size)
+	rect.position.x = clampf(rect.position.x, 48.0, GameConfig.ARENA_SIZE.x - 48.0 - rect.size.x)
+	rect.position.y = clampf(rect.position.y, GameConfig.HUD_TOP + 16.0, GameConfig.ARENA_SIZE.y - 36.0 - rect.size.y)
+	if _barrier_hits_champion(rect, champion):
+		return Rect2()
+	return rect
+
+
+func _barrier_hits_champion(rect: Rect2, champion: Vector2) -> bool:
+	return WallLayout.circle_hits_rect(champion, GameConfig.PLAYER_RADIUS + GameConfig.BARRIER_CHAMPION_CLEARANCE, rect)
+
+
 func try_spawn_type(edge: String, type_index: int) -> bool:
 	var cost := EnemyCatalog.mana_cost(type_index)
 	if mana + 0.001 < cost:
 		last_fail_reason = "Not enough mana"
+		fail_feedback_left = GameConfig.MANA_FAIL_FEEDBACK_TIME
+		spawn_failed.emit(last_fail_reason)
+		return false
+	if living_normal_enemy_count() >= GameConfig.NORMAL_ENEMY_CAP:
+		last_fail_reason = "Too many enemies"
 		fail_feedback_left = GameConfig.MANA_FAIL_FEEDBACK_TIME
 		spawn_failed.emit(last_fail_reason)
 		return false
@@ -92,10 +221,17 @@ func try_spawn_type(edge: String, type_index: int) -> bool:
 	var enemy: Node = packed.instantiate()
 	_arena.add_child(enemy)
 	if enemy is Node2D:
-		(enemy as Node2D).global_position = spawn_position_for_edge(edge)
+		var radius := GameConfig.GOBLIN_RADIUS
+		if enemy.get("body_radius") != null:
+			radius = float(enemy.get("body_radius"))
+		(enemy as Node2D).global_position = WallLayout.nudge_clear(spawn_position_for_edge(edge), radius, false)
 	if enemy.has_method("setup_from_arena") and _arena.has_method("get_player"):
 		enemy.setup_from_arena(_arena.get_player())
 	_spawn_fx(enemy)
+	if type_index == 0:
+		play_zombie_spawn_sound()
+	elif type_index == 1:
+		play_robot_spawn_sound()
 	enemy_spawned.emit(enemy)
 	return true
 
@@ -109,6 +245,115 @@ func _spawn_fx(enemy: Node) -> void:
 	fx.global_position = (enemy as Node2D).global_position
 
 
+func play_zombie_spawn_sound() -> void:
+	_ensure_zombie_spawn_players()
+	var clips := GameConfig.ZOMBIE_SPAWN_CLIPS
+	if clips.is_empty() or _zombie_spawn_players.is_empty():
+		return
+	var index := randi() % clips.size()
+	if clips.size() > 1 and index == last_zombie_spawn_clip_index:
+		index = (index + 1 + randi() % (clips.size() - 1)) % clips.size()
+	last_zombie_spawn_clip_index = index
+	last_zombie_spawn_clip_path = clips[index]
+	var stream: AudioStream = load(last_zombie_spawn_clip_path)
+	if stream == null:
+		return
+	var spawn_player := _zombie_spawn_players[_zombie_spawn_player_index]
+	_zombie_spawn_player_index = (_zombie_spawn_player_index + 1) % _zombie_spawn_players.size()
+	spawn_player.stream = stream
+	spawn_player.play()
+	zombie_spawn_sfx_plays += 1
+
+
+func play_horde_spawn_sounds() -> void:
+	## Horde still drops 10 Zombies, but only a few staggered spawn voices play.
+	play_zombie_spawn_sound()
+	_horde_sfx_left = maxi(GameConfig.HORDE_SPAWN_SFX_COUNT - 1, 0)
+	_horde_sfx_timer = 0.0
+
+
+func _tick_horde_spawn_sfx(delta: float) -> void:
+	if _horde_sfx_left <= 0:
+		return
+	_horde_sfx_timer += delta
+	while _horde_sfx_left > 0 and _horde_sfx_timer >= GameConfig.HORDE_SPAWN_SFX_GAP:
+		_horde_sfx_timer -= GameConfig.HORDE_SPAWN_SFX_GAP
+		play_zombie_spawn_sound()
+		_horde_sfx_left -= 1
+
+
+func _ensure_zombie_spawn_players() -> void:
+	if _zombie_spawn_players.size() == GameConfig.ZOMBIE_SPAWN_PLAYER_COUNT:
+		var ready := true
+		for spawn_player in _zombie_spawn_players:
+			if spawn_player == null or not is_instance_valid(spawn_player):
+				ready = false
+				break
+		if ready:
+			return
+	_zombie_spawn_players.clear()
+	for i in range(GameConfig.ZOMBIE_SPAWN_PLAYER_COUNT):
+		var spawn_player := AudioStreamPlayer.new()
+		spawn_player.name = "ZombieSpawnPlayer%d" % i
+		add_child(spawn_player)
+		_zombie_spawn_players.append(spawn_player)
+
+
+func play_barrier_sound() -> void:
+	_ensure_barrier_player()
+	var stream: AudioStream = load(GameConfig.POWER_BARRIER_SFX)
+	if stream == null:
+		return
+	_barrier_player.stream = stream
+	_barrier_player.play()
+	last_barrier_sfx_path = GameConfig.POWER_BARRIER_SFX
+
+
+func _ensure_barrier_player() -> void:
+	if _barrier_player != null and is_instance_valid(_barrier_player):
+		return
+	_barrier_player = AudioStreamPlayer.new()
+	_barrier_player.name = "BarrierSfx"
+	add_child(_barrier_player)
+
+
+func play_robot_spawn_sound() -> void:
+	_ensure_robot_spawn_players()
+	var clips := GameConfig.ROBOT_SPAWN_CLIPS
+	if clips.is_empty() or _robot_spawn_players.is_empty():
+		return
+	var index := randi() % clips.size()
+	if clips.size() > 1 and index == last_robot_spawn_clip_index:
+		index = (index + 1 + randi() % (clips.size() - 1)) % clips.size()
+	last_robot_spawn_clip_index = index
+	last_robot_spawn_clip_path = clips[index]
+	var stream: AudioStream = load(last_robot_spawn_clip_path)
+	if stream == null:
+		return
+	var spawn_player := _robot_spawn_players[_robot_spawn_player_index]
+	_robot_spawn_player_index = (_robot_spawn_player_index + 1) % _robot_spawn_players.size()
+	spawn_player.stream = stream
+	spawn_player.play()
+	robot_spawn_sfx_plays += 1
+
+
+func _ensure_robot_spawn_players() -> void:
+	if _robot_spawn_players.size() == GameConfig.ROBOT_SPAWN_PLAYER_COUNT:
+		var ready := true
+		for spawn_player in _robot_spawn_players:
+			if spawn_player == null or not is_instance_valid(spawn_player):
+				ready = false
+				break
+		if ready:
+			return
+	_robot_spawn_players.clear()
+	for i in range(GameConfig.ROBOT_SPAWN_PLAYER_COUNT):
+		var spawn_player := AudioStreamPlayer.new()
+		spawn_player.name = "RobotSpawnPlayer%d" % i
+		add_child(spawn_player)
+		_robot_spawn_players.append(spawn_player)
+
+
 func spawn_free_zombie_at(pos: Vector2) -> Node:
 	## Horde wave helper. Costs no mana and does not change the selected type.
 	if _arena == null:
@@ -119,7 +364,7 @@ func spawn_free_zombie_at(pos: Vector2) -> Node:
 	var enemy: Node = packed.instantiate()
 	_arena.add_child(enemy)
 	if enemy is Node2D:
-		(enemy as Node2D).global_position = pos
+		(enemy as Node2D).global_position = WallLayout.nudge_clear(pos, GameConfig.GOBLIN_RADIUS, false)
 	if enemy.has_method("setup_from_arena") and _arena.has_method("get_player"):
 		enemy.setup_from_arena(_arena.get_player())
 	_spawn_fx(enemy)

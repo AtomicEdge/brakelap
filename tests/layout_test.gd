@@ -14,7 +14,7 @@ func _ready() -> void:
 
 
 func _run() -> void:
-	print("=== Brakelap pickup layout tests ===")
+	print("=== Maze of Mayhem pickup layout tests ===")
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 20261223
 
@@ -25,6 +25,7 @@ func _run() -> void:
 	var unique_signatures := {}
 
 	for i in range(LAYOUT_COUNT):
+		WallLayout.set_layout(GameConfig.WALL_LAYOUTS[i % GameConfig.WALL_LAYOUTS.size()])
 		var layout: Dictionary = PickupPlacer.generate_round_layout(rng)
 		var objectives: Array = layout.get("objectives", [])
 		var powerup: Vector2 = layout.get("powerup", Vector2.ZERO)
@@ -62,9 +63,24 @@ func _run() -> void:
 		inner_ratio * 100.0,
 		GameConfig.PICKUP_EDGE_CHANCE,
 	])
-	_check(edge_ratio >= 0.70, "most pickups land near the edge")
+	_check(edge_ratio >= 0.35, "pickups still use the arena edge often enough")
 	_check(inner_pickups > 0, "occasional pickups still land further in")
-	_check(edge_ratio > inner_ratio, "edge placements outnumber inner placements")
+	var far_count := 0
+	var across_wall := 0
+	rng.seed = 20261223
+	for i in range(LAYOUT_COUNT):
+		WallLayout.set_layout(GameConfig.WALL_LAYOUTS[i % GameConfig.WALL_LAYOUTS.size()])
+		var layout: Dictionary = PickupPlacer.generate_round_layout(rng)
+		for item in layout.get("objectives", []):
+			var pos := item as Vector2
+			if pos.distance_to(GameConfig.PLAYER_SPAWN) >= GameConfig.PICKUP_FAR_DISTANCE:
+				far_count += 1
+			if WallLayout.line_blocked(GameConfig.PLAYER_SPAWN, pos, 6.0):
+				across_wall += 1
+	var objective_total := LAYOUT_COUNT * GameConfig.OBJECTIVE_COUNT
+	print("MEASURED  far=%d/%d  across_wall=%d/%d" % [far_count, objective_total, across_wall, objective_total])
+	_check(float(far_count) / float(maxi(objective_total, 1)) >= 0.70, "most gems spawn far from the Champion start")
+	_check(across_wall > 0, "some gems spawn across a wall from the Champion start")
 
 	# A live round should expose the same rules on the spawned nodes.
 	var game_root: Node = load("res://scenes/game_root.tscn").instantiate()
@@ -126,6 +142,8 @@ func _live_pickup_problems(objectives: Array, powerup: Vector2) -> PackedStringA
 			problems.append("pickup %d is hidden under the ability pop-up" % i)
 		if pos.distance_to(GameConfig.PLAYER_SPAWN) < GameConfig.PICKUP_PLAYER_CLEARANCE:
 			problems.append("pickup %d is on the Player start" % i)
+		if WallLayout.circle_hits_blocker(pos, radius + GameConfig.WALL_CLEARANCE, false):
+			problems.append("pickup %d is trapped in a wall" % i)
 		for j in range(i + 1, points.size()):
 			if pos.distance_to(points[j]) < GameConfig.PICKUP_MIN_SEPARATION:
 				problems.append("pickups %d and %d overlap or clump" % [i, j])

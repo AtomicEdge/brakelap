@@ -1,6 +1,6 @@
 extends Node
 
-## Output resolution for Brakelap.
+## Output resolution for Maze of Mayhem.
 ## Gameplay stays in the 1280x720 design space. This only changes how sharp
 ## and how large the picture is drawn.
 

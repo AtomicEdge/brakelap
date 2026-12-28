@@ -1,6 +1,6 @@
 extends Node
 
-## Tuning values for Brakelap.
+## Tuning values for Maze of Mayhem.
 ## Change numbers here; gameplay scripts read these constants.
 
 # --- Arena (viewport is 1280x720) ---
@@ -11,20 +11,30 @@ const HUD_TOP := 112.0
 const ABILITY_POPUP_RECT := Rect2(1000.0, 548.0, 268.0, 160.0)
 
 # --- Pickup placement ---
-# Each round, 5 objectives and the fire-rate power-up are placed at random.
-# PICKUP_EDGE_CHANCE is the chance a pickup lands in the edge band rather than
-# further in. Raise it to hug the walls more; lower it to allow more inner spots.
-const OBJECTIVE_COUNT := 5
+# Each round, 7 objectives and the fire-rate power-up are placed at random.
+# New gems prefer the far side of the arena, or a spot across a wall from the Champion.
+const OBJECTIVE_COUNT := 7
 const OBJECTIVE_RADIUS := 14.0
 const OBJECTIVE_COLLECT_RADIUS := 22.0
 const POWERUP_RADIUS := 14.0
 const FLOOR_KINDS: PackedStringArray = ["grass", "mud", "sand"]
+const WALL_LAYOUTS: PackedStringArray = ["pillars", "l_corridors", "central_block"]
 const MATCH_ROUNDS := 5
 const GEM_RESPAWN_GAP := 2.0
 const GEM_MULTI_CHANCE := 0.28
 const GEM_MOVE_CHANCE := 0.32
 const GEM_MOVE_SPEED := 96.0
+const GEM_COUNTDOWN_MIN := 12.0
+const GEM_COUNTDOWN_MAX := 15.0
+const GEM_RING_RADIUS := 26.0
 const ROLE_BANNER_TIME := 2.4
+const WALL_THICKNESS := 36.0
+const WALL_BORDER := 4.0
+const WALL_CLEARANCE := 10.0
+const WALL_FILL := Color(0.18, 0.22, 0.30, 1.0)
+const WALL_BORDER_COLOR := Color(0.93, 0.90, 0.78, 1.0)
+const BARRIER_FILL := Color(0.72, 0.28, 0.62, 0.92)
+const BARRIER_BORDER_COLOR := Color(1.0, 0.86, 0.42, 1.0)
 
 # --- Toon character drawing and animation ---
 # Scales fit the HD Kenney poses to readable arena sizes. Robot stays the big one.
@@ -90,16 +100,18 @@ const MARACA_DANCE_HOP := 7.0
 const MARACA_DANCE_TILT := 0.16
 const MARACA_SHAKE_ANGLE := 0.55
 
-const PICKUP_EDGE_CHANCE := 0.82
+const PICKUP_EDGE_CHANCE := 0.55
 const PICKUP_EDGE_BAND := 108.0
 const PICKUP_INSET := 54.0
 const PICKUP_MIN_SEPARATION := 118.0
 const PICKUP_PLAYER_CLEARANCE := 92.0
 const PICKUP_PLACE_ATTEMPTS := 80
+const PICKUP_FAR_DISTANCE := 280.0
+const PICKUP_FAR_SAMPLE_COUNT := 28
 
 # --- Player ---
 const PLAYER_SPEED := 255.0
-const PLAYER_LIVES := 3
+const PLAYER_LIVES := 5
 const PLAYER_INVULN_TIME := 1.4
 const PLAYER_RADIUS := 16.0
 const PLAYER_SPAWN := Vector2(640, 400)
@@ -116,10 +128,12 @@ const BULLET_DAMAGE := 1
 const BULLET_RADIUS := 6.0
 
 # --- Director mana ---
-const MANA_MAX := 100.0
-const MANA_START := 58.0
-const MANA_RECHARGE_PER_SEC := 13.0
+# Tuned so mindless A/B spam is weaker than mixing barriers, gem Robots, and flanking Zombies.
+const MANA_MAX := 90.0
+const MANA_START := 42.0
+const MANA_RECHARGE_PER_SEC := 9.0
 const MANA_FAIL_FEEDBACK_TIME := 0.85
+const NORMAL_ENEMY_CAP := 7
 const SPAWN_EDGE_INSET := 34.0
 const SPAWN_EDGE_PADDING := 90.0
 ## Extra horizontal pull so the four corner spawns sit more evenly on the 16:9 rim.
@@ -129,13 +143,13 @@ const OVERLORD_STICK_DEADZONE := 0.38
 # --- Zombie (fast chaser; catalog id remains goblin) ---
 const GOBLIN_SPEED := 198.0
 const GOBLIN_HEALTH := 1
-const GOBLIN_MANA_COST := 12.0
+const GOBLIN_MANA_COST := 18.0
 const GOBLIN_RADIUS := 16.0
 
 # --- Robot (slow blocker; catalog id remains tank) ---
 const TANK_SPEED := 74.0
 const TANK_HEALTH := 8
-const TANK_MANA_COST := 36.0
+const TANK_MANA_COST := 42.0
 const TANK_RADIUS := 30.0
 const TANK_SIT_DISTANCE := 8.0
 const TANK_BLOCK_LOOKAHEAD := 96.0
@@ -159,7 +173,7 @@ const KEYBOARD_DIRECTOR_DEVICE := -3
 # Separate from mana. Fills steadily from empty to full, then waits for a D-pad pick.
 # Using an available ability empties the bar. Unavailable picks do not spend it.
 const ULTIMATE_MAX := 100.0
-const ULTIMATE_FILL_TIME := 30.0
+const ULTIMATE_FILL_TIME := 28.0
 const ULTIMATE_READY_EPSILON := 0.05
 
 # Freeze (D-pad left): Champion cannot move or shoot, but can still be hurt.
@@ -182,6 +196,66 @@ const LIGHTNING_DURATION := 5.0
 # Horde (D-pad down): exactly this many Zombies from one side, spaced over about a second.
 const HORDE_COUNT := 10
 const HORDE_ARRIVAL_TIME := 1.0
+
+# Temporary Overlord barrier (X). Funnel tool, not a spawn.
+const BARRIER_MANA_COST := 28.0
+const BARRIER_DURATION := 4.5
+const BARRIER_MAX_ACTIVE := 2
+const BARRIER_FADE_TIME := 1.2
+const BARRIER_LENGTH := 148.0
+const BARRIER_THICKNESS := 28.0
+const BARRIER_CHAMPION_CLEARANCE := 56.0
+
+# Champion hurt voice clips. One is chosen at random on each successful hit.
+const CHAMPION_HURT_CLIPS: PackedStringArray = [
+	"res://assets/audio/champion_hurt_01.wav",
+	"res://assets/audio/champion_hurt_02.wav",
+	"res://assets/audio/champion_hurt_03.wav",
+	"res://assets/audio/champion_hurt_04.wav",
+	"res://assets/audio/champion_hurt_05.wav",
+]
+const CHAMPION_SHOT_CLIPS: PackedStringArray = [
+	"res://assets/audio/champion_shot_01.wav",
+	"res://assets/audio/champion_shot_02.wav",
+	"res://assets/audio/champion_shot_03.wav",
+	"res://assets/audio/champion_shot_04.wav",
+	"res://assets/audio/champion_shot_05.wav",
+	"res://assets/audio/champion_shot_06.wav",
+	"res://assets/audio/champion_shot_07.wav",
+	"res://assets/audio/champion_shot_08.wav",
+]
+const CHAMPION_SHOT_PLAYER_COUNT := 4
+
+# Zombie spawn voice clips. Horde bursts play only a few staggered voices.
+const ZOMBIE_SPAWN_CLIPS: PackedStringArray = [
+	"res://assets/audio/zombie_spawn_01.wav",
+	"res://assets/audio/zombie_spawn_02.wav",
+	"res://assets/audio/zombie_spawn_03.wav",
+	"res://assets/audio/zombie_spawn_04.wav",
+	"res://assets/audio/zombie_spawn_05.wav",
+	"res://assets/audio/zombie_spawn_06.wav",
+]
+const ZOMBIE_SPAWN_PLAYER_COUNT := 3
+const HORDE_SPAWN_SFX_COUNT := 3
+const HORDE_SPAWN_SFX_GAP := 0.16
+
+# Robot spawn voice clips.
+const ROBOT_SPAWN_CLIPS: PackedStringArray = [
+	"res://assets/audio/robot_spawn_01.wav",
+	"res://assets/audio/robot_spawn_02.wav",
+	"res://assets/audio/robot_spawn_03.wav",
+	"res://assets/audio/robot_spawn_04.wav",
+	"res://assets/audio/robot_spawn_05.wav",
+	"res://assets/audio/robot_spawn_06.wav",
+]
+const ROBOT_SPAWN_PLAYER_COUNT := 3
+
+# Overlord power voice clips. These replace the earlier synthesised ability tones.
+const POWER_FREEZE_SFX := "res://assets/audio/power_freeze.wav"
+const POWER_FIRE_SFX := "res://assets/audio/power_fire.wav"
+const POWER_LIGHTNING_SFX := "res://assets/audio/power_lightning.wav"
+const POWER_HORDE_SFX := "res://assets/audio/power_horde.wav"
+const POWER_BARRIER_SFX := "res://assets/audio/power_barrier.wav"
 
 
 static func flame_radius() -> float:

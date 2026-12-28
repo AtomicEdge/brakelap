@@ -21,6 +21,9 @@ var disconnected_role: String = ""
 var last_floor_kind: String = ""
 var current_floor_kind: String = ""
 var forced_floor_kind: String = ""
+var last_wall_layout: String = ""
+var current_wall_layout: String = ""
+var forced_wall_layout: String = ""
 var forced_powerup_kind: String = ""
 var match_mode: String = MODE_SINGLE
 var match_round: int = 0
@@ -170,6 +173,24 @@ func clear_device(device: int) -> void:
 		roles_changed.emit()
 
 
+func pick_wall_layout() -> String:
+	if forced_wall_layout in GameConfig.WALL_LAYOUTS:
+		current_wall_layout = forced_wall_layout
+		last_wall_layout = current_wall_layout
+		WallLayout.set_layout(current_wall_layout)
+		return current_wall_layout
+	var choices: Array[String] = []
+	for kind in GameConfig.WALL_LAYOUTS:
+		if kind != last_wall_layout:
+			choices.append(kind)
+	if choices.is_empty():
+		choices.append("pillars")
+	current_wall_layout = choices[randi() % choices.size()]
+	last_wall_layout = current_wall_layout
+	WallLayout.set_layout(current_wall_layout)
+	return current_wall_layout
+
+
 func pick_floor_kind() -> String:
 	if forced_floor_kind in GameConfig.FLOOR_KINDS:
 		current_floor_kind = forced_floor_kind
@@ -190,6 +211,7 @@ func start_match() -> void:
 	if not both_roles_assigned():
 		return
 	reset_match_progress()
+	IntroAudio.play_intro()
 	start_round()
 
 
