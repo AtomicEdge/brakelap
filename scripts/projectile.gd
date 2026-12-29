@@ -10,7 +10,7 @@ func setup_robot_shot(direction: Vector2) -> void:
 	hurts_player = true
 	life = GameConfig.ROBOT_SHOT_LIFETIME
 	velocity = direction.normalized() * GameConfig.ROBOT_SHOT_SPEED
-	collision_mask = 1
+	collision_mask = 1 + 16
 	if not is_in_group("robot_shots"):
 		add_to_group("robot_shots")
 	_refresh_sprite()
@@ -75,6 +75,9 @@ func _on_area_entered(area: Area2D) -> void:
 
 func _try_hit(node: Node) -> void:
 	if node == null or not is_instance_valid(node):
+		return
+	if node is StaticBody2D or node.is_in_group("arena_walls") or node.is_in_group("overlord_barriers"):
+		queue_free()
 		return
 	if hurts_player:
 		if node.is_in_group("player") and node.has_method("try_hit"):

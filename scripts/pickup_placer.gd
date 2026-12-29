@@ -44,7 +44,7 @@ func generate_round_layout(rng: RandomNumberGenerator = null) -> Dictionary:
 	var occupied: Array[Vector2] = []
 	var objectives: Array[Vector2] = []
 	for i in range(GameConfig.OBJECTIVE_COUNT):
-		var pos := _place_one(roller, occupied, GameConfig.OBJECTIVE_RADIUS, GameConfig.PLAYER_SPAWN)
+		var pos := _place_far(roller, occupied, GameConfig.OBJECTIVE_RADIUS, GameConfig.PLAYER_SPAWN)
 		objectives.append(pos)
 		occupied.append(pos)
 	var powerup := _place_one(roller, occupied, GameConfig.POWERUP_RADIUS, GameConfig.PLAYER_SPAWN)
@@ -56,7 +56,7 @@ func generate_round_layout(rng: RandomNumberGenerator = null) -> Dictionary:
 
 func place_objective(occupied: Array[Vector2], avoid_player: Vector2, rng: RandomNumberGenerator = null) -> Vector2:
 	var roller := rng if rng != null else _default_rng()
-	return _place_one(roller, occupied, GameConfig.OBJECTIVE_RADIUS, avoid_player)
+	return _place_far(roller, occupied, GameConfig.OBJECTIVE_RADIUS, avoid_player)
 
 
 func choose_wave_size(remaining: int, rng: RandomNumberGenerator = null) -> int:
@@ -110,10 +110,44 @@ func layout_problems(objectives: Array, powerup: Vector2, player_spawn: Vector2 
 			problems.append("pickup %d is outside the playable area: %s" % [i, pos])
 		if pos.distance_to(player_spawn) < GameConfig.PICKUP_PLAYER_CLEARANCE:
 			problems.append("pickup %d is on the Player start: %s" % [i, pos])
+		if WallLayout.circle_hits_blocker(pos, radius + GameConfig.WALL_CLEARANCE, false):
+			problems.append("pickup %d is trapped in a wall: %s" % [i, pos])
 		for j in range(i + 1, points.size()):
 			if pos.distance_to(points[j]) < GameConfig.PICKUP_MIN_SEPARATION:
 				problems.append("pickups %d and %d overlap or clump" % [i, j])
 	return problems
+
+
+func _place_far(rng: RandomNumberGenerator, occupied: Array[Vector2], radius: float, avoid_player: Vector2) -> Vector2:
+	var best := Vector2.INF
+	var best_score := -INF
+	for attempt in range(GameConfig.PICKUP_FAR_SAMPLE_COUNT):
+		var prefer_edge := rng.randf() < GameConfig.PICKUP_EDGE_CHANCE
+		var candidate := _sample_edge(rng) if prefer_edge else _sample_inner(rng)
+		if not _is_valid(candidate, radius, occupied, avoid_player):
+			continue
+		var score := _far_score(candidate, avoid_player, rng)
+		if score > best_score:
+			best_score = score
+			best = candidate
+	if best != Vector2.INF:
+		return best
+	return _place_one(rng, occupied, radius, avoid_player)
+
+
+func _far_score(pos: Vector2, avoid_player: Vector2, rng: RandomNumberGenerator) -> float:
+	var score := pos.distance_to(avoid_player)
+	if pos.distance_to(avoid_player) >= GameConfig.PICKUP_FAR_DISTANCE:
+		score += 80.0
+	if WallLayout.line_blocked(avoid_player, pos, 6.0):
+		score += 140.0
+	var mid := GameConfig.ARENA_SIZE * 0.5
+	if (pos.x - mid.x) * (avoid_player.x - mid.x) < 0.0:
+		score += 36.0
+	if (pos.y - mid.y) * (avoid_player.y - mid.y) < 0.0:
+		score += 24.0
+	score += rng.randf() * 18.0
+	return score
 
 
 func _place_one(rng: RandomNumberGenerator, occupied: Array[Vector2], radius: float, avoid_player: Vector2) -> Vector2:
@@ -154,6 +188,8 @@ func _is_valid(pos: Vector2, radius: float, occupied: Array[Vector2], avoid_play
 	if overlaps_ability_popup(pos, radius):
 		return false
 	if pos.distance_to(avoid_player) < GameConfig.PICKUP_PLAYER_CLEARANCE:
+		return false
+	if WallLayout.circle_hits_blocker(pos, radius + GameConfig.WALL_CLEARANCE, true):
 		return false
 	for other in occupied:
 		if pos.distance_to(other) < GameConfig.PICKUP_MIN_SEPARATION:

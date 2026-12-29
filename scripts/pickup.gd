@@ -8,6 +8,9 @@ var collected := false
 var pulse := 0.0
 var moving := false
 var move_velocity := Vector2.ZERO
+var countdown_left: float = 0.0
+var countdown_max: float = 0.0
+var countdown_active := false
 
 
 func _ready() -> void:
@@ -29,6 +32,29 @@ func _ready() -> void:
 	_update_sprite()
 
 
+func start_countdown(seconds: float = -1.0) -> void:
+	if kind != Kind.OBJECTIVE:
+		return
+	countdown_max = seconds if seconds > 0.0 else randf_range(GameConfig.GEM_COUNTDOWN_MIN, GameConfig.GEM_COUNTDOWN_MAX)
+	countdown_left = countdown_max
+	countdown_active = true
+
+
+func countdown_ratio() -> float:
+	if not countdown_active or countdown_max <= 0.0:
+		return 0.0
+	return clampf(countdown_left / countdown_max, 0.0, 1.0)
+
+
+func relocate_after_timeout(pos: Vector2) -> void:
+	if collected:
+		return
+	global_position = pos
+	start_countdown()
+	if moving:
+		start_moving()
+
+
 func start_moving(direction: Vector2 = Vector2.ZERO) -> void:
 	if kind != Kind.OBJECTIVE:
 		return
@@ -47,6 +73,13 @@ func _process(delta: float) -> void:
 	pulse += delta * 3.2
 	if moving and not collected:
 		_advance_moving(delta)
+	if countdown_active and not collected:
+		countdown_left = maxf(countdown_left - delta, 0.0)
+		if countdown_left <= 0.0:
+			countdown_active = false
+			var arena := get_tree().get_first_node_in_group("arena")
+			if arena != null and arena.has_method("on_gem_expired"):
+				arena.on_gem_expired(self)
 	_update_sprite()
 	queue_redraw()
 
@@ -70,6 +103,9 @@ func _advance_moving(delta: float) -> void:
 	if PickupPlacer.overlaps_ability_popup(global_position, radius):
 		move_velocity = -move_velocity
 		global_position += move_velocity.normalized() * 8.0
+	var bounced: Dictionary = WallLayout.bounce_circle(global_position, move_velocity, radius)
+	global_position = bounced["position"]
+	move_velocity = bounced["velocity"]
 
 
 func is_collected() -> bool:
@@ -80,6 +116,7 @@ func collect() -> void:
 	if collected:
 		return
 	collected = true
+	countdown_active = false
 	set_deferred("monitoring", false)
 	if kind == Kind.OBJECTIVE:
 		visible = false
@@ -132,3 +169,20 @@ func _draw() -> void:
 	draw_set_transform(Vector2(0.0, 12.0), 0.0, Vector2(1.0, 0.4))
 	draw_circle(Vector2.ZERO, 11.0, Color(0.05, 0.05, 0.04, 0.28))
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	if kind == Kind.OBJECTIVE and countdown_active:
+		_draw_countdown_ring()
+
+
+func _draw_countdown_ring() -> void:
+	var ratio := countdown_ratio()
+	var ring_r := GameConfig.GEM_RING_RADIUS
+	draw_arc(Vector2.ZERO, ring_r, 0.0, TAU, 40, Color(0.12, 0.10, 0.08, 0.55), 5.0, true)
+	var start := -PI * 0.5
+	var sweep := TAU * ratio
+	var colour := Color(0.98, 0.82, 0.22, 0.95)
+	if ratio < 0.28:
+		colour = Color(0.98, 0.38, 0.28, 0.95)
+	elif ratio < 0.55:
+		colour = Color(0.98, 0.62, 0.22, 0.95)
+	if sweep > 0.02:
+		draw_arc(Vector2.ZERO, ring_r, start, start + sweep, 36, colour, 4.0, true)

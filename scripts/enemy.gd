@@ -18,6 +18,10 @@ var draw_scale := GameConfig.ZOMBIE_DRAW_SCALE
 var move_fps := GameConfig.ZOMBIE_MOVE_FPS
 var haste_left: float = 0.0
 var _spark_phase: float = 0.0
+var _steer_sign: float = 1.0
+var _steer_hold: float = 0.0
+var _stuck_time: float = 0.0
+var _last_progress_pos: Vector2 = Vector2.ZERO
 
 
 func _ready() -> void:
@@ -55,7 +59,17 @@ func _physics_process(delta: float) -> void:
 		queue_redraw()
 		return
 	_update_ai(delta)
+	if _steer_hold > 0.0:
+		_steer_hold = maxf(_steer_hold - delta, 0.0)
+	if velocity.length() > 1.0:
+		velocity = WallLayout.steer_velocity(global_position, velocity, body_radius, _steer_sign)
+		if WallLayout.circle_hits_blocker(global_position + velocity.normalized() * (body_radius + 28.0), body_radius + 2.0):
+			_steer_hold = 0.45
+		elif _steer_hold <= 0.0 and WallLayout.line_blocked(global_position, global_position + velocity.normalized() * 80.0, body_radius):
+			_steer_sign *= -1.0
 	move_and_slide()
+	_slide_off_corners()
+	_recover_if_stuck(delta)
 	_clamp_to_arena()
 	_try_contact_player()
 	if velocity.length() > 6.0:
@@ -130,12 +144,55 @@ func _resolve_player() -> void:
 		player = found
 
 
+func _recover_if_stuck(delta: float) -> void:
+	if velocity.length() < 4.0:
+		_stuck_time = 0.0
+		_last_progress_pos = global_position
+		return
+	if _last_progress_pos == Vector2.ZERO:
+		_last_progress_pos = global_position
+	if global_position.distance_to(_last_progress_pos) > 10.0:
+		_stuck_time = 0.0
+		_last_progress_pos = global_position
+		return
+	_stuck_time += delta
+	if _stuck_time < 0.35:
+		return
+	_steer_sign *= -1.0
+	_steer_hold = 0.55
+	_stuck_time = 0.0
+	var side := Vector2(-velocity.y, velocity.x).normalized() * _steer_sign
+	if side.length() < 0.1:
+		side = Vector2.UP
+	global_position += side * 8.0
+	_last_progress_pos = global_position
+
+
+func _slide_off_corners() -> void:
+	if get_slide_collision_count() <= 0:
+		return
+	var collision := get_slide_collision(0)
+	if collision == null:
+		return
+	var normal := collision.get_normal()
+	var tangent := Vector2(-normal.y, normal.x)
+	var toward := Vector2.ZERO
+	if player != null and is_instance_valid(player):
+		toward = player.global_position - global_position
+	if tangent.dot(toward) < 0.0:
+		tangent = -tangent
+	if tangent.length() > 0.1:
+		velocity = tangent.normalized() * current_move_speed()
+		move_and_slide()
+
+
 func _clamp_to_arena() -> void:
 	var margin := GameConfig.ARENA_MARGIN * 0.45
 	var size := GameConfig.ARENA_SIZE
 	global_position.x = clampf(global_position.x, margin, size.x - margin)
 	# Keep enemies able to sit on edge pickups without sliding under the HUD.
-	global_position.y = clampf(global_position.y, GameConfig.HUD_TOP + 8.0, size.y - margin)
+	# Edge gems can sit close to the HUD, so enemies must be able to reach them.
+	global_position.y = clampf(global_position.y, GameConfig.HUD_TOP - 10.0, size.y - margin)
 
 
 func _try_contact_player() -> void:

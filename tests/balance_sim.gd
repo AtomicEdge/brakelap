@@ -16,7 +16,7 @@ func _boot() -> void:
 
 
 func _run() -> void:
-	print("=== Brakelap ability balance simulation ===")
+	print("=== Maze of Mayhem ability balance simulation ===")
 	var mana_empty_to_full := GameConfig.MANA_MAX / GameConfig.MANA_RECHARGE_PER_SEC
 	var haste_zombie := GameConfig.GOBLIN_SPEED * GameConfig.LIGHTNING_SPEED_MULT
 	var haste_robot := GameConfig.TANK_SPEED * GameConfig.LIGHTNING_SPEED_MULT

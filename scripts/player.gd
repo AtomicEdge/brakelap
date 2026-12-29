@@ -17,7 +17,14 @@ var celebrating := false
 var hit_pose_left: float = 0.0
 var freeze_left: float = 0.0
 var freeze_immune_left: float = 0.0
+var last_hurt_clip_index: int = -1
+var last_hurt_clip_path: String = ""
+var last_shot_clip_index: int = -1
+var last_shot_clip_path: String = ""
 var _ice_pulse: float = 0.0
+var _hurt_player: AudioStreamPlayer = null
+var _shot_players: Array[AudioStreamPlayer] = []
+var _shot_player_index: int = 0
 
 @onready var muzzle: Marker2D = $Muzzle
 @onready var sprite: Sprite2D = $Sprite
@@ -37,6 +44,8 @@ func _ready() -> void:
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	if maraca_sprite != null:
 		maraca_sprite.visible = false
+	_ensure_hurt_player()
+	_ensure_shot_players()
 	_update_sprite()
 
 
@@ -142,6 +151,7 @@ func try_hit(from_position: Vector2) -> void:
 	if away.length() < 0.1:
 		away = Vector2.RIGHT
 	knockback = away.normalized() * GameConfig.PLAYER_HIT_KNOCKBACK
+	_play_hurt_sound()
 	var arena := get_tree().get_first_node_in_group("arena")
 	if lives <= 0:
 		defeated = true
@@ -152,6 +162,75 @@ func try_hit(from_position: Vector2) -> void:
 		arena.leave_player_hit_splat(global_position)
 
 
+func hurt_clip_paths() -> PackedStringArray:
+	return GameConfig.CHAMPION_HURT_CLIPS
+
+
+func shot_clip_paths() -> PackedStringArray:
+	return GameConfig.CHAMPION_SHOT_CLIPS
+
+
+func _ensure_shot_players() -> void:
+	if _shot_players.size() == GameConfig.CHAMPION_SHOT_PLAYER_COUNT:
+		var ready := true
+		for player in _shot_players:
+			if player == null or not is_instance_valid(player):
+				ready = false
+				break
+		if ready:
+			return
+	_shot_players.clear()
+	for i in range(GameConfig.CHAMPION_SHOT_PLAYER_COUNT):
+		var shot_player := AudioStreamPlayer.new()
+		shot_player.name = "ShotPlayer%d" % i
+		add_child(shot_player)
+		_shot_players.append(shot_player)
+
+
+func _play_shot_sound() -> void:
+	_ensure_shot_players()
+	var clips := GameConfig.CHAMPION_SHOT_CLIPS
+	if clips.is_empty() or _shot_players.is_empty():
+		return
+	var index := randi() % clips.size()
+	if clips.size() > 1 and index == last_shot_clip_index:
+		index = (index + 1 + randi() % (clips.size() - 1)) % clips.size()
+	last_shot_clip_index = index
+	last_shot_clip_path = clips[index]
+	var stream: AudioStream = load(last_shot_clip_path)
+	if stream == null:
+		return
+	var shot_player := _shot_players[_shot_player_index]
+	_shot_player_index = (_shot_player_index + 1) % _shot_players.size()
+	shot_player.stream = stream
+	shot_player.play()
+
+
+func _ensure_hurt_player() -> void:
+	if _hurt_player != null and is_instance_valid(_hurt_player):
+		return
+	_hurt_player = AudioStreamPlayer.new()
+	_hurt_player.name = "HurtPlayer"
+	add_child(_hurt_player)
+
+
+func _play_hurt_sound() -> void:
+	_ensure_hurt_player()
+	var clips := GameConfig.CHAMPION_HURT_CLIPS
+	if clips.is_empty():
+		return
+	var index := randi() % clips.size()
+	if clips.size() > 1 and index == last_hurt_clip_index:
+		index = (index + 1 + randi() % (clips.size() - 1)) % clips.size()
+	last_hurt_clip_index = index
+	last_hurt_clip_path = clips[index]
+	var stream: AudioStream = load(last_hurt_clip_path)
+	if stream == null:
+		return
+	_hurt_player.stream = stream
+	_hurt_player.play()
+
+
 func _try_fire() -> void:
 	if fire_cooldown > 0.0:
 		return
@@ -160,6 +239,7 @@ func _try_fire() -> void:
 	if arena != null and arena.has_method("spawn_bullet"):
 		var origin := global_position + ToonAnim.hand_offset(facing, GameConfig.PLAYER_DRAW_SCALE)
 		arena.spawn_bullet(origin, aim_dir)
+		_play_shot_sound()
 		fired.emit()
 
 

@@ -51,11 +51,11 @@ color = Color(0.04, 0.06, 0.09, 0.92)
 [node name="Lives" type="Label" parent="Root"]
 offset_left = 18.0
 offset_top = 10.0
-offset_right = 280.0
+offset_right = 340.0
 offset_bottom = 36.0
 theme_override_colors/font_color = Color(0.98, 0.55, 0.55, 1)
 theme_override_font_sizes/font_size = 20
-text = "Lives  ♥ ♥ ♥"
+text = "Lives  ♥ ♥ ♥ ♥ ♥"
 
 [node name="Objectives" type="Label" parent="Root"]
 offset_left = 18.0
@@ -64,7 +64,7 @@ offset_right = 280.0
 offset_bottom = 64.0
 theme_override_colors/font_color = Color(0.98, 0.84, 0.32, 1)
 theme_override_font_sizes/font_size = 18
-text = "Objectives  0 / 5"
+text = "Objectives  0 / 7"
 
 [node name="ManaLabel" type="Label" parent="Root"]
 offset_left = 360.0
@@ -73,7 +73,7 @@ offset_right = 760.0
 offset_bottom = 32.0
 theme_override_colors/font_color = Color(0.7, 0.86, 1, 1)
 theme_override_font_sizes/font_size = 16
-text = "Overlord mana  58 / 100"
+text = "Overlord mana  42 / 90"
 
 [node name="ManaBar" type="ProgressBar" parent="Root"]
 offset_left = 360.0
@@ -81,7 +81,7 @@ offset_top = 36.0
 offset_right = 760.0
 offset_bottom = 58.0
 max_value = 100.0
-value = 58.0
+value = 42.0
 show_percentage = false
 theme_override_styles/background = SubResource("StyleBoxFlat_mana_bg")
 theme_override_styles/fill = SubResource("StyleBoxFlat_mana_fill")
@@ -93,7 +93,7 @@ offset_right = 1260.0
 offset_bottom = 50.0
 theme_override_colors/font_color = Color(0.95, 0.95, 0.92, 1)
 theme_override_font_sizes/font_size = 16
-text = "A Zombie cost 12    B Robot cost 36"
+text = "A Zombie cost 18   B Robot cost 42   X Barrier cost 28"
 
 [node name="MatchScore" type="Label" parent="Root"]
 offset_left = 790.0

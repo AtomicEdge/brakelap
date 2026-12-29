@@ -15,6 +15,7 @@ const ABILITY_HORDE := "horde"
 var ultimate: float = 0.0
 var popup_visible := false
 var last_refuse_reason: String = ""
+var last_power_sfx_path: String = ""
 var last_horde_edge: String = ""
 var horde_spawn_positions: Array[Vector2] = []
 
@@ -159,6 +160,14 @@ func flame_strip_positions(center: Vector2, horizontal: bool) -> Array[Vector2]:
 	return positions
 
 
+func flame_strip_clear_of_walls(center: Vector2, horizontal: bool) -> bool:
+	var radius := GameConfig.flame_radius() * 0.55
+	for pos in flame_strip_positions(center, horizontal):
+		if WallLayout.circle_hits_blocker(pos, radius, false):
+			return false
+	return true
+
+
 func flame_strip_is_fair(center: Vector2, horizontal: bool) -> bool:
 	for pos in flame_strip_positions(center, horizontal):
 		if not flame_position_is_fair(pos):
@@ -186,12 +195,13 @@ func pick_flame_strip(rng: RandomNumberGenerator = null) -> Dictionary:
 		if min_x > max_x or min_y > max_y:
 			continue
 		var pos := Vector2(roller.randf_range(min_x, max_x), roller.randf_range(min_y, max_y))
-		if flame_strip_is_fair(pos, horizontal):
+		if flame_strip_is_fair(pos, horizontal) and flame_strip_clear_of_walls(pos, horizontal):
 			return {"center": pos, "horizontal": horizontal}
 	var fallback_h := true
 	var fallback := Vector2(size.x * 0.5, (GameConfig.HUD_TOP + size.y) * 0.5)
-	if not flame_strip_is_fair(fallback, true):
+	if not flame_strip_is_fair(fallback, true) or not flame_strip_clear_of_walls(fallback, true):
 		fallback_h = false
+		fallback = WallLayout.nudge_clear(fallback, GameConfig.flame_radius() * 0.4, false)
 	return {"center": fallback, "horizontal": fallback_h}
 
 
@@ -255,7 +265,7 @@ func _cast_freeze() -> bool:
 		return false
 	if not player.apply_freeze():
 		return false
-	_play_sfx("res://assets/sfx/ability_freeze.wav")
+	_play_sfx(GameConfig.POWER_FREEZE_SFX)
 	return true
 
 
@@ -272,7 +282,7 @@ func _cast_flame() -> bool:
 		var patch: Node2D = packed.instantiate()
 		_arena.add_child(patch)
 		patch.global_position = pos
-	_play_sfx("res://assets/sfx/ability_flame.wav")
+	_play_sfx(GameConfig.POWER_FIRE_SFX)
 	return true
 
 
@@ -286,7 +296,7 @@ func _cast_lightning() -> bool:
 			struck += 1
 	if struck <= 0:
 		return false
-	_play_sfx("res://assets/sfx/ability_lightning.wav")
+	_play_sfx(GameConfig.POWER_LIGHTNING_SFX)
 	return true
 
 
@@ -301,7 +311,10 @@ func _cast_horde() -> bool:
 	_horde_index = 0
 	_horde_timer = 0.0
 	_spawn_next_horde_zombie()
-	_play_sfx("res://assets/sfx/ability_horde.wav")
+	var director: Node = _arena.get("director")
+	if director != null and director.has_method("play_horde_spawn_sounds"):
+		director.play_horde_spawn_sounds()
+	_play_sfx(GameConfig.POWER_HORDE_SFX)
 	return true
 
 
@@ -322,7 +335,7 @@ func _spawn_next_horde_zombie() -> void:
 	if director == null or not director.has_method("spawn_free_zombie_at"):
 		_clear_horde()
 		return
-	var pos := horde_spawn_position(_horde_edge, _horde_index, GameConfig.HORDE_COUNT)
+	var pos := WallLayout.nudge_clear(horde_spawn_position(_horde_edge, _horde_index, GameConfig.HORDE_COUNT), GameConfig.GOBLIN_RADIUS, false)
 	horde_spawn_positions.append(pos)
 	director.spawn_free_zombie_at(pos)
 	_horde_index += 1
@@ -390,6 +403,7 @@ func _play_sfx(path: String) -> void:
 		return
 	_sfx.stream = stream
 	_sfx.play()
+	last_power_sfx_path = path
 
 
 func _default_rng() -> RandomNumberGenerator:

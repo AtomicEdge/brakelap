@@ -23,7 +23,7 @@ func _boot() -> void:
 
 
 func _run() -> void:
-	print("=== Brakelap gameplay update tests ===")
+	print("=== Maze of Mayhem gameplay update tests ===")
 	await _wait_frames(2)
 	await _test_title_mode_selection()
 	await _test_five_round_roles_and_match_winner()
@@ -131,6 +131,7 @@ func _test_eight_way_overlord_spawns() -> void:
 	_check(_arena().get_node_or_null("AimMarker") == null, "no on-screen aiming marker shows the Overlord spawn")
 	var hud_enemy: Label = _arena().get_node("HUD/Root/Enemy")
 	_check(hud_enemy.text.contains("A Zombie") and hud_enemy.text.contains("B Robot"), "HUD shows A/B spawn costs")
+	_check(hud_enemy.text.contains("X Barrier"), "HUD shows the X barrier cost")
 	_check(_arena().get_node_or_null("HUD/Root/LbIcon") == null, "HUD no longer shows the LB cycle prompt")
 
 
@@ -139,12 +140,12 @@ func _test_gem_waves_gap_and_variety() -> void:
 	var arena := _arena()
 	var opening: int = arena.living_objective_count()
 	_check(opening >= 1 and opening <= 2, "gems usually spawn one at a time, sometimes two")
-	_check(arena.objectives_total == 5, "the round still needs 5 collected gems")
+	_check(arena.objectives_total == 7, "the round still needs 7 collected gems")
 	var first: Node2D = _nearest_objective(_player().global_position)
 	_player().global_position = first.global_position
 	await _wait_physics(8)
 	_check(arena.objectives_collected >= 1, "Champion can collect the opening gem")
-	if arena.living_objective_count() == 0 and arena.objectives_collected < 5:
+	if arena.living_objective_count() == 0 and arena.objectives_collected < GameConfig.OBJECTIVE_COUNT:
 		_check(arena.living_objective_count() == 0, "the next gem waits after a collect")
 		await _wait_seconds(0.6)
 		_check(arena.living_objective_count() == 0, "no gem appears during the 2-second gap")
@@ -211,6 +212,10 @@ func _test_robot_gem_turret() -> void:
 
 	robot.set_physics_process(true)
 	robot.global_position = gem.global_position
+	if gem.get("countdown_active") != null:
+		gem.countdown_active = false
+	if gem.get("moving") != null:
+		gem.moving = false
 	var shots_before: int = robot.shots_fired
 	await _wait_seconds(GameConfig.ROBOT_SHOT_INTERVAL + 0.08)
 	_check(robot.shots_fired >= shots_before + 1, "Robot on a gem fires once every 1 second")
@@ -249,6 +254,8 @@ func _test_champion_win_invulnerability() -> void:
 	arena.on_objective_collected()
 	arena.on_objective_collected()
 	arena.on_objective_collected()
+	arena.on_objective_collected()
+	arena.on_objective_collected()
 	_check(arena.round_over, "collecting the last gem wins the round")
 	_check(player.celebrating, "Champion celebrates as soon as the round is won")
 	var lives_before: int = player.lives
@@ -270,6 +277,8 @@ func _test_champion_win_invulnerability() -> void:
 
 
 func _win_round_as_champion() -> void:
+	_arena().on_objective_collected()
+	_arena().on_objective_collected()
 	_arena().on_objective_collected()
 	_arena().on_objective_collected()
 	_arena().on_objective_collected()

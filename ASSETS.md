@@ -69,6 +69,15 @@ The lasting marks in [`assets/splats/`](assets/splats/) are original smooth cart
 
 Kenney floor and tile packs that were checked, including New Platformer Pack backgrounds, Top-down Tanks Remastered tiles, and Top-down Shooter / RPG / Tower Defense ground tiles, were either side-view, visibly tiled, or a different drawing style, so they were not used.
 
+## Maze of Mayhem title logo
+
+- **Source:** title logo artwork provided by the project owner
+- **File:** [`assets/logos/maze_of_mayhem_logo.png`](assets/logos/maze_of_mayhem_logo.png)
+- **Format:** 1024×682 RGBA PNG with a transparent outer background
+- **Use:** main title screen, in place of the plain text game title
+
+The title screen draws the logo with a `TextureRect` using `expand_mode = IGNORE_SIZE` and `stretch_mode = KEEP_ASPECT_CENTERED`, sized to sit above the Champion and Overlord join panels without overlapping the resolution selector or Start prompt.
+
 ## Champion and Overlord logos
 
 - **Source:** owner-approved 1024×1024 JPEG badges supplied for this change
@@ -89,14 +98,90 @@ The cleaned badges are upscaled 4× with Real-ESRGAN `RealESRGAN_x4plus_anime_6B
 | --- | --- | --- | --- |
 | [`assets/audio/token_thud.wav`](assets/audio/token_thud.wav) | Heavy token impact | Mix of Kenney Impact Sounds `impactSoft_heavy_002` and `impactWood_heavy_001` | CC0 1.0 |
 | [`assets/audio/crowd_cheer.wav`](assets/audio/crowd_cheer.wav) | Crowd cheer that swells after the thud | FoolBoyMedia, “Crowd Cheer”, https://freesound.org/people/FoolBoyMedia/sounds/397434/ | CC0 1.0 |
-| [`assets/audio/champion_wins.wav`](assets/audio/champion_wins.wav) | Announcer: “Champion wins!” | Kokoro-82M voice `am_fenrir`, then arena processing | Kokoro-82M Apache-2.0; baked audio shipped with the game |
-| [`assets/audio/overlord_wins.wav`](assets/audio/overlord_wins.wav) | Announcer: “Overlord wins!” | Same Kokoro voice, darkened slightly | Kokoro-82M Apache-2.0; baked audio shipped with the game |
+| [`assets/audio/champion_wins.wav`](assets/audio/champion_wins.wav) | Announcer: “Champion wins!” | Original voice recording by the project owner | Original work, shipped with the game |
+| [`assets/audio/overlord_wins.wav`](assets/audio/overlord_wins.wav) | Announcer: “Overlord wins!” | Original voice recording by the project owner | Original work, shipped with the game |
 
 Kenney Impact Sounds: https://kenney.nl/assets/impact-sounds. Licence file: [`assets/audio/License_Kenney_Impact_Sounds.txt`](assets/audio/License_Kenney_Impact_Sounds.txt). Credit Kenney is appreciated and not required under CC0.
 
 The cheer recording is Creative Commons 0. A short excerpt is faded in, kept quieter than the announcer, and faded out. Credit FoolBoyMedia is appreciated and not required under CC0.
 
-Kokoro-82M: https://huggingface.co/hexgrad/Kokoro-82M, Apache License 2.0. The `am_fenrir` voice is a built-in model voice, not a clone of a real person. Inference used the Apache-licensed `kokoro-onnx` runtime only to bake the WAVs. Players do not need Kokoro, Python, or a network connection. Rebuild the WAVs with [`tools/prepare_win_audio.py`](tools/prepare_win_audio.py).
+The Champion and Overlord win lines are the project owner's own voice recordings, already trimmed and normalised as 44.1 kHz 16-bit mono WAV. They replace the earlier synthesised announcer takes. [`tools/prepare_win_audio.py`](tools/prepare_win_audio.py) still bakes the thud and crowd cheer; it is not the source of the shipped announcer WAVs.
+
+## Champion hurt sounds
+
+These clips are original voice recordings by the project owner, already trimmed and normalised as 44.1 kHz 16-bit mono WAV. When the Champion loses a heart, the game plays one clip at random and avoids repeating the same clip twice in a row.
+
+| File | Use |
+| --- | --- |
+| [`assets/audio/champion_hurt_01.wav`](assets/audio/champion_hurt_01.wav) | Champion hurt take 1 |
+| [`assets/audio/champion_hurt_02.wav`](assets/audio/champion_hurt_02.wav) | Champion hurt take 2 |
+| [`assets/audio/champion_hurt_03.wav`](assets/audio/champion_hurt_03.wav) | Champion hurt take 3 |
+| [`assets/audio/champion_hurt_04.wav`](assets/audio/champion_hurt_04.wav) | Champion hurt take 4 |
+| [`assets/audio/champion_hurt_05.wav`](assets/audio/champion_hurt_05.wav) | Champion hurt take 5 |
+
+## Champion shot sounds
+
+These clips are original voice recordings by the project owner, already trimmed and peak-normalised to -3.5 dB as 44.1 kHz 16-bit mono WAV. Each Champion shot plays one clip at random, avoids repeating the same clip twice in a row, and uses a small pool of players so rapid-fire shots can overlap.
+
+| File | Use |
+| --- | --- |
+| [`assets/audio/champion_shot_01.wav`](assets/audio/champion_shot_01.wav) | Champion shot take 1 |
+| [`assets/audio/champion_shot_02.wav`](assets/audio/champion_shot_02.wav) | Champion shot take 2 |
+| [`assets/audio/champion_shot_03.wav`](assets/audio/champion_shot_03.wav) | Champion shot take 3 |
+| [`assets/audio/champion_shot_04.wav`](assets/audio/champion_shot_04.wav) | Champion shot take 4 |
+| [`assets/audio/champion_shot_05.wav`](assets/audio/champion_shot_05.wav) | Champion shot take 5 |
+| [`assets/audio/champion_shot_06.wav`](assets/audio/champion_shot_06.wav) | Champion shot take 6 |
+| [`assets/audio/champion_shot_07.wav`](assets/audio/champion_shot_07.wav) | Champion shot take 7 |
+| [`assets/audio/champion_shot_08.wav`](assets/audio/champion_shot_08.wav) | Champion shot take 8 |
+
+## Zombie spawn sounds
+
+These clips are original voice recordings by the project owner, already trimmed and peak-normalised to -3.0 dB as 44.1 kHz 16-bit mono WAV. A normal Zombie spawn plays one clip at random and avoids repeating the same clip twice in a row. The D-pad horde plays only 2–3 staggered clips so ten voices do not stack on the same frame.
+
+| File | Use |
+| --- | --- |
+| [`assets/audio/zombie_spawn_01.wav`](assets/audio/zombie_spawn_01.wav) | Zombie spawn take 1 |
+| [`assets/audio/zombie_spawn_02.wav`](assets/audio/zombie_spawn_02.wav) | Zombie spawn take 2 |
+| [`assets/audio/zombie_spawn_03.wav`](assets/audio/zombie_spawn_03.wav) | Zombie spawn take 3 |
+| [`assets/audio/zombie_spawn_04.wav`](assets/audio/zombie_spawn_04.wav) | Zombie spawn take 4 |
+| [`assets/audio/zombie_spawn_05.wav`](assets/audio/zombie_spawn_05.wav) | Zombie spawn take 5 |
+| [`assets/audio/zombie_spawn_06.wav`](assets/audio/zombie_spawn_06.wav) | Zombie spawn take 6 |
+
+## Robot spawn sounds
+
+These clips are original voice recordings by the project owner, already trimmed and peak-normalised to -3.0 dB as 44.1 kHz 16-bit mono WAV. Each Robot spawn plays one clip at random, avoids repeating the same clip twice in a row, and uses a small pool of players so overlapping spawns do not cut each other off.
+
+| File | Use |
+| --- | --- |
+| [`assets/audio/robot_spawn_01.wav`](assets/audio/robot_spawn_01.wav) | Robot spawn take 1 |
+| [`assets/audio/robot_spawn_02.wav`](assets/audio/robot_spawn_02.wav) | Robot spawn take 2 |
+| [`assets/audio/robot_spawn_03.wav`](assets/audio/robot_spawn_03.wav) | Robot spawn take 3 |
+| [`assets/audio/robot_spawn_04.wav`](assets/audio/robot_spawn_04.wav) | Robot spawn take 4 |
+| [`assets/audio/robot_spawn_05.wav`](assets/audio/robot_spawn_05.wav) | Robot spawn take 5 |
+| [`assets/audio/robot_spawn_06.wav`](assets/audio/robot_spawn_06.wav) | Robot spawn take 6 |
+
+## Overlord power sounds
+
+These clips are original voice recordings by the project owner, already trimmed and peak-normalised to -2.0 dB as 44.1 kHz 16-bit mono WAV. They play when the matching Overlord power or barrier activates, replacing the earlier synthesised ability tones.
+
+| File | Use |
+| --- | --- |
+| [`assets/audio/power_freeze.wav`](assets/audio/power_freeze.wav) | Freeze, D-pad Left |
+| [`assets/audio/power_fire.wav`](assets/audio/power_fire.wav) | Fire strip, D-pad Right |
+| [`assets/audio/power_lightning.wav`](assets/audio/power_lightning.wav) | Lightning speed boost, D-pad Up |
+| [`assets/audio/power_horde.wav`](assets/audio/power_horde.wav) | Zombie horde, D-pad Down |
+| [`assets/audio/power_barrier.wav`](assets/audio/power_barrier.wav) | Temporary barrier, X button |
+
+## Maze of Mayhem introductions
+
+These clips are original voice recordings by the project owner, already trimmed and peak-normalised to -1.5 dB as 44.1 kHz 16-bit mono WAV. One clip plays at random when the game launches onto the title screen, and again when a new match begins. A new play stops any intro that is still running, and the same clip is not chosen twice in a row.
+
+| File | Use |
+| --- | --- |
+| [`assets/audio/intro_01.wav`](assets/audio/intro_01.wav) | Maze of Mayhem introduction take 1 |
+| [`assets/audio/intro_02.wav`](assets/audio/intro_02.wav) | Maze of Mayhem introduction take 2 |
+| [`assets/audio/intro_03.wav`](assets/audio/intro_03.wav) | Maze of Mayhem introduction take 3 |
+| [`assets/audio/intro_04.wav`](assets/audio/intro_04.wav) | Maze of Mayhem introduction take 4 |
 
 ## Original ability art and sounds
 
@@ -104,4 +189,4 @@ The freeze, flame, lightning, and horde icons, plus the flame blob, warning ring
 
 The D-pad pop-up uses Kenney Input Prompts art already in [`assets/input_prompts/xbox/xbox_dpad.png`](assets/input_prompts/xbox/xbox_dpad.png).
 
-The ready chime and the four ability sounds in [`assets/sfx/`](assets/sfx/) are original WAV tones made for this project. Rebuild them with [`tools/generate_ability_sfx.py`](tools/generate_ability_sfx.py).
+The ready chime in [`assets/sfx/`](assets/sfx/) is an original WAV tone made for this project. The four ability tones in that folder are kept as earlier synthesised drafts; live Freeze, Fire, Lightning, and Horde now play the owner recordings in [`assets/audio/`](assets/audio/). Rebuild the synthesised tones with [`tools/generate_ability_sfx.py`](tools/generate_ability_sfx.py).

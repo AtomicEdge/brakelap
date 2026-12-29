@@ -22,6 +22,7 @@ func _ready() -> void:
 	_setup_display()
 	ResolutionSettings.bind_display(render_viewport, design_camera, _screen_rect, _backdrop)
 	show_title()
+	IntroAudio.play_startup_intro()
 
 
 func show_title() -> void:
@@ -37,6 +38,7 @@ func show_arena() -> void:
 func show_result() -> void:
 	# Keep the finished arena under a translucent result overlay so the
 	# battlefield, death pose, and ground marks stay visible behind the token.
+	IntroAudio.stop_intro()
 	if current_screen != null and is_instance_valid(current_screen) and String(current_screen.name) == "Result":
 		return
 	if current_screen != null and is_instance_valid(current_screen) and current_screen.is_in_group("arena"):

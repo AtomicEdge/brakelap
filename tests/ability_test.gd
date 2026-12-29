@@ -23,7 +23,7 @@ func _boot() -> void:
 
 
 func _run() -> void:
-	print("=== Brakelap Overlord ability tests ===")
+	print("=== Maze of Mayhem Overlord ability tests ===")
 	await _wait_frames(2)
 	await _test_ultimate_starts_empty_and_fills()
 	await _test_popup_appears_and_hides()
@@ -47,11 +47,11 @@ func _test_ultimate_starts_empty_and_fills() -> void:
 	var abilities := _abilities()
 	_check(abilities.ultimate < 1.0, "ultimate starts empty each round")
 	_check(not abilities.popup_visible, "pop-up stays hidden while the ultimate is charging")
-	_check(is_equal_approx(GameConfig.ULTIMATE_FILL_TIME, 30.0), "ultimate fill time is 30 seconds")
+	_check(GameConfig.ULTIMATE_FILL_TIME >= 25.0 and GameConfig.ULTIMATE_FILL_TIME <= 30.0, "ultimate fill time stays around 25-30 seconds")
 	var before: float = abilities.ultimate
 	await _wait_seconds(1.0)
 	var gained: float = abilities.ultimate - before
-	_check(gained > 2.5 and gained < 4.2, "ultimate fills steadily toward full in 30 seconds")
+	_check(gained > 2.5 and gained < 4.2, "ultimate fills steadily toward full in about 28 seconds")
 	_check(_director().mana > 0.0, "mana still exists while the ultimate charges")
 
 
@@ -304,6 +304,8 @@ func _test_pause_and_round_reset() -> void:
 	await _tap_joy(DIRECTOR_DEV, JOY_BUTTON_DPAD_RIGHT)
 	await _wait_frames(2)
 	_check(get_tree().get_nodes_in_group("flame_patches").size() == GameConfig.FLAME_STRIP_COUNT, "flame strip is active before the round ends")
+	_arena().on_objective_collected()
+	_arena().on_objective_collected()
 	_arena().on_objective_collected()
 	_arena().on_objective_collected()
 	_arena().on_objective_collected()

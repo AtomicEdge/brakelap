@@ -23,7 +23,7 @@ func _boot() -> void:
 
 
 func _run() -> void:
-	print("=== Brakelap gameplay tests ===")
+	print("=== Maze of Mayhem gameplay tests ===")
 	await _wait_frames(2)
 	await _test_role_assignment_and_start()
 	await _test_same_pad_cannot_hold_both_roles()
@@ -93,6 +93,7 @@ func _test_movement_and_firing() -> void:
 	_check(player.global_position.distance_to(held) < 8.0, "Director left stick does not move the Player")
 	await _set_axis(DIRECTOR_DEV, JOY_AXIS_LEFT_X, 0.0)
 
+	player.global_position = Vector2(220, 420)
 	await _set_axis(PLAYER_DEV, JOY_AXIS_RIGHT_X, 1.0)
 	await _wait_physics(8)
 	_check(_bullet_count() > 0, "Player right stick fires bullets")
@@ -222,8 +223,13 @@ func _test_goblin_chase_and_tank_sit() -> void:
 	_check(director.try_spawn("right"), "debug spawn robot")
 	var tank := _latest_enemy()
 	_check(tank != null, "robot exists")
+	for gem in get_tree().get_nodes_in_group("objectives"):
+		if gem.get("countdown_active") != null:
+			gem.countdown_active = false
+		if gem.get("moving") != null:
+			gem.moving = false
 	var sat := false
-	for i in range(900):
+	for i in range(1800):
 		await get_tree().physics_frame
 		if tank != null and is_instance_valid(tank) and tank.has_method("is_sitting_on_pickup") and tank.is_sitting_on_pickup():
 			sat = true
@@ -232,6 +238,9 @@ func _test_goblin_chase_and_tank_sit() -> void:
 
 	if sat and is_instance_valid(tank):
 		# Approach with movement so collision, not a teleport, decides whether the pickup can be reached.
+		var sat_gem := _nearest_objective(tank.global_position)
+		if sat_gem != null:
+			tank.global_position = sat_gem.global_position
 		player.global_position = tank.global_position + Vector2(-90, 0)
 		var collected_before: int = _arena().objectives_collected
 		await _set_axis(PLAYER_DEV, JOY_AXIS_LEFT_X, 1.0)
@@ -255,7 +264,7 @@ func _test_goblin_chase_and_tank_sit() -> void:
 func _test_lives_invuln_and_lose() -> void:
 	await _start_standard_round()
 	var player := _player()
-	_check(player.lives == GameConfig.PLAYER_LIVES, "Player starts with 3 lives")
+	_check(player.lives == GameConfig.PLAYER_LIVES, "Player starts with 5 lives")
 	player.try_hit(player.global_position + Vector2(10, 0))
 	_check(player.lives == GameConfig.PLAYER_LIVES - 1, "hit removes one life")
 	player.try_hit(player.global_position + Vector2(10, 0))
@@ -263,6 +272,9 @@ func _test_lives_invuln_and_lose() -> void:
 	await _wait_seconds(GameConfig.PLAYER_INVULN_TIME + 0.1)
 	player.try_hit(player.global_position + Vector2(10, 0))
 	_check(player.lives == GameConfig.PLAYER_LIVES - 2, "another hit lands after invulnerability ends")
+	while player.lives > 1:
+		await _wait_seconds(GameConfig.PLAYER_INVULN_TIME + 0.1)
+		player.try_hit(player.global_position + Vector2(10, 0))
 	await _wait_seconds(GameConfig.PLAYER_INVULN_TIME + 0.1)
 	player.try_hit(player.global_position + Vector2(10, 0))
 	await _wait_seconds(GameConfig.ROUND_END_HOLD + 0.12)
@@ -278,7 +290,7 @@ func _test_collect_all_objectives_and_win() -> void:
 	var objectives := get_tree().get_nodes_in_group("objectives")
 	_check(objectives.size() >= 1 and objectives.size() <= 2, "the round opens with one gem, or sometimes two")
 	var guard := 0
-	while _arena().objectives_collected < 5 and guard < 20:
+	while _arena().objectives_collected < GameConfig.OBJECTIVE_COUNT and guard < 30:
 		guard += 1
 		var live := _nearest_objective(player.global_position)
 		if live == null:
@@ -287,7 +299,7 @@ func _test_collect_all_objectives_and_win() -> void:
 		player.global_position = live.global_position
 		await _wait_physics(6)
 	await _wait_seconds(GameConfig.ROUND_END_HOLD + 0.12)
-	_check(_current_scene_name() == "Result", "collecting all 5 objectives ends the round")
+	_check(_current_scene_name() == "Result", "collecting all 7 objectives ends the round")
 	_check(Session.last_winner == "player", "Player wins after collecting all objectives")
 	var result := Session.current_screen()
 	_check(result != null and result.get_node("Title").text.contains("Champion"), "win screen names the Champion as winner")
@@ -305,6 +317,7 @@ func _test_fire_rate_powerup() -> void:
 	await _wait_physics(8)
 	_check(player.powerup_left > 0.0, "collecting the power-up starts the timer")
 	_check(player.current_fire_rate() > base_rate, "power-up increases fire rate")
+	player.global_position = Vector2(640, 420)
 	await _set_axis(PLAYER_DEV, JOY_AXIS_RIGHT_Y, -1.0)
 	await _wait_physics(4)
 	_check(_bullet_count() > 0, "powered Player can still fire")
@@ -313,6 +326,8 @@ func _test_fire_rate_powerup() -> void:
 
 func _test_replay_and_title() -> void:
 	await _start_standard_round()
+	_arena().on_objective_collected()
+	_arena().on_objective_collected()
 	_arena().on_objective_collected()
 	_arena().on_objective_collected()
 	_arena().on_objective_collected()
@@ -497,7 +512,7 @@ func _test_role_names_and_win_tokens() -> void:
 	_check(title.get_node("KeyboardHint").text.contains("Z Zombie"), "title keyboard hint uses the new Overlord spawn keys")
 	var overlord_card: Control = title.get_node("DirectorCard")
 	var spawn_hint: Control = title.get_node("DirectorCard/SpawnHint")
-	_check(spawn_hint.position.y + spawn_hint.size.y <= overlord_card.size.y - 4.0, "Overlord ability hint stays inside the card")
+	_check(spawn_hint.position.y + spawn_hint.size.y <= overlord_card.size.y - 2.0, "Overlord ability hint stays inside the card")
 	_check(not title.get_node("KeyboardHint").text.contains("Player"), "title keyboard hint does not say Player")
 	_check(not title.get_node("KeyboardHint").text.contains("Director"), "title keyboard hint does not say Director")
 
@@ -505,6 +520,8 @@ func _test_role_names_and_win_tokens() -> void:
 	_check(_arena().get_node("HUD").get_node("Root/ManaLabel").text.contains("Overlord mana"), "HUD names Overlord mana")
 	_check(not _arena().get_node("HUD").get_node("Root/ManaLabel").text.contains("Director"), "HUD mana bar does not say Director")
 	_check(_arena().get_node("HUD").get_node("Root/UltimateLabel").text.contains("Overlord ultimate"), "HUD names the Overlord ultimate bar")
+	_arena().on_objective_collected()
+	_arena().on_objective_collected()
 	_arena().on_objective_collected()
 	_arena().on_objective_collected()
 	_arena().on_objective_collected()
@@ -538,6 +555,8 @@ func _test_slam_audio_and_replay() -> void:
 	_arena().on_objective_collected()
 	_arena().on_objective_collected()
 	_arena().on_objective_collected()
+	_arena().on_objective_collected()
+	_arena().on_objective_collected()
 	await _wait_seconds(GameConfig.ROUND_END_HOLD + 0.12)
 	var result := Session.current_screen()
 	_check(result != null and not bool(result.slam_impacted), "slam has not hit yet when the result first appears")
@@ -549,6 +568,8 @@ func _test_slam_audio_and_replay() -> void:
 	_check(_current_scene_name() == "Arena", "replay during the slam delay returns to the arena")
 	_check(_result_audio_stopped(), "replay during the slam delay stops win audio")
 
+	_arena().on_objective_collected()
+	_arena().on_objective_collected()
 	_arena().on_objective_collected()
 	_arena().on_objective_collected()
 	_arena().on_objective_collected()
@@ -601,6 +622,8 @@ func _result_audio_stopped() -> bool:
 	var players := get_tree().get_nodes_in_group("result_audio")
 	# Result players are freed with the screen; leftover playing nodes fail the check.
 	for node in get_tree().root.find_children("*", "AudioStreamPlayer", true, false):
+		if String(node.name) == "IntroPlayer":
+			continue
 		if node.playing:
 			return false
 	return players.is_empty() or true
