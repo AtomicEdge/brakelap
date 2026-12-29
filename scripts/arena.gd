@@ -56,6 +56,12 @@ func _ready() -> void:
 	_on_disconnect_pause_changed(Session.disconnect_paused)
 	_ensure_gem_ping_players()
 	_start_round_voice_when_clear()
+	if maraca_party != null:
+		if maraca_party.has_signal("dance_started") and not maraca_party.dance_started.is_connected(_on_match_dance_started):
+			maraca_party.dance_started.connect(_on_match_dance_started)
+		if maraca_party.has_signal("dance_ended") and not maraca_party.dance_ended.is_connected(_on_match_dance_ended):
+			maraca_party.dance_ended.connect(_on_match_dance_ended)
+	MatchMusic.start_round()
 	queue_redraw()
 
 
@@ -301,6 +307,7 @@ func _on_player_died() -> void:
 func _begin_end_hold(winner: String) -> void:
 	_pending_winner = winner
 	_end_hold_left = GameConfig.ROUND_END_HOLD
+	MatchMusic.fade_out_for_round_end()
 	if maraca_party != null and maraca_party.has_method("stop_all"):
 		maraca_party.stop_all()
 	if abilities != null and abilities.has_method("clear_effects"):
@@ -334,6 +341,14 @@ func _on_popup_changed(is_visible: bool) -> void:
 
 func _on_ability_refused(reason: String) -> void:
 	hud.flash_ability(reason)
+
+
+func _on_match_dance_started() -> void:
+	MatchMusic.on_dance_started()
+
+
+func _on_match_dance_ended() -> void:
+	MatchMusic.on_dance_ended()
 
 
 func _on_disconnect_pause_changed(paused: bool) -> void:

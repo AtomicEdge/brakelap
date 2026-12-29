@@ -26,6 +26,7 @@ Session="*res://scripts/session.gd"
 PadInput="*res://scripts/pad_input.gd"
 ResolutionSettings="*res://scripts/resolution_settings.gd"
 IntroAudio="*res://scripts/intro_audio.gd"
+MatchMusic="*res://scripts/match_music.gd"
 
 [display]
 

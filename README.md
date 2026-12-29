@@ -107,7 +107,7 @@ All gameplay numbers live in [`scripts/game_config.gd`](scripts/game_config.gd):
 - Overlord wall cost, duration, fade, and maximum active count
 - Overlord ultimate fill time, flame size / warning / burn time, and horde count
 - Zombie and Robot speed, health, armour, and mana cost, plus Zombie size, A-press group count, and group spread
-- Splat opacity, gem ping clips and pitch, the round-start Begin clip list, and title music level and fade
+- Splat opacity, gem ping clips and pitch, the round-start Begin clip list, title music level and fade, and match music level and fade
 - Gem countdown range, wall layouts, and far-side gem spawn bias
 - Character draw scales and animation frame lists / speeds
 - Power-up duration and respawn time
@@ -128,6 +128,7 @@ godot --headless --path . res://tests/maraca_test.tscn
 godot --headless --path . res://tests/ability_test.tscn
 godot --headless --path . res://tests/updates_test.tscn
 godot --headless --path . res://tests/tactics_test.tscn
+godot --headless --path . res://tests/match_music_test.tscn
 ```
 
 ## Project layout
@@ -146,12 +147,13 @@ godot --headless --path . res://tests/tactics_test.tscn
 | `scripts/overlord_abilities.gd` | Ultimate bar, Fireball, and Horde |
 | `scripts/wall_layout.gd` | Corridor wall layouts, collision queries, and enemy steering |
 | `scripts/intro_audio.gd` | Title-screen voice intro, then title music once; both stop when leaving the title |
+| `scripts/match_music.gd` | Quiet looping match music during arena play; fades out for round end, the maraca dance, and the title screen |
 | `assets/input_prompts/` | Kenney Xbox / keyboard prompt icons |
 | `assets/abilities/` | Original flame blob and warning ring |
 | `assets/sfx/` | Original ultimate and ability sounds |
 | `assets/characters/` | Kenney Toon Characters poses for Champion, Zombie, and Robot |
 | `assets/logos/` | Maze of Mayhem title logo, Champion and Overlord badges, plus WINS tokens |
-| `assets/audio/` | Win-screen thud, crowd cheer, announcer lines, Champion hurt/shot clips, Zombie/Robot spawn clips, Overlord power clips, gem pings, round-start Begin voices, title music, and Maze of Mayhem introductions |
+| `assets/audio/` | Win-screen thud, crowd cheer, announcer lines, Champion hurt/shot clips, Zombie/Robot spawn clips, Overlord power clips, gem pings, round-start Begin voices, title music, match music, and Maze of Mayhem introductions |
 | `assets/floors/` | Original cartoon grass, mud, and sand arena floors |
 | `assets/pickups/` | Kenney objective gem |
 | `assets/sprites/` | Original cartoon power-up, maraca, bullets, and spawn puffs |
