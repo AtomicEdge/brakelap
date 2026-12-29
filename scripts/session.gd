@@ -283,10 +283,8 @@ func finish_round(winner: String) -> void:
 				match_winner_player = 0
 	_clear_disconnect_pause()
 	get_tree().paused = false
-	if is_five_round():
-		call_deferred("_show_between_rounds")
-	else:
-		call_deferred("_show_result")
+	# Every round, including five-round play, shows the slam presentation first.
+	call_deferred("_show_result")
 
 
 func round_banner_text() -> String:

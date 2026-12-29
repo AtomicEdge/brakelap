@@ -38,10 +38,6 @@ func hide_popup() -> void:
 	modulate.a = 1.0
 
 
-func set_availability(_freeze_ok: bool = true, _lightning_ok: bool = true) -> void:
-	pass
-
-
 func _ensure_prompt() -> void:
 	if get_node_or_null("LbIcon") != null:
 		lb_icon = $LbIcon

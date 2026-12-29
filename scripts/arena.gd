@@ -511,7 +511,7 @@ var _round_start_player: AudioStreamPlayer = null
 func _start_round_voice_when_clear() -> void:
 	IntroAudio.stop_intro()
 	var waited := 0.0
-	while (IntroAudio.is_music_playing() or _win_announcement_playing()) and waited < 4.0:
+	while (IntroAudio.is_music_playing() or _win_announcement_playing()) and waited < 8.0:
 		await get_tree().create_timer(0.05).timeout
 		waited += 0.05
 	_play_round_start_voice()

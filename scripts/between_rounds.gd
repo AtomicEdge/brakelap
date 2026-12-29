@@ -5,6 +5,7 @@ extends Control
 @onready var title_label: Label = $Title
 @onready var detail_label: Label = $Detail
 @onready var prompt_label: Label = $Prompt
+@onready var stamps: Control = $StampLayer
 
 
 func _ready() -> void:
@@ -36,15 +37,5 @@ func _refresh() -> void:
 		lines.append("Next: Player %d is Champion, Player %d is Overlord" % [next_champ, next_over])
 		prompt_label.text = "A  next round          B  title screen"
 	detail_label.text = "\n".join(lines)
-	queue_redraw()
-
-
-func _draw() -> void:
-	var start := Vector2(340.0, 430.0)
-	for i in range(GameConfig.MATCH_ROUNDS):
-		var center := start + Vector2(float(i) * 150.0, 0.0)
-		draw_circle(center, 42.0, Color(0.16, 0.10, 0.10, 0.95))
-		draw_arc(center, 42.0, 0.0, TAU, 36, Color(0.86, 0.72, 0.42, 1.0), 3.0, true)
-		if i < Session.round_winners.size():
-			var stamp := "P%d" % Session.round_winners[i]
-			draw_string(ThemeDB.fallback_font, center + Vector2(-16.0, 8.0), stamp, HORIZONTAL_ALIGNMENT_LEFT, -1, 28, Color(0.98, 0.90, 0.72, 1.0))
+	if stamps != null:
+		stamps.queue_redraw()

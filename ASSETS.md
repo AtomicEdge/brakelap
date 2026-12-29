@@ -209,8 +209,8 @@ These clips are original voice recordings by the project owner, already trimmed 
 
 ## Original ability art and sounds
 
-The freeze, flame, lightning, and horde icons, plus the flame blob, warning ring, ice overlay, and spark, are original smooth cartoon drawings in [`assets/abilities/`](assets/abilities/). Rebuild them with [`tools/generate_ability_art.py`](tools/generate_ability_art.py). Ice and sparks are drawn over the supplied Kenney character poses; those poses are not redrawn.
+The flame blob and warning ring are original smooth cartoon drawings in [`assets/abilities/`](assets/abilities/). Rebuild them with [`tools/generate_ability_art.py`](tools/generate_ability_art.py).
 
-The D-pad pop-up uses Kenney Input Prompts art already in [`assets/input_prompts/xbox/xbox_dpad.png`](assets/input_prompts/xbox/xbox_dpad.png).
+The LB/RB ready prompt uses Kenney Input Prompts art already in [`assets/input_prompts/`](assets/input_prompts/).
 
-The ready chime in [`assets/sfx/`](assets/sfx/) is an original WAV tone made for this project. The four ability tones in that folder are kept as earlier synthesised drafts; live Freeze, Fire, Lightning, and Horde now play the owner recordings in [`assets/audio/`](assets/audio/). Rebuild the synthesised tones with [`tools/generate_ability_sfx.py`](tools/generate_ability_sfx.py).
+The ready chime in [`assets/sfx/`](assets/sfx/) is an original WAV tone made for this project. The earlier synthesised ability tones in that folder are kept as drafts; live Fireball and Horde play the owner recordings in [`assets/audio/`](assets/audio/). Rebuild the synthesised tones with [`tools/generate_ability_sfx.py`](tools/generate_ability_sfx.py).

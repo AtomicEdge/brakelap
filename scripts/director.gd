@@ -18,7 +18,7 @@ var fail_feedback_left: float = 0.0
 var last_fail_reason: String = ""
 var pointed_dir: String = "top"
 var aim_angle: float = -PI * 0.5
-var aim_position: Vector2 = Vector2(640.0, 73.0)
+var aim_position: Vector2 = Vector2(640.0, 124.0)
 var preview_rect: Rect2 = Rect2()
 var preview_available := false
 var preview_reason: String = ""
@@ -433,7 +433,7 @@ func spawn_free_zombie_at(pos: Vector2) -> Node:
 
 func aim_perimeter_rect() -> Rect2:
 	var inset := GameConfig.SPAWN_EDGE_INSET
-	var top := inset + GameConfig.HUD_TOP * 0.35
+	var top := GameConfig.SPAWN_MARKER_TOP
 	var size := GameConfig.ARENA_SIZE
 	return Rect2(Vector2(inset, top), Vector2(size.x - inset * 2.0, size.y - inset - top))
 
@@ -486,9 +486,9 @@ func spawn_position_for_edge(edge: String) -> Vector2:
 	var size := GameConfig.ARENA_SIZE
 	var inset := GameConfig.SPAWN_EDGE_INSET
 	var corner_x := GameConfig.SPAWN_CORNER_INSET_X
-	var top_y := inset + GameConfig.HUD_TOP * 0.35
+	var top_y := GameConfig.SPAWN_MARKER_TOP
 	var bot_y := size.y - inset
-	var mid_y := (GameConfig.HUD_TOP + size.y) * 0.5
+	var mid_y := (top_y + bot_y) * 0.5
 	var jitter := 10.0
 	match edge:
 		"top":
@@ -551,24 +551,52 @@ func _update_aim(device: int) -> void:
 func barrier_rect_for_aim(champion: Vector2) -> Rect2:
 	var length := GameConfig.BARRIER_LENGTH
 	var thick := GameConfig.BARRIER_THICKNESS
-	var inward := (GameConfig.ARENA_SIZE * 0.5 - aim_position)
-	if inward.length() < 1.0:
-		inward = Vector2.DOWN
-	inward = inward.normalized()
-	var horizontal := absf(inward.y) >= absf(inward.x)
+	var center := GameConfig.ARENA_SIZE * 0.5
+	center.y = (GameConfig.HUD_TOP + GameConfig.ARENA_SIZE.y) * 0.5
+	var outward := aim_position - center
+	if outward.length() < 1.0:
+		outward = Vector2.UP
+	outward = outward.normalized()
+	var horizontal := absf(outward.y) >= absf(outward.x)
 	var size := Vector2(length, thick) if horizontal else Vector2(thick, length)
-	var pos := aim_position + inward * (56.0 + thick * 0.5)
+	# Previous corridor distances: about 168 px vertically and 210 px horizontally.
+	var pos := center + Vector2(outward.x * 210.0, outward.y * 168.0)
 	var rect := Rect2(pos - size * 0.5, size)
 	if _barrier_hits_champion(rect, champion):
 		var away := pos - champion
 		if away.length() < 1.0:
-			away = inward
+			away = -outward
 		pos += away.normalized() * (GameConfig.BARRIER_CHAMPION_CLEARANCE + 24.0)
 		rect = Rect2(pos - size * 0.5, size)
+	rect = _nudge_barrier_out_of_walls(rect)
 	rect.position.x = clampf(rect.position.x, 48.0, GameConfig.ARENA_SIZE.x - 48.0 - rect.size.x)
 	rect.position.y = clampf(rect.position.y, GameConfig.HUD_TOP + 16.0, GameConfig.ARENA_SIZE.y - 36.0 - rect.size.y)
-	if _barrier_hits_champion(rect, champion):
+	if _barrier_hits_champion(rect, champion) or _barrier_wholly_inside_wall(rect):
 		return Rect2()
+	return rect
+
+
+func _barrier_wholly_inside_wall(rect: Rect2) -> bool:
+	for wall in WallLayout.wall_rects:
+		if wall.encloses(rect):
+			return true
+	return false
+
+
+func _nudge_barrier_out_of_walls(rect: Rect2) -> Rect2:
+	if not _barrier_wholly_inside_wall(rect):
+		return rect
+	var center := GameConfig.ARENA_SIZE * 0.5
+	center.y = (GameConfig.HUD_TOP + GameConfig.ARENA_SIZE.y) * 0.5
+	var toward_center := center - rect.get_center()
+	if toward_center.length() < 1.0:
+		toward_center = Vector2.DOWN
+	toward_center = toward_center.normalized()
+	var candidate := rect
+	for _step in range(12):
+		candidate.position += toward_center * 10.0
+		if not _barrier_wholly_inside_wall(candidate):
+			return candidate
 	return rect
 
 

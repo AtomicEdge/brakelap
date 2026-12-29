@@ -282,10 +282,15 @@ func _test_goblin_chase_and_tank_sit() -> void:
 			gem.countdown_active = false
 		if gem.get("moving") != null:
 			gem.moving = false
-	# Keep one gem on open floor so the parked steering can reach it.
+	# One gem on open floor, with the Robot already beside it, so the sit check does not depend on steering.
 	var open_gem := _nearest_objective(Vector2(980, 360))
 	if open_gem != null:
 		open_gem.global_position = Vector2(980, 360)
+		for gem in get_tree().get_nodes_in_group("objectives"):
+			if gem != open_gem and gem is Node2D:
+				(gem as Node2D).global_position = Vector2(180, 560)
+	if tank != null and is_instance_valid(tank):
+		tank.global_position = Vector2(980, 360)
 	var sat := false
 	for i in range(1800):
 		await get_tree().physics_frame

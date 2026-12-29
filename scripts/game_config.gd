@@ -143,6 +143,8 @@ const MANA_START := 2.0
 const MANA_RECHARGE_PER_SEC := 0.5
 const MANA_FAIL_FEEDBACK_TIME := 0.85
 const SPAWN_EDGE_INSET := 34.0
+## Marker path sits just below the HUD bar so the top edge stays fully visible.
+const SPAWN_MARKER_TOP := 124.0
 const SPAWN_EDGE_PADDING := 90.0
 ## Extra horizontal pull so the four corner spawns sit more evenly on the 16:9 rim.
 const SPAWN_CORNER_INSET_X := 210.0

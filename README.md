@@ -31,7 +31,7 @@ If the chosen resolution plus the window title bar cannot fit on the monitor, th
 4. When both players are in, press **Start** (Menu) to begin.
 5. The Champion wins by collecting all **7** gold objective pickups. Gems usually appear **one at a time**, with a **2-second** gap after a collect before the next one. Sometimes two gems appear together, and sometimes a gem travels and bounces around the arena, including off corridor walls. New gems prefer the far side of the arena, or a spot across a wall from the Champion. Each gem shows a **12–15 second** countdown ring. If the ring runs out before the Champion collects it, the Champion loses 1 heart (with a blood splat, unless the round is already won) and the gem moves to a new valid spot. One power-up also appears. Most power-ups are the blue rapid-fire badge. About **1 in 6** is a rare maraca. Each round also picks a grass, mud, or sand cartoon floor, never the same floor twice in a row, and one of the symmetrical wall layouts drawn as solid colour blocks, including denser mazes. The Overlord wins if the Champion loses all **5** lives. The moment the Champion collects the last gem, the Champion is invulnerable and cannot lose a heart. Killed Zombies leave green blood, killed Robots leave oil, and Champion hits leave red blood. Those marks stay on the floor until the next round, drawn a little more see-through so overlaps stay readable.
 6. After a 1v1 round, **A** plays again with the same roles, **B** returns to the title screen. The winner's token slams onto the screen.
-7. In **5-Round Match**, round 1 picks Champion and Overlord at random, then the roles alternate. The round start banner names each player's role. After each round a screen shows five circles stamped P1 or P2, who has which role next, and after round 5 the match winner.
+7. In **5-Round Match**, round 1 picks Champion and Overlord at random, then the roles alternate. The round start banner names each player's role. After every round the winner's token slams down with the thud, crowd cheer, and announcement. Then a screen shows five circles stamped P1 or P2, who has which role next, and after round 5 the match winner. A or B continues from the slam to that screen, which also appears on its own once the slam has landed and the announcement has finished.
 
 If a controller disconnects mid-round, the game pauses with a message. Reconnect that pad to resume, or press Start / Esc to return to the title screen.
 
@@ -147,7 +147,7 @@ godot --headless --path . res://tests/tactics_test.tscn
 | `scripts/wall_layout.gd` | Corridor wall layouts, collision queries, and enemy steering |
 | `scripts/intro_audio.gd` | Title-screen voice intro, then title music once; both stop when leaving the title |
 | `assets/input_prompts/` | Kenney Xbox / keyboard prompt icons |
-| `assets/abilities/` | Original ice, flame, lightning, and ability icons |
+| `assets/abilities/` | Original flame blob and warning ring |
 | `assets/sfx/` | Original ultimate and ability sounds |
 | `assets/characters/` | Kenney Toon Characters poses for Champion, Zombie, and Robot |
 | `assets/logos/` | Maze of Mayhem title logo, Champion and Overlord badges, plus WINS tokens |

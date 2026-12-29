@@ -34,6 +34,7 @@ var _dust_life := 0.0
 var _audio_started := false
 var _leaving := false
 var _rest_position := Vector2.ZERO
+var _announcer_started_at := -1.0
 
 
 func _ready() -> void:
@@ -61,13 +62,16 @@ func _ready() -> void:
 				detail_label.text = "Match over.  %s" % score
 		else:
 			detail_label.text = "Round %d winner.  %s    Next round assigns new roles." % [Session.match_round, score]
-	prompt_label.text = "play again          title screen"
+	if Session.is_five_round():
+		prompt_label.text = "continue          continue"
+	else:
+		prompt_label.text = "play again          title screen"
 	var play_again := get_node_or_null("PlayAgainLabel") as Label
 	var title_screen := get_node_or_null("TitleScreenLabel") as Label
 	if play_again != null:
-		play_again.text = "play again"
+		play_again.text = "continue" if Session.is_five_round() else "play again"
 	if title_screen != null:
-		title_screen.text = "title screen"
+		title_screen.text = "continue" if Session.is_five_round() else "title screen"
 	thud_player.stream = load("res://assets/audio/token_thud.wav")
 	cheer_player.stream = load("res://assets/audio/crowd_cheer.wav")
 	announcer_player.stream = load(announcer_path)
@@ -92,6 +96,14 @@ func _process(delta: float) -> void:
 	_update_dust(delta)
 	_update_audio()
 
+	if Session.is_five_round():
+		if _presentation_complete():
+			_leave_to_between_rounds()
+			return
+		if PadInput.result_play_again_just_pressed() or PadInput.result_title_just_pressed():
+			_leave_to_between_rounds()
+		return
+
 	if PadInput.result_play_again_just_pressed():
 		_leave_to_replay()
 	elif PadInput.result_title_just_pressed():
@@ -113,6 +125,30 @@ func stop_presentation() -> void:
 	_shake_left = 0.0
 	position = _rest_position
 	_stop_audio()
+
+
+func announcement_finished() -> bool:
+	if announcer_play_count < 1 or _announcer_started_at < 0.0:
+		return false
+	if announcer_player != null and announcer_player.playing:
+		return false
+	var length := 0.0
+	if announcer_player != null and announcer_player.stream != null:
+		length = announcer_player.stream.get_length()
+	return _elapsed >= _announcer_started_at + maxf(length, 0.05)
+
+
+func _presentation_complete() -> bool:
+	return slam_settled and announcement_finished()
+
+
+func _leave_to_between_rounds() -> void:
+	stop_presentation()
+	var root := get_tree().get_first_node_in_group("game_root")
+	if root != null and root.has_method("show_between_rounds"):
+		root.show_between_rounds()
+	else:
+		Session.play_again()
 
 
 func _leave_to_replay() -> void:
@@ -190,6 +226,7 @@ func _update_audio() -> void:
 	if _elapsed >= PRE_SLAM_DELAY + SLAM_TIME + ANNOUNCER_DELAY:
 		announcer_player.play()
 		announcer_play_count += 1
+		_announcer_started_at = _elapsed
 
 
 func _update_shake(delta: float) -> void:

@@ -184,7 +184,7 @@ func horde_spawn_position(edge: String, index: int, count: int) -> Vector2:
 	var t := 0.5 if count <= 1 else float(index) / float(count - 1)
 	match edge:
 		"top":
-			return Vector2(lerpf(pad, size.x - pad, t), inset + GameConfig.HUD_TOP * 0.35)
+			return Vector2(lerpf(pad, size.x - pad, t), GameConfig.SPAWN_MARKER_TOP)
 		"right":
 			return Vector2(size.x - inset, lerpf(GameConfig.HUD_TOP + 20.0, size.y - pad, t))
 		"bottom":
@@ -278,7 +278,7 @@ func _spawn_next_horde_zombie() -> void:
 	if director == null or not director.has_method("spawn_free_zombie_at"):
 		_clear_horde()
 		return
-	var origin := Vector2(GameConfig.ARENA_SIZE.x * 0.5, GameConfig.SPAWN_EDGE_INSET + GameConfig.HUD_TOP * 0.35)
+	var origin := Vector2(GameConfig.ARENA_SIZE.x * 0.5, GameConfig.SPAWN_MARKER_TOP)
 	var angle := -PI * 0.5
 	if director != null:
 		if director.get("aim_position") != null:

@@ -27,6 +27,7 @@ func _run() -> void:
 	await _wait_frames(2)
 	await _test_title_mode_selection()
 	await _test_five_round_roles_and_match_winner()
+	await _test_five_round_announcements()
 	await _test_eight_way_overlord_spawns()
 	await _test_gem_waves_gap_and_variety()
 	await _test_robot_gem_turret()
@@ -81,6 +82,8 @@ func _test_five_round_roles_and_match_winner() -> void:
 	await _win_round_as_champion()
 	_check(Session.player2_wins == 1, "Champion win scores a round for Player 2")
 	_check(Session.player1_wins == 0, "Player 1 has no win after round 1")
+	_check(_current_scene_name() == "Result", "round 1 shows the win slam before the circles")
+	await _await_between_rounds()
 	_check(_current_scene_name() == "BetweenRounds", "round 1 reaches the between-rounds screen")
 	var result := Session.current_screen()
 	_check(result.get_node("Detail").text.contains("Player 1") and result.get_node("Detail").text.contains("Player 2"), "between-rounds screen shows Player 1 vs Player 2")
@@ -95,18 +98,61 @@ func _test_five_round_roles_and_match_winner() -> void:
 	_check(_arena().round_start_sfx_plays == 1, "five-round mode plays exactly one Begin clip on round 2")
 	await _lose_round_as_champion()
 	_check(Session.player2_wins == 2, "Overlord win scores a round for the Overlord player")
+	await _await_between_rounds()
 
 	for i in range(3):
 		Session.forced_champion_device = PLAYER_DEV
 		await _tap_joy(PLAYER_DEV, JOY_BUTTON_A)
 		await _wait_frames(6)
 		await _win_round_as_champion()
+		await _await_between_rounds()
 	_check(Session.match_round == 5, "match plays five rounds")
 	_check(Session.match_over, "match ends after round 5")
 	_check(Session.player1_wins == 3 and Session.player2_wins == 2, "match score is Player 1  3, Player 2  2")
 	result = Session.current_screen()
 	_check(result.get_node("Detail").text.contains("Player 1 wins"), "match result declares Player 1 the winner")
 	_check(result.get_node("Prompt").text.contains("play again"), "match result still offers play again")
+	Session.forced_champion_device = -1
+	Session.set_match_mode(Session.MODE_SINGLE)
+
+
+func _test_five_round_announcements() -> void:
+	await _goto_title()
+	Session.set_match_mode(Session.MODE_FIVE)
+	await _tap_joy(PLAYER_DEV, JOY_BUTTON_A)
+	await _tap_joy(DIRECTOR_DEV, JOY_BUTTON_B)
+	Session.forced_champion_device = PLAYER_DEV
+	await _tap_joy(PLAYER_DEV, JOY_BUTTON_START)
+	await _wait_frames(6)
+	var expected := ["player", "director", "player", "director", "player"]
+	for round_index in range(5):
+		if round_index > 0:
+			await _tap_joy(PLAYER_DEV, JOY_BUTTON_A)
+			await _wait_frames(6)
+		_check(_current_scene_name() == "Arena", "announcement round %d starts in the arena" % (round_index + 1))
+		if expected[round_index] == "player":
+			await _win_round_as_champion()
+		else:
+			await _lose_round_as_champion()
+		_check(_current_scene_name() == "Result", "round %d shows the slam presentation" % (round_index + 1))
+		var result := Session.current_screen()
+		var waited := 0.0
+		while result != null and int(result.announcer_play_count) < 1 and waited < 2.5:
+			await _wait_seconds(0.05)
+			waited += 0.05
+			result = Session.current_screen()
+		_check(result != null and int(result.announcer_play_count) == 1, "round %d plays the announcement once" % (round_index + 1))
+		if expected[round_index] == "player":
+			_check(result != null and String(result.announcer_path).ends_with("champion_wins.wav"), "round %d plays the Champion announcement" % (round_index + 1))
+			_check(result != null and String(result.winner_token_path()).ends_with("champion_wins.png"), "round %d shows the Champion slam token" % (round_index + 1))
+		else:
+			_check(result != null and String(result.announcer_path).ends_with("overlord_wins.wav"), "round %d plays the Overlord announcement" % (round_index + 1))
+			_check(result != null and String(result.winner_token_path()).ends_with("overlord_wins.png"), "round %d shows the Overlord slam token" % (round_index + 1))
+		_check(result != null and int(result.thud_play_count) == 1, "round %d plays the slam thud" % (round_index + 1))
+		_check(result != null and int(result.cheer_play_count) == 1, "round %d plays the crowd cheer" % (round_index + 1))
+		await _await_between_rounds()
+		_check(_current_scene_name() == "BetweenRounds", "round %d then shows the five-circle screen" % (round_index + 1))
+	_check(Session.match_over, "the announcement match finishes after five rounds")
 	Session.forced_champion_device = -1
 	Session.set_match_mode(Session.MODE_SINGLE)
 
@@ -295,6 +341,13 @@ func _lose_round_as_champion() -> void:
 	_player().invuln_left = 0.0
 	_player().try_hit(_player().global_position)
 	await _wait_seconds(GameConfig.ROUND_END_HOLD + 0.12)
+
+
+func _await_between_rounds() -> void:
+	var waited := 0.0
+	while _current_scene_name() != "BetweenRounds" and waited < 6.0:
+		await _wait_seconds(0.05)
+		waited += 0.05
 
 
 func _goto_title() -> void:

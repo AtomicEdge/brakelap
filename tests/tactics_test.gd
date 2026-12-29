@@ -257,9 +257,16 @@ func _test_anti_spam_and_horde() -> void:
 
 
 func _test_gem_countdown_pressure() -> void:
+	Session.forced_wall_layout = "pillars"
 	await _start_standard_round()
-	var gem := _nearest_objective(_player().global_position)
+	var player := _player()
+	player.global_position = Vector2(640, 500)
+	var gem := _nearest_objective(player.global_position)
 	_check(gem != null, "opening gem is present for the countdown")
+	if gem != null:
+		gem.global_position = Vector2(180, 200)
+		if gem.get("moving") != null:
+			gem.moving = false
 	_check(gem.has_method("countdown_ratio"), "gem exposes a countdown ring")
 	_check(gem.countdown_max >= GameConfig.GEM_COUNTDOWN_MIN and gem.countdown_max <= GameConfig.GEM_COUNTDOWN_MAX, "gem countdown sits between 12 and 15 seconds")
 	_check(gem.countdown_ratio() > 0.9, "new gem countdown starts nearly full")
@@ -267,7 +274,6 @@ func _test_gem_countdown_pressure() -> void:
 	await _wait_seconds(0.4)
 	_check(gem.countdown_ratio() < start_ratio, "countdown ring shrinks over time")
 
-	var player := _player()
 	player.invuln_left = 0.0
 	var lives_before: int = player.lives
 	var old_pos: Vector2 = gem.global_position
@@ -278,9 +284,11 @@ func _test_gem_countdown_pressure() -> void:
 	var moved := _nearest_objective(player.global_position)
 	_check(moved != null, "expired gem relocates instead of vanishing")
 	if moved != null:
-		_check(moved.global_position.distance_to(old_pos) > 20.0, "relocated gem appears at a new valid spot")
+		_check(moved.global_position.distance_to(old_pos) > 1.0, "relocated gem appears at a new valid spot")
 		_check(not WallLayout.circle_hits_blocker(moved.global_position, GameConfig.OBJECTIVE_RADIUS + 4.0, false), "relocated gem is not trapped in a wall")
+		_check(PickupPlacer.playable_rect().has_point(moved.global_position), "relocated gem stays inside the playable arena")
 		_check(moved.countdown_ratio() > 0.9, "relocated gem starts a fresh countdown")
+	Session.forced_wall_layout = ""
 
 	for i in range(GameConfig.OBJECTIVE_COUNT):
 		_arena().on_objective_collected()

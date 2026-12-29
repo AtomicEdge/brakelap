@@ -134,10 +134,6 @@ func hide_ability_popup() -> void:
 		ability_popup.hide_popup()
 
 
-func set_ability_availability(_freeze_ok: bool = true, _lightning_ok: bool = true) -> void:
-	pass
-
-
 func flash_fail(reason: String) -> void:
 	feedback_label.text = reason
 	feedback_label.modulate = Color(1.0, 0.4, 0.35, 1.0)

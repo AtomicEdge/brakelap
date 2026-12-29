@@ -44,6 +44,15 @@ func show_between_rounds() -> void:
 		held_arena.process_mode = Node.PROCESS_MODE_DISABLED
 		_hide_arena_hud(held_arena)
 		current_screen = null
+	elif held_arena != null and is_instance_valid(held_arena):
+		# Result overlay is leaving; keep the finished arena underneath.
+		if current_screen != null and is_instance_valid(current_screen):
+			if current_screen.has_method("stop_presentation"):
+				current_screen.stop_presentation()
+			screen_host.remove_child(current_screen)
+			current_screen.queue_free()
+			current_screen = null
+		under_screen = held_arena
 	else:
 		_clear_screens()
 	_swap("res://scenes/between_rounds.tscn")
