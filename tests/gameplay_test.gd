@@ -690,6 +690,8 @@ func _result_audio_stopped() -> bool:
 	for node in get_tree().root.find_children("*", "AudioStreamPlayer", true, false):
 		if String(node.name) == "IntroPlayer" or String(node.name) == "RoundStartPlayer":
 			continue
+		if String(node.name) == "MatchMusicPlayer" and _current_scene_name() == "Arena":
+			continue
 		if node.playing:
 			return false
 	return players.is_empty() or true

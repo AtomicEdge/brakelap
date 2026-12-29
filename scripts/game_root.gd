@@ -25,6 +25,7 @@ func _ready() -> void:
 
 
 func show_title() -> void:
+	MatchMusic.stop_for_title()
 	_clear_screens()
 	_swap("res://scenes/title.tscn")
 	IntroAudio.play_title_intro()
@@ -38,6 +39,7 @@ func show_arena() -> void:
 
 func show_between_rounds() -> void:
 	IntroAudio.leave_title()
+	MatchMusic.fade_out_for_round_end()
 	if current_screen != null and is_instance_valid(current_screen) and current_screen.is_in_group("arena"):
 		under_screen = current_screen
 		held_arena = current_screen
@@ -62,6 +64,7 @@ func show_result() -> void:
 	# Keep the finished arena under a translucent result overlay so the
 	# battlefield, death pose, and ground marks stay visible behind the token.
 	IntroAudio.leave_title()
+	MatchMusic.fade_out_for_round_end()
 	if current_screen != null and is_instance_valid(current_screen) and String(current_screen.name) == "Result":
 		return
 	if current_screen != null and is_instance_valid(current_screen) and current_screen.is_in_group("arena"):

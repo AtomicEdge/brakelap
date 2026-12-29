@@ -196,6 +196,10 @@ These clips are original recordings by the project owner, already trimmed and pe
 
 [`assets/audio/title_music.mp3`](assets/audio/title_music.mp3) is "Maze of Mayhem" by atomicedge, the project owner. It was made with Suno and supplied by the project owner. The file is 30 seconds, stereo, 48 kHz. On the title screen the random voice intro plays first, then this track plays once and stops. Looping is off. Leaving the title screen fades it out over about 0.3 seconds so it does not overlap the round-start Begin voice. It starts at `TITLE_MUSIC_DB` in [`scripts/game_config.gd`](scripts/game_config.gd).
 
+## Match music
+
+[`assets/audio/match_music.mp3`](assets/audio/match_music.mp3) is "Four-Square Pulse" by atomicedge, the project owner. It was made with Suno and supplied by the project owner. The file is 173.9 seconds, stereo, 48 kHz. It plays as quiet background during arena play in both five-round and 1v1 mode, looping if play outlasts the track. It starts at `MATCH_MUSIC_DB` in [`scripts/game_config.gd`](scripts/game_config.gd) so Begin and the other sound effects stay clearly audible. A new match starts from the beginning of the track. In five-round mode the next round continues from where the track left off. Round end, the result screen, the between-rounds screen, the maraca dance, and the title screen keep it silent.
+
 ## Maze of Mayhem introductions
 
 These clips are original voice recordings by the project owner, already trimmed and peak-normalised to -1.5 dB as 44.1 kHz 16-bit mono WAV. One clip plays at random on the main title screen only. Leaving the title screen stops any intro that is still running, and the same clip is not chosen twice in a row.

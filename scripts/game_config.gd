@@ -282,6 +282,9 @@ const ROUND_START_CLIPS: PackedStringArray = [
 const TITLE_MUSIC_PATH := "res://assets/audio/title_music.mp3"
 const TITLE_MUSIC_DB := -5.0
 const TITLE_MUSIC_FADE := 0.3
+const MATCH_MUSIC_PATH := "res://assets/audio/match_music.mp3"
+const MATCH_MUSIC_DB := -20.0
+const MATCH_MUSIC_FADE := 0.4
 const SPAWN_MARKER_RADIUS := 11.0
 const AIM_DPAD_STEP := 0.0
 
