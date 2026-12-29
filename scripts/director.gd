@@ -1,6 +1,7 @@
 extends Node
 
-## Overlord role: left stick points at one of 8 edge spawns. A drops a Zombie, B drops a Robot.
+## Overlord role: left stick or D-pad aims a marker around the arena edge.
+## A drops a Zombie cluster, B drops a Robot, X builds the previewed wall.
 
 signal mana_changed(mana: float, mana_max: float)
 signal selection_changed(index: int)
@@ -16,6 +17,11 @@ var selected_index: int = 0
 var fail_feedback_left: float = 0.0
 var last_fail_reason: String = ""
 var pointed_dir: String = "top"
+var aim_angle: float = -PI * 0.5
+var aim_position: Vector2 = Vector2(640.0, 73.0)
+var preview_rect: Rect2 = Rect2()
+var preview_available := false
+var preview_reason: String = ""
 var last_zombie_spawn_clip_index: int = -1
 var last_zombie_spawn_clip_path: String = ""
 var zombie_spawn_sfx_plays: int = 0
@@ -38,6 +44,11 @@ func setup(arena: Node) -> void:
 	mana = GameConfig.MANA_START
 	selected_index = 0
 	pointed_dir = "top"
+	aim_angle = -PI * 0.5
+	aim_position = point_on_perimeter(aim_angle)
+	preview_rect = Rect2()
+	preview_available = false
+	preview_reason = ""
 	last_zombie_spawn_clip_index = -1
 	last_zombie_spawn_clip_path = ""
 	zombie_spawn_sfx_plays = 0
@@ -62,16 +73,17 @@ func _process(delta: float) -> void:
 		mana_changed.emit(mana, GameConfig.MANA_MAX)
 
 	var device := Session.director_device
-	_update_pointed_dir(device)
+	_update_aim(device)
+	_refresh_barrier_preview()
 
 	if PadInput.director_just_pressed(device, JOY_BUTTON_A):
 		selected_index = 0
-		try_spawn(pointed_dir)
+		try_spawn_at_marker(0)
 	elif PadInput.director_just_pressed(device, JOY_BUTTON_B):
 		selected_index = 1
-		try_spawn(pointed_dir)
+		try_spawn_at_marker(1)
 	elif PadInput.director_just_pressed(device, JOY_BUTTON_X):
-		try_place_barrier(pointed_dir)
+		try_place_barrier_at_marker()
 
 
 func cycle_selection(step: int) -> void:
@@ -91,12 +103,25 @@ func selected_name() -> String:
 
 
 func try_spawn(edge: String) -> bool:
-	return try_spawn_type(edge, selected_index)
+	if edge != "":
+		aim_at_named_edge(edge)
+	return try_spawn_at_marker(selected_index)
+
+
+func try_spawn_at_marker(type_index: int) -> bool:
+	return try_spawn_type("", type_index)
 
 
 func try_place_barrier(edge: String) -> bool:
+	if edge != "":
+		aim_at_named_edge(edge)
+	return try_place_barrier_at_marker()
+
+
+func try_place_barrier_at_marker() -> bool:
 	if _arena == null:
 		return false
+	_refresh_barrier_preview()
 	if mana + 0.001 < GameConfig.BARRIER_MANA_COST:
 		last_fail_reason = "Not enough mana"
 		fail_feedback_left = GameConfig.MANA_FAIL_FEEDBACK_TIME
@@ -110,10 +135,7 @@ func try_place_barrier(edge: String) -> bool:
 		fail_feedback_left = GameConfig.MANA_FAIL_FEEDBACK_TIME
 		spawn_failed.emit(last_fail_reason)
 		return false
-	var champion := Vector2(GameConfig.PLAYER_SPAWN)
-	if _arena.has_method("get_player") and _arena.get_player() != null:
-		champion = (_arena.get_player() as Node2D).global_position
-	var rect := barrier_rect_for_dir(edge, champion)
+	var rect := preview_rect
 	if rect.size.x < 4.0 or rect.size.y < 4.0:
 		last_fail_reason = "No room for a barrier"
 		fail_feedback_left = GameConfig.MANA_FAIL_FEEDBACK_TIME
@@ -124,6 +146,7 @@ func try_place_barrier(edge: String) -> bool:
 	if _arena.has_method("spawn_barrier"):
 		_arena.spawn_barrier(rect)
 	play_barrier_sound()
+	_refresh_barrier_preview()
 	return true
 
 
@@ -202,11 +225,14 @@ func try_spawn_type(edge: String, type_index: int) -> bool:
 	selected_index = type_index
 	selection_changed.emit(selected_index)
 
+	if edge != "":
+		aim_at_named_edge(edge)
+	var origin := aim_position
 	if type_index == 0:
-		_spawn_regular_zombie_group(packed, spawn_position_for_edge(edge))
+		_spawn_regular_zombie_group(packed, origin)
 		play_zombie_spawn_sound()
 	else:
-		var enemy := _spawn_enemy_at(packed, spawn_position_for_edge(edge), GameConfig.TANK_RADIUS)
+		var enemy := _spawn_enemy_at(packed, origin, GameConfig.TANK_RADIUS)
 		if enemy == null:
 			return false
 		play_robot_spawn_sound()
@@ -405,6 +431,57 @@ func spawn_free_zombie_at(pos: Vector2) -> Node:
 	return _spawn_enemy_at(packed, pos, GameConfig.GOBLIN_RADIUS)
 
 
+func aim_perimeter_rect() -> Rect2:
+	var inset := GameConfig.SPAWN_EDGE_INSET
+	var top := inset + GameConfig.HUD_TOP * 0.35
+	var size := GameConfig.ARENA_SIZE
+	return Rect2(Vector2(inset, top), Vector2(size.x - inset * 2.0, size.y - inset - top))
+
+
+func point_on_perimeter(angle: float) -> Vector2:
+	## Map stick angle to distance along the rim so the marker travels at even speed.
+	var rect := aim_perimeter_rect()
+	var width := rect.size.x
+	var height := rect.size.y
+	var peri := 2.0 * (width + height)
+	var frac := fposmod((angle + PI * 0.5) / TAU, 1.0)
+	var dist := fposmod(width * 0.5 + frac * peri, peri)
+	if dist <= width:
+		return Vector2(rect.position.x + dist, rect.position.y)
+	dist -= width
+	if dist <= height:
+		return Vector2(rect.end.x, rect.position.y + dist)
+	dist -= height
+	if dist <= width:
+		return Vector2(rect.end.x - dist, rect.end.y)
+	dist -= width
+	return Vector2(rect.position.x, rect.end.y - dist)
+
+
+func aim_at_named_edge(edge: String) -> void:
+	match edge:
+		"top":
+			aim_angle = -PI * 0.5
+		"top_right":
+			aim_angle = -PI * 0.25
+		"right":
+			aim_angle = 0.0
+		"bottom_right":
+			aim_angle = PI * 0.25
+		"bottom":
+			aim_angle = PI * 0.5
+		"bottom_left":
+			aim_angle = PI * 0.75
+		"left":
+			aim_angle = PI
+		"top_left":
+			aim_angle = -PI * 0.75
+		_:
+			aim_angle = -PI * 0.5
+	aim_position = point_on_perimeter(aim_angle)
+	pointed_dir = edge if edge != "" else pointed_dir
+
+
 func spawn_position_for_edge(edge: String) -> Vector2:
 	var size := GameConfig.ARENA_SIZE
 	var inset := GameConfig.SPAWN_EDGE_INSET
@@ -458,8 +535,56 @@ func eight_way_from_stick(stick: Vector2) -> String:
 			return "top_right"
 
 
-func _update_pointed_dir(device: int) -> void:
+func _update_aim(device: int) -> void:
 	var stick := PadInput.director_left_stick(device)
-	var next := eight_way_from_stick(stick)
+	var dpad := PadInput.director_dpad_vector(device)
+	var aim := dpad if dpad != Vector2.ZERO else stick
+	if aim.length() < 0.01:
+		return
+	aim_angle = aim.angle()
+	aim_position = point_on_perimeter(aim_angle)
+	var next := eight_way_from_stick(aim)
 	if next != "":
 		pointed_dir = next
+
+
+func barrier_rect_for_aim(champion: Vector2) -> Rect2:
+	var length := GameConfig.BARRIER_LENGTH
+	var thick := GameConfig.BARRIER_THICKNESS
+	var inward := (GameConfig.ARENA_SIZE * 0.5 - aim_position)
+	if inward.length() < 1.0:
+		inward = Vector2.DOWN
+	inward = inward.normalized()
+	var horizontal := absf(inward.y) >= absf(inward.x)
+	var size := Vector2(length, thick) if horizontal else Vector2(thick, length)
+	var pos := aim_position + inward * (56.0 + thick * 0.5)
+	var rect := Rect2(pos - size * 0.5, size)
+	if _barrier_hits_champion(rect, champion):
+		var away := pos - champion
+		if away.length() < 1.0:
+			away = inward
+		pos += away.normalized() * (GameConfig.BARRIER_CHAMPION_CLEARANCE + 24.0)
+		rect = Rect2(pos - size * 0.5, size)
+	rect.position.x = clampf(rect.position.x, 48.0, GameConfig.ARENA_SIZE.x - 48.0 - rect.size.x)
+	rect.position.y = clampf(rect.position.y, GameConfig.HUD_TOP + 16.0, GameConfig.ARENA_SIZE.y - 36.0 - rect.size.y)
+	if _barrier_hits_champion(rect, champion):
+		return Rect2()
+	return rect
+
+
+func _refresh_barrier_preview() -> void:
+	var champion := Vector2(GameConfig.PLAYER_SPAWN)
+	if _arena != null and _arena.has_method("get_player") and _arena.get_player() != null:
+		champion = (_arena.get_player() as Node2D).global_position
+	preview_rect = barrier_rect_for_aim(champion)
+	preview_available = true
+	preview_reason = ""
+	if mana + 0.001 < GameConfig.BARRIER_MANA_COST:
+		preview_available = false
+		preview_reason = "Not enough mana"
+	elif _arena != null and _arena.has_method("active_barrier_count") and int(_arena.active_barrier_count()) >= GameConfig.BARRIER_MAX_ACTIVE:
+		preview_available = false
+		preview_reason = "Two barriers already up"
+	elif preview_rect.size.x < 4.0 or preview_rect.size.y < 4.0:
+		preview_available = false
+		preview_reason = "No room for a barrier"

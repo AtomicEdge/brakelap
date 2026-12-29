@@ -121,6 +121,8 @@ func collect() -> void:
 	if kind == Kind.OBJECTIVE:
 		visible = false
 		var arena := get_tree().get_first_node_in_group("arena")
+		if arena != null and arena.has_method("play_gem_ping"):
+			arena.play_gem_ping()
 		if arena != null and arena.has_method("on_objective_collected"):
 			arena.on_objective_collected()
 	elif kind == Kind.MARACA:

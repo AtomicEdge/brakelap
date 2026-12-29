@@ -54,6 +54,8 @@ func _ready() -> void:
 	_show_role_banner()
 	_refresh_hud()
 	_on_disconnect_pause_changed(Session.disconnect_paused)
+	_ensure_gem_ping_players()
+	_start_round_voice_when_clear()
 	queue_redraw()
 
 
@@ -89,8 +91,6 @@ func _process(delta: float) -> void:
 	hud.set_overlord_spawns(director.mana)
 	if Session.is_five_round() and hud.has_method("set_match_score"):
 		hud.set_match_score(Session.match_round, Session.player1_wins, Session.player2_wins)
-	if abilities != null:
-		hud.set_ability_availability(abilities.freeze_available(), abilities.lightning_available())
 	queue_redraw()
 
 
@@ -138,6 +138,49 @@ func on_gem_expired(gem: Node) -> void:
 		occupied.erase((gem as Node2D).global_position)
 		var avoid := player.global_position if player != null else GameConfig.PLAYER_SPAWN
 		gem.relocate_after_timeout(PickupPlacer.place_objective(occupied, avoid))
+
+
+func play_gem_ping() -> void:
+	var clips := GameConfig.GEM_PING_CLIPS
+	if clips.is_empty():
+		return
+	_ensure_gem_ping_players()
+	if _gem_ping_players.is_empty():
+		return
+	var index := randi() % clips.size()
+	if clips.size() > 1 and index == last_gem_ping_index:
+		index = (index + 1 + randi() % (clips.size() - 1)) % clips.size()
+	var path := clips[index]
+	if path.is_empty() or not ResourceLoader.exists(path):
+		return
+	var stream: AudioStream = load(path)
+	if stream == null:
+		return
+	last_gem_ping_index = index
+	last_gem_ping_path = path
+	var ping_player := _gem_ping_players[_gem_ping_player_index]
+	_gem_ping_player_index = (_gem_ping_player_index + 1) % _gem_ping_players.size()
+	ping_player.stream = stream
+	ping_player.pitch_scale = GameConfig.GEM_PING_PITCH
+	ping_player.play()
+	gem_ping_plays += 1
+
+
+func _ensure_gem_ping_players() -> void:
+	if _gem_ping_players.size() == GameConfig.GEM_PING_PLAYER_COUNT:
+		var ready := true
+		for ping_player in _gem_ping_players:
+			if ping_player == null or not is_instance_valid(ping_player):
+				ready = false
+				break
+		if ready:
+			return
+	_gem_ping_players.clear()
+	for i in range(GameConfig.GEM_PING_PLAYER_COUNT):
+		var ping_player := AudioStreamPlayer.new()
+		ping_player.name = "GemPingPlayer%d" % i
+		add_child(ping_player)
+		_gem_ping_players.append(ping_player)
 
 
 func on_objective_collected() -> void:
@@ -407,3 +450,112 @@ func _draw() -> void:
 		var cue := Color(0.95, 0.78, 0.22, 0.55)
 		draw_rect(Rect2(0, GameConfig.HUD_TOP, size.x, 6.0), cue, true)
 		draw_rect(Rect2(0, size.y - 6.0, size.x, 6.0), cue, true)
+	_draw_aim_marker()
+	_draw_barrier_preview()
+
+
+func _draw_aim_marker() -> void:
+	if director == null or director.get("aim_position") == null:
+		return
+	var pos: Vector2 = director.aim_position
+	draw_circle(pos, GameConfig.SPAWN_MARKER_RADIUS + 3.0, Color(0.08, 0.05, 0.04, 0.55))
+	draw_circle(pos, GameConfig.SPAWN_MARKER_RADIUS, Color(0.95, 0.42, 0.28, 0.95))
+	draw_circle(pos, 4.0, Color(1.0, 0.92, 0.72, 1.0))
+
+
+func _draw_barrier_preview() -> void:
+	if director == null or director.get("preview_rect") == null:
+		return
+	var rect: Rect2 = director.preview_rect
+	if rect.size.x < 4.0 or rect.size.y < 4.0:
+		return
+	var available := bool(director.get("preview_available"))
+	var colour := Color(0.98, 0.82, 0.32, 0.95) if available else Color(0.72, 0.38, 0.38, 0.8)
+	_draw_dotted_rect(rect, colour)
+
+
+func _draw_dotted_rect(rect: Rect2, colour: Color) -> void:
+	var dash := 8.0
+	var gap := 6.0
+	_draw_dotted_line(rect.position, Vector2(rect.end.x, rect.position.y), colour, dash, gap)
+	_draw_dotted_line(Vector2(rect.end.x, rect.position.y), rect.end, colour, dash, gap)
+	_draw_dotted_line(rect.end, Vector2(rect.position.x, rect.end.y), colour, dash, gap)
+	_draw_dotted_line(Vector2(rect.position.x, rect.end.y), rect.position, colour, dash, gap)
+
+
+func _draw_dotted_line(from: Vector2, to: Vector2, colour: Color, dash: float, gap: float) -> void:
+	var delta := to - from
+	var length := delta.length()
+	if length < 0.5:
+		return
+	var dir := delta / length
+	var travelled := 0.0
+	while travelled < length:
+		var start := from + dir * travelled
+		var end := from + dir * minf(travelled + dash, length)
+		draw_line(start, end, colour, 3.0)
+		travelled += dash + gap
+
+
+var last_gem_ping_index: int = -1
+var last_gem_ping_path: String = ""
+var gem_ping_plays: int = 0
+var _gem_ping_players: Array[AudioStreamPlayer] = []
+var _gem_ping_player_index: int = 0
+var last_round_start_clip_index: int = -1
+var last_round_start_clip_path: String = ""
+var round_start_sfx_plays: int = 0
+var _round_start_player: AudioStreamPlayer = null
+
+
+func _start_round_voice_when_clear() -> void:
+	IntroAudio.stop_intro()
+	var waited := 0.0
+	while (IntroAudio.is_music_playing() or _win_announcement_playing()) and waited < 4.0:
+		await get_tree().create_timer(0.05).timeout
+		waited += 0.05
+	_play_round_start_voice()
+
+
+func _win_announcement_playing() -> bool:
+	var screen := Session.current_screen()
+	if screen != null and screen.has_method("is_any_audio_playing") and screen.is_any_audio_playing():
+		return true
+	var root := get_tree().get_first_node_in_group("game_root")
+	if root != null:
+		var held: Node = root.get("held_arena")
+		var under: Node = root.get("under_screen")
+		for node in [held, under, root.get("current_screen")]:
+			if node != null and is_instance_valid(node) and node.has_method("is_any_audio_playing") and node.is_any_audio_playing():
+				return true
+	return false
+
+
+func _play_round_start_voice() -> void:
+	var clips := GameConfig.ROUND_START_CLIPS
+	if clips.is_empty():
+		return
+	var available: PackedStringArray = []
+	for path in clips:
+		if path != "" and ResourceLoader.exists(path):
+			available.append(path)
+	if available.is_empty():
+		return
+	var index := randi() % available.size()
+	if available.size() > 1 and Session.last_round_begin_index >= 0:
+		if available[index] == Session.last_round_begin_path:
+			index = (index + 1 + randi() % (available.size() - 1)) % available.size()
+	Session.last_round_begin_path = available[index]
+	Session.last_round_begin_index = index
+	last_round_start_clip_path = available[index]
+	last_round_start_clip_index = index
+	var stream: AudioStream = load(last_round_start_clip_path)
+	if stream == null:
+		return
+	if _round_start_player == null or not is_instance_valid(_round_start_player):
+		_round_start_player = AudioStreamPlayer.new()
+		_round_start_player.name = "RoundStartPlayer"
+		add_child(_round_start_player)
+	_round_start_player.stream = stream
+	_round_start_player.play()
+	round_start_sfx_plays += 1

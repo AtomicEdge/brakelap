@@ -22,23 +22,37 @@ func _ready() -> void:
 	_setup_display()
 	ResolutionSettings.bind_display(render_viewport, design_camera, _screen_rect, _backdrop)
 	show_title()
-	IntroAudio.play_startup_intro()
 
 
 func show_title() -> void:
 	_clear_screens()
 	_swap("res://scenes/title.tscn")
+	IntroAudio.play_title_intro()
 
 
 func show_arena() -> void:
+	IntroAudio.leave_title()
 	_clear_screens()
 	_swap("res://scenes/arena.tscn")
+
+
+func show_between_rounds() -> void:
+	IntroAudio.leave_title()
+	if current_screen != null and is_instance_valid(current_screen) and current_screen.is_in_group("arena"):
+		under_screen = current_screen
+		held_arena = current_screen
+		held_arena.process_mode = Node.PROCESS_MODE_DISABLED
+		_hide_arena_hud(held_arena)
+		current_screen = null
+	else:
+		_clear_screens()
+	_swap("res://scenes/between_rounds.tscn")
 
 
 func show_result() -> void:
 	# Keep the finished arena under a translucent result overlay so the
 	# battlefield, death pose, and ground marks stay visible behind the token.
-	IntroAudio.stop_intro()
+	IntroAudio.leave_title()
 	if current_screen != null and is_instance_valid(current_screen) and String(current_screen.name) == "Result":
 		return
 	if current_screen != null and is_instance_valid(current_screen) and current_screen.is_in_group("arena"):
@@ -57,6 +71,9 @@ func _hide_arena_hud(arena: Node) -> void:
 	var hud := arena.get_node_or_null("HUD")
 	if hud != null:
 		hud.visible = false
+	var banner := arena.get_node_or_null("RoleBannerLayer")
+	if banner != null:
+		banner.visible = false
 
 
 func _drop_held_arena() -> void:

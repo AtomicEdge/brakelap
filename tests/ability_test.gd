@@ -30,9 +30,9 @@ func _run() -> void:
 	await _test_mana_independent_of_ultimate()
 	await _test_controller_ownership()
 	await _test_keyboard_fallback()
-	await _test_freeze_effect_and_expiry()
+	await _test_dpad_aims_and_does_not_cast()
 	await _test_flame_warning_burn_and_expiry()
-	await _test_lightning_haste_and_unavailable()
+	await _test_lightning_removed()
 	await _test_horde_wave()
 	await _test_unavailable_does_not_spend()
 	await _test_pause_and_round_reset()
@@ -61,15 +61,15 @@ func _test_popup_appears_and_hides() -> void:
 	abilities.fill_ultimate()
 	await _wait_frames(3)
 	_check(abilities.is_ready(), "filled ultimate is ready")
-	_check(abilities.popup_visible, "D-pad pop-up appears when the ultimate is full")
-	_check(_popup().visible, "HUD shows the D-pad pop-up")
+	_check(abilities.popup_visible, "LB/RB ready prompt appears when the ultimate is full")
+	_check(_popup().visible, "HUD shows the LB/RB ready prompt")
 	_check(_hud().ultimate_label.text.contains("READY"), "ultimate bar shows an obvious full state")
 
-	await _tap_joy(DIRECTOR_DEV, JOY_BUTTON_DPAD_RIGHT)
+	await _tap_joy(DIRECTOR_DEV, JOY_BUTTON_LEFT_SHOULDER)
 	await _wait_frames(3)
 	_check(abilities.ultimate < 1.0 and not abilities.is_ready(), "using an ability empties the ultimate bar")
 	_check(not abilities.popup_visible, "pop-up hides after an ability is used")
-	_check(not _popup().visible, "HUD hides the D-pad pop-up after use")
+	_check(not _popup().visible, "HUD hides the LB/RB ready prompt after use")
 
 
 func _test_mana_independent_of_ultimate() -> void:
@@ -100,14 +100,16 @@ func _test_controller_ownership() -> void:
 	await _tap_joy(PLAYER_DEV, JOY_BUTTON_DPAD_LEFT)
 	await _wait_frames(2)
 	_check(abilities.is_ready(), "Champion D-pad does not spend the ultimate")
-	_check(not _player().is_frozen(), "Champion D-pad does not freeze the Champion")
 	await _tap_joy(DIRECTOR_DEV, JOY_BUTTON_DPAD_LEFT)
 	await _wait_frames(2)
-	_check(_player().is_frozen(), "Overlord D-pad left freezes the Champion")
-	_check(abilities.ultimate < 1.0 and not abilities.is_ready(), "Overlord freeze spends the ultimate")
+	_check(abilities.is_ready(), "Overlord D-pad does not spend the ultimate")
+	await _tap_joy(DIRECTOR_DEV, JOY_BUTTON_LEFT_SHOULDER)
+	await _wait_frames(2)
+	_check(abilities.ultimate < 1.0 and not abilities.is_ready(), "Overlord LB casts Fireball and spends the ultimate")
 
 
 func _test_keyboard_fallback() -> void:
+	Session.set_match_mode(Session.MODE_SINGLE)
 	await _goto_title()
 	await _tap_key(KEY_1)
 	await _tap_key(KEY_2)
@@ -119,47 +121,22 @@ func _test_keyboard_fallback() -> void:
 	await _wait_frames(2)
 	await _tap_key(KEY_F)
 	await _wait_frames(2)
-	_check(_player().is_frozen(), "keyboard F triggers Overlord freeze")
+	_check(get_tree().get_nodes_in_group("flame_patches").size() == GameConfig.FLAME_STRIP_COUNT, "keyboard F triggers Fireball")
 	_check(abilities.ultimate < 1.0 and not abilities.is_ready(), "keyboard ability spends the ultimate")
 
 
-func _test_freeze_effect_and_expiry() -> void:
+func _test_dpad_aims_and_does_not_cast() -> void:
 	await _start_standard_round()
 	var abilities := _abilities()
-	var player := _player()
+	var director := _director()
 	abilities.fill_ultimate()
 	await _wait_frames(2)
-	await _tap_joy(DIRECTOR_DEV, JOY_BUTTON_DPAD_LEFT)
-	await _wait_frames(2)
-	_check(player.is_frozen(), "freeze starts")
-	var start := player.global_position
-	await _set_axis(PLAYER_DEV, JOY_AXIS_LEFT_X, 1.0)
-	await _set_axis(PLAYER_DEV, JOY_AXIS_RIGHT_X, 1.0)
-	await _wait_physics(12)
-	_check(player.global_position.distance_to(start) < 6.0, "frozen Champion cannot move")
-	_check(_bullet_count() == 0, "frozen Champion cannot shoot")
-	await _set_axis(PLAYER_DEV, JOY_AXIS_LEFT_X, 0.0)
-	await _set_axis(PLAYER_DEV, JOY_AXIS_RIGHT_X, 0.0)
-	var lives_before: int = player.lives
-	player.invuln_left = 0.0
-	player.try_hit(player.global_position + Vector2(12, 0))
-	_check(player.lives == lives_before - 1, "frozen Champion can still be hurt")
-
-	await _wait_seconds(GameConfig.FREEZE_DURATION + 0.12)
-	_check(not player.is_frozen(), "freeze expires")
-	_check(player.freeze_immune_left > 0.0, "freeze immunity starts after thaw")
-	abilities.fill_ultimate()
+	var before: Vector2 = director.aim_position
+	await _tap_joy(DIRECTOR_DEV, JOY_BUTTON_DPAD_RIGHT)
 	await _wait_frames(3)
-	_check(abilities.popup_visible, "pop-up returns when the ultimate is full again")
-	_check(not abilities.freeze_available(), "LEFT is unavailable during freeze immunity")
-	_check(_hud().ability_popup.get_node("FreezeLabel").text == "Wait", "pop-up shows LEFT as unavailable")
-	await _tap_joy(DIRECTOR_DEV, JOY_BUTTON_DPAD_LEFT)
-	await _wait_frames(2)
-	_check(abilities.is_ready(), "unavailable freeze does not spend the ultimate")
-	_check(not player.is_frozen(), "Champion is not frozen again during immunity")
-
-	await _wait_seconds(GameConfig.FREEZE_IMMUNITY + 0.1)
-	_check(abilities.freeze_available(), "freeze becomes available after immunity")
+	_check(abilities.is_ready(), "D-pad does not cast a power")
+	_check(director.aim_position.distance_to(before) > 20.0, "D-pad moves the aim marker")
+	_check(get_tree().get_nodes_in_group("flame_patches").is_empty(), "D-pad does not drop Fireball")
 
 
 func _test_flame_warning_burn_and_expiry() -> void:
@@ -169,7 +146,7 @@ func _test_flame_warning_burn_and_expiry() -> void:
 	player.global_position = Vector2(200, 500)
 	abilities.fill_ultimate()
 	await _wait_frames(2)
-	await _tap_joy(DIRECTOR_DEV, JOY_BUTTON_DPAD_RIGHT)
+	await _tap_joy(DIRECTOR_DEV, JOY_BUTTON_LEFT_SHOULDER)
 	await _wait_frames(3)
 	var patches := get_tree().get_nodes_in_group("flame_patches")
 	_check(patches.size() == GameConfig.FLAME_STRIP_COUNT, "flames drop a strip of existing blobs")
@@ -206,48 +183,16 @@ func _test_flame_warning_burn_and_expiry() -> void:
 	_check(get_tree().get_nodes_in_group("flame_patches").is_empty(), "burning area expires")
 
 
-func _test_lightning_haste_and_unavailable() -> void:
+func _test_lightning_removed() -> void:
 	await _start_standard_round()
 	var abilities := _abilities()
+	_check(not abilities.has_method("lightning_available"), "Lightning is removed from the ability set")
+	_check(not abilities.has_method("freeze_available"), "Freeze is removed from the ability set")
 	abilities.fill_ultimate()
-	await _wait_frames(3)
-	_check(not abilities.lightning_available(), "UP is unavailable with no enemies on screen")
-	_check(_hud().ability_popup.get_node("LightningLabel").text == "No foes", "pop-up shows UP as unavailable")
+	await _wait_frames(2)
 	await _tap_joy(DIRECTOR_DEV, JOY_BUTTON_DPAD_UP)
 	await _wait_frames(2)
-	_check(abilities.is_ready(), "lightning with no enemies does not spend the ultimate")
-
-	var director := _director()
-	director.mana = GameConfig.MANA_MAX
-	director.selected_index = 0
-	director.try_spawn("left")
-	director.mana = GameConfig.MANA_MAX
-	director.selected_index = 1
-	director.try_spawn("right")
-	await _wait_frames(3)
-	_check(abilities.lightning_available(), "UP becomes available when enemies are on screen")
-	await _tap_joy(DIRECTOR_DEV, JOY_BUTTON_DPAD_UP)
-	await _wait_frames(2)
-	_check(abilities.ultimate < 1.0 and not abilities.is_ready(), "lightning spends the ultimate when enemies are present")
-
-	var zombie: Node = null
-	var robot: Node = null
-	for enemy in get_tree().get_nodes_in_group("enemies"):
-		if enemy.has_method("is_sitting_on_pickup"):
-			robot = enemy
-		else:
-			zombie = enemy
-	_check(zombie != null and zombie.haste_left > 4.5, "lightning hastes the Zombie")
-	_check(robot != null and robot.haste_left > 4.5, "lightning hastes the Robot")
-	_check(is_equal_approx(zombie.current_move_speed(), GameConfig.GOBLIN_SPEED * 1.5), "hasted Zombie moves at 1.5 times speed")
-	zombie.apply_lightning_haste()
-	_check(is_equal_approx(zombie.current_move_speed(), GameConfig.GOBLIN_SPEED * 1.5), "repeat lightning does not multiply speed")
-	_check(zombie.haste_left > 4.8, "repeat lightning restarts the timer")
-
-	await _wait_seconds(GameConfig.LIGHTNING_DURATION + 0.12)
-	if is_instance_valid(zombie):
-		_check(zombie.haste_left <= 0.05, "lightning haste expires")
-		_check(is_equal_approx(zombie.current_move_speed(), GameConfig.GOBLIN_SPEED), "Zombie returns to normal speed")
+	_check(abilities.is_ready(), "D-pad Up does not cast Lightning")
 
 
 func _test_horde_wave() -> void:
@@ -257,21 +202,21 @@ func _test_horde_wave() -> void:
 	var mana_before: float = director.mana
 	abilities.fill_ultimate()
 	await _wait_frames(2)
-	await _tap_joy(DIRECTOR_DEV, JOY_BUTTON_DPAD_DOWN)
+	director.aim_at_named_edge("left")
+	await _tap_joy(DIRECTOR_DEV, JOY_BUTTON_RIGHT_SHOULDER)
 	await _wait_frames(2)
 	_check(_enemy_count() >= 1, "horde starts arriving immediately")
 	_check(_enemy_count() < GameConfig.HORDE_COUNT, "horde zombies do not all stack on the first frame")
 	_check(abilities.ultimate < 1.0 and not abilities.is_ready(), "horde spends only the ultimate bar")
-	await _wait_seconds(GameConfig.HORDE_ARRIVAL_TIME + 0.2)
-	_check(_enemy_count() == GameConfig.HORDE_COUNT, "horde spawns exactly 10 Zombies")
+	await _wait_seconds(GameConfig.HORDE_ARRIVAL_TIME + 0.25)
+	_check(_enemy_count() == GameConfig.HORDE_COUNT, "horde spawns exactly 30 Zombies")
 	_check(director.mana + 0.2 >= mana_before, "horde costs no mana")
-	_check(abilities.last_horde_edge in ["top", "right", "bottom", "left"], "horde records the chosen side")
-	_check(abilities.horde_spawn_positions.size() == GameConfig.HORDE_COUNT, "horde records 10 spawn points")
-	var same_side := true
+	_check(abilities.horde_spawn_positions.size() == GameConfig.HORDE_COUNT, "horde records 30 spawn points")
+	var near_marker := true
 	for pos in abilities.horde_spawn_positions:
-		if not _spawn_matches_edge(pos, abilities.last_horde_edge):
-			same_side = false
-	_check(same_side, "all horde Zombies arrive from the same side")
+		if pos.distance_to(director.aim_position) > 220.0:
+			near_marker = false
+	_check(near_marker, "horde Zombies arrive from the aim marker")
 	var small_horde := true
 	for enemy in get_tree().get_nodes_in_group("enemies"):
 		if enemy.has_method("is_sitting_on_pickup"):
@@ -291,7 +236,7 @@ func _test_unavailable_does_not_spend() -> void:
 	await _wait_frames(2)
 	await _tap_joy(DIRECTOR_DEV, JOY_BUTTON_DPAD_UP)
 	await _wait_frames(2)
-	_check(abilities.popup_visible and abilities.is_ready(), "unavailable UP leaves the pop-up and the full bar")
+	_check(abilities.popup_visible and abilities.is_ready(), "D-pad leaves the ready prompt and the full bar")
 
 
 func _test_pause_and_round_reset() -> void:
@@ -311,7 +256,7 @@ func _test_pause_and_round_reset() -> void:
 	_check(abilities.ultimate > paused_value, "ultimate resumes after reconnect")
 
 	abilities.fill_ultimate()
-	await _tap_joy(DIRECTOR_DEV, JOY_BUTTON_DPAD_RIGHT)
+	await _tap_joy(DIRECTOR_DEV, JOY_BUTTON_LEFT_SHOULDER)
 	await _wait_frames(2)
 	_check(get_tree().get_nodes_in_group("flame_patches").size() == GameConfig.FLAME_STRIP_COUNT, "flame strip is active before the round ends")
 	_arena().on_objective_collected()
@@ -353,7 +298,7 @@ func _test_flame_and_frozen_hits_leave_splats() -> void:
 	player.global_position = Vector2(280, 480)
 	abilities.fill_ultimate()
 	await _wait_frames(2)
-	await _tap_joy(DIRECTOR_DEV, JOY_BUTTON_DPAD_RIGHT)
+	await _tap_joy(DIRECTOR_DEV, JOY_BUTTON_LEFT_SHOULDER)
 	await _wait_frames(3)
 	var patches := get_tree().get_nodes_in_group("flame_patches")
 	_check(patches.size() == GameConfig.FLAME_STRIP_COUNT, "flame splat check starts with a strip of blobs")
@@ -371,22 +316,19 @@ func _test_flame_and_frozen_hits_leave_splats() -> void:
 	abilities = _abilities()
 	abilities.fill_ultimate()
 	await _wait_frames(2)
-	await _tap_joy(DIRECTOR_DEV, JOY_BUTTON_DPAD_LEFT)
-	await _wait_frames(2)
-	_check(player.is_frozen(), "Champion is frozen before the enemy hit")
 	var director := _director()
 	director.mana = GameConfig.MANA_MAX
 	director.selected_index = 0
 	director.try_spawn("left")
 	await _wait_frames(3)
 	var zombie := _latest_enemy()
-	_check(zombie != null, "a Zombie is present for the frozen hit")
+	_check(zombie != null, "a Zombie is present for the enemy hit splat")
 	if zombie != null:
 		player.invuln_left = 0.0
 		zombie.global_position = player.global_position
 		await _wait_physics(4)
-		_check(player.lives == GameConfig.PLAYER_LIVES - 1, "an enemy can hurt the frozen Champion")
-		_check(arena.splat_layer.splats_of_kind("player_hit").size() == 1, "a heart lost to an enemy while frozen leaves a red hit splat")
+		_check(player.lives == GameConfig.PLAYER_LIVES - 1, "an enemy can hurt the Champion")
+		_check(arena.splat_layer.splats_of_kind("player_hit").size() == 1, "a heart lost to an enemy leaves a red hit splat")
 
 	await _start_standard_round()
 	player = _player()
@@ -396,7 +338,7 @@ func _test_flame_and_frozen_hits_leave_splats() -> void:
 	player.global_position = Vector2(300, 500)
 	abilities.fill_ultimate()
 	await _wait_frames(2)
-	await _tap_joy(DIRECTOR_DEV, JOY_BUTTON_DPAD_RIGHT)
+	await _tap_joy(DIRECTOR_DEV, JOY_BUTTON_LEFT_SHOULDER)
 	await _wait_frames(3)
 	patches = get_tree().get_nodes_in_group("flame_patches")
 	_check(patches.size() == GameConfig.FLAME_STRIP_COUNT, "flame death check starts with a strip of blobs")
@@ -440,6 +382,7 @@ func _goto_title() -> void:
 
 
 func _start_standard_round() -> void:
+	Session.set_match_mode(Session.MODE_SINGLE)
 	await _goto_title()
 	await _tap_joy(PLAYER_DEV, JOY_BUTTON_A)
 	await _tap_joy(DIRECTOR_DEV, JOY_BUTTON_B)

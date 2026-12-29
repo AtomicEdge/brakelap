@@ -82,6 +82,7 @@ func _test_toggle_and_no_role_clash() -> void:
 	await _tap_key(KEY_LEFT)
 	_check(ResolutionSettings.current_size == Vector2i(3840, 2160), "keyboard Left cycles the resolution")
 
+	Session.set_match_mode(Session.MODE_SINGLE)
 	await _tap_joy(0, JOY_BUTTON_A)
 	_check(Session.player_device == 0, "A still joins as Champion after using the resolution toggle")
 	await _tap_joy(1, JOY_BUTTON_B)
@@ -215,6 +216,7 @@ func _goto_title() -> void:
 
 
 func _start_standard_round() -> void:
+	Session.set_match_mode(Session.MODE_SINGLE)
 	await _goto_title()
 	await _tap_joy(0, JOY_BUTTON_A)
 	await _tap_joy(1, JOY_BUTTON_B)

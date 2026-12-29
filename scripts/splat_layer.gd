@@ -23,6 +23,8 @@ func _ready() -> void:
 	z_as_relative = true
 	y_sort_enabled = false
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	# Apply once on the layer so overlapping marks and droplets share one opacity.
+	modulate = Color(1.0, 1.0, 1.0, GameConfig.SPLAT_OPACITY)
 	add_to_group("splat_layer")
 	_load_textures()
 	_setup_bake()

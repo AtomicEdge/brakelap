@@ -7,11 +7,15 @@ extends "res://scripts/enemy.gd"
 var _sit_target: Node2D = null
 var _shot_cooldown: float = 0.0
 var shots_fired: int = 0
+var armour: int = 0
+var max_armour: int = 0
 
 
 func _ready() -> void:
 	health = GameConfig.TANK_HEALTH
 	max_health = GameConfig.TANK_HEALTH
+	armour = GameConfig.TANK_ARMOUR
+	max_armour = GameConfig.TANK_ARMOUR
 	move_speed = GameConfig.TANK_SPEED
 	body_radius = GameConfig.TANK_RADIUS
 	character_kind = "robot"
@@ -42,6 +46,24 @@ func _update_ai(_delta: float) -> void:
 	if offset.length() < 1.0:
 		offset = goal - global_position
 	velocity = offset.normalized() * current_move_speed()
+
+
+func armour_protects() -> bool:
+	return armour > 0 and not is_overlapping_gem()
+
+
+func take_damage(amount: int) -> void:
+	if defeated:
+		return
+	if armour_protects():
+		var absorbed := mini(armour, amount)
+		armour -= absorbed
+		amount -= absorbed
+		hit_flash = GameConfig.ENEMY_HIT_FLASH
+		queue_redraw()
+		if amount <= 0:
+			return
+	super.take_damage(amount)
 
 
 func is_overlapping_gem() -> bool:
@@ -137,12 +159,21 @@ func _draw() -> void:
 	super._draw()
 	if defeated:
 		return
-	# Health pips above the Robot's head so the Player can see it is shootable.
+	# Grey armour sits above the halved health bar. On a gem the armour goes see-through.
 	var pip_w := 5.0
 	var gap := 2.0
-	var total_w := float(max_health) * pip_w + float(max_health - 1) * gap
-	var start_x := -total_w * 0.5
+	var health_w := float(max_health) * pip_w + float(max_health - 1) * gap
+	var armour_w := float(max_armour) * pip_w + float(maxi(max_armour - 1, 0)) * gap
 	var head_y := GameConfig.TANK_RADIUS - 182.0 * GameConfig.ROBOT_DRAW_SCALE - 10.0
+	var armour_y := head_y - 9.0
+	var armour_start := -armour_w * 0.5
+	var armour_alpha := 0.38 if is_overlapping_gem() else 1.0
+	for i in range(max_armour):
+		var ax := armour_start + float(i) * (pip_w + gap)
+		draw_rect(Rect2(ax - 1.0, armour_y - 1.0, pip_w + 2.0, 7.0), Color(0.10, 0.10, 0.11, 0.85 * armour_alpha), true)
+		var armour_col := Color(0.72, 0.74, 0.76, armour_alpha) if i < armour else Color(0.28, 0.28, 0.30, 0.7 * armour_alpha)
+		draw_rect(Rect2(ax, armour_y, pip_w, 5.0), armour_col, true)
+	var start_x := -health_w * 0.5
 	for i in range(max_health):
 		var x := start_x + float(i) * (pip_w + gap)
 		draw_rect(Rect2(x - 1.0, head_y - 1.0, pip_w + 2.0, 7.0), Color(0.11, 0.08, 0.09, 1.0), true)
