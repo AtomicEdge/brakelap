@@ -272,6 +272,16 @@ func _test_horde_wave() -> void:
 		if not _spawn_matches_edge(pos, abilities.last_horde_edge):
 			same_side = false
 	_check(same_side, "all horde Zombies arrive from the same side")
+	var small_horde := true
+	for enemy in get_tree().get_nodes_in_group("enemies"):
+		if enemy.has_method("is_sitting_on_pickup"):
+			continue
+		if not is_equal_approx(float(enemy.draw_scale), GameConfig.ZOMBIE_DRAW_SCALE) or not is_equal_approx(float(enemy.body_radius), GameConfig.GOBLIN_RADIUS):
+			small_horde = false
+		var horde_shape := enemy.get_node("CollisionShape2D").shape as CircleShape2D
+		if horde_shape == null or not is_equal_approx(horde_shape.radius, GameConfig.GOBLIN_RADIUS):
+			small_horde = false
+	_check(small_horde, "horde Zombies use the same small sprite and collision as A-button Zombies")
 
 
 func _test_unavailable_does_not_spend() -> void:

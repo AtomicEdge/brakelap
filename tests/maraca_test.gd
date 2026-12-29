@@ -69,6 +69,11 @@ func _test_freeze_and_no_contact() -> void:
 	director.selected_index = 0
 	_check(director.try_spawn("left"), "spawn zombie for freeze test")
 	var zombie := _latest_enemy()
+	var hold_index := 0
+	for enemy in get_tree().get_nodes_in_group("enemies"):
+		if enemy is Node2D and not enemy.has_method("is_sitting_on_pickup"):
+			(enemy as Node2D).global_position = Vector2(500.0 + float(hold_index) * 14.0, 420.0)
+			hold_index += 1
 	zombie.global_position = Vector2(500, 420)
 	await _collect_maraca()
 	_check(_party().is_dancing(), "collecting the maraca starts the dance")

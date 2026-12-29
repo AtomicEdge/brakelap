@@ -94,17 +94,6 @@ func try_spawn(edge: String) -> bool:
 	return try_spawn_type(edge, selected_index)
 
 
-func living_normal_enemy_count() -> int:
-	var count := 0
-	for enemy in get_tree().get_nodes_in_group("enemies"):
-		if enemy.has_method("is_living"):
-			if enemy.is_living():
-				count += 1
-		elif is_instance_valid(enemy):
-			count += 1
-	return count
-
-
 func try_place_barrier(edge: String) -> bool:
 	if _arena == null:
 		return false
@@ -198,11 +187,6 @@ func try_spawn_type(edge: String, type_index: int) -> bool:
 		fail_feedback_left = GameConfig.MANA_FAIL_FEEDBACK_TIME
 		spawn_failed.emit(last_fail_reason)
 		return false
-	if living_normal_enemy_count() >= GameConfig.NORMAL_ENEMY_CAP:
-		last_fail_reason = "Too many enemies"
-		fail_feedback_left = GameConfig.MANA_FAIL_FEEDBACK_TIME
-		spawn_failed.emit(last_fail_reason)
-		return false
 
 	var info := EnemyCatalog.get_type(type_index)
 	var scene_path := String(info.get("scene_path", ""))
@@ -218,21 +202,77 @@ func try_spawn_type(edge: String, type_index: int) -> bool:
 	selected_index = type_index
 	selection_changed.emit(selected_index)
 
+	if type_index == 0:
+		_spawn_regular_zombie_group(packed, spawn_position_for_edge(edge))
+		play_zombie_spawn_sound()
+	else:
+		var enemy := _spawn_enemy_at(packed, spawn_position_for_edge(edge), GameConfig.TANK_RADIUS)
+		if enemy == null:
+			return false
+		play_robot_spawn_sound()
+	return true
+
+
+func _spawn_regular_zombie_group(packed: PackedScene, origin: Vector2) -> void:
+	## One A press drops a small group at the chosen edge, spread so they do not overlap.
+	var placed: Array[Vector2] = []
+	for offset in _zombie_group_offsets():
+		var enemy := _spawn_enemy_at(packed, origin + offset, GameConfig.GOBLIN_RADIUS, placed)
+		if enemy is Node2D:
+			placed.append((enemy as Node2D).global_position)
+
+
+func _zombie_group_offsets() -> Array[Vector2]:
+	var offsets: Array[Vector2] = []
+	var count := maxi(GameConfig.ZOMBIE_GROUP_COUNT, 1)
+	var spread := GameConfig.ZOMBIE_GROUP_SPREAD
+	if count == 1:
+		offsets.append(Vector2.ZERO)
+		return offsets
+	for i in range(count):
+		var ang := -PI * 0.5 + float(i) * TAU / float(count)
+		offsets.append(Vector2(cos(ang), sin(ang)) * spread)
+	return offsets
+
+
+func _spawn_enemy_at(packed: PackedScene, pos: Vector2, fallback_radius: float, occupied: Array[Vector2] = []) -> Node:
+	if packed == null or _arena == null:
+		return null
 	var enemy: Node = packed.instantiate()
 	_arena.add_child(enemy)
 	if enemy is Node2D:
-		var radius := GameConfig.GOBLIN_RADIUS
+		var radius := fallback_radius
 		if enemy.get("body_radius") != null:
 			radius = float(enemy.get("body_radius"))
-		(enemy as Node2D).global_position = WallLayout.nudge_clear(spawn_position_for_edge(edge), radius, false)
+		(enemy as Node2D).global_position = _clear_spawn_position(pos, radius, occupied)
 	if enemy.has_method("setup_from_arena") and _arena.has_method("get_player"):
 		enemy.setup_from_arena(_arena.get_player())
 	_spawn_fx(enemy)
-	if type_index == 0:
-		play_zombie_spawn_sound()
-	elif type_index == 1:
-		play_robot_spawn_sound()
 	enemy_spawned.emit(enemy)
+	return enemy
+
+
+func _clear_spawn_position(pos: Vector2, radius: float, occupied: Array[Vector2]) -> Vector2:
+	var candidate := WallLayout.nudge_clear(pos, radius, false)
+	if occupied.is_empty():
+		return candidate
+	var min_sep := radius * 2.0 + 1.0
+	if _separated_from(candidate, occupied, min_sep) and not WallLayout.circle_hits_blocker(candidate, radius, false):
+		return candidate
+	for step in range(1, 10):
+		var dist := min_sep * float(step)
+		for dir_i in range(8):
+			var ang := float(dir_i) * TAU / 8.0
+			var trial := WallLayout.nudge_clear(candidate + Vector2(cos(ang), sin(ang)) * dist, radius, false)
+			if _separated_from(trial, occupied, min_sep) and not WallLayout.circle_hits_blocker(trial, radius, false):
+				return trial
+	return candidate
+
+
+func _separated_from(pos: Vector2, occupied: Array[Vector2], min_sep: float) -> bool:
+	for other in occupied:
+		if pos.distance_to(other) < min_sep:
+			return false
 	return true
 
 
@@ -266,9 +306,10 @@ func play_zombie_spawn_sound() -> void:
 
 
 func play_horde_spawn_sounds() -> void:
-	## Horde still drops 10 Zombies, but only a few staggered spawn voices play.
+	## Horde still drops 10 Zombies, with 5 or 6 staggered spawn voices.
+	var count := randi_range(GameConfig.HORDE_SPAWN_SFX_COUNT_MIN, GameConfig.HORDE_SPAWN_SFX_COUNT_MAX)
 	play_zombie_spawn_sound()
-	_horde_sfx_left = maxi(GameConfig.HORDE_SPAWN_SFX_COUNT - 1, 0)
+	_horde_sfx_left = maxi(count - 1, 0)
 	_horde_sfx_timer = 0.0
 
 
@@ -361,15 +402,7 @@ func spawn_free_zombie_at(pos: Vector2) -> Node:
 	var packed: PackedScene = load("res://scenes/goblin.tscn")
 	if packed == null:
 		return null
-	var enemy: Node = packed.instantiate()
-	_arena.add_child(enemy)
-	if enemy is Node2D:
-		(enemy as Node2D).global_position = WallLayout.nudge_clear(pos, GameConfig.GOBLIN_RADIUS, false)
-	if enemy.has_method("setup_from_arena") and _arena.has_method("get_player"):
-		enemy.setup_from_arena(_arena.get_player())
-	_spawn_fx(enemy)
-	enemy_spawned.emit(enemy)
-	return enemy
+	return _spawn_enemy_at(packed, pos, GameConfig.GOBLIN_RADIUS)
 
 
 func spawn_position_for_edge(edge: String) -> Vector2:

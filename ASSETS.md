@@ -136,7 +136,7 @@ These clips are original voice recordings by the project owner, already trimmed 
 
 ## Zombie spawn sounds
 
-These clips are original voice recordings by the project owner, already trimmed and peak-normalised to -3.0 dB as 44.1 kHz 16-bit mono WAV. A normal Zombie spawn plays one clip at random and avoids repeating the same clip twice in a row. The D-pad horde plays only 2–3 staggered clips so ten voices do not stack on the same frame.
+These clips are original voice recordings by the project owner, already trimmed and peak-normalised to -3.0 dB as 44.1 kHz 16-bit mono WAV. A normal Zombie spawn plays one clip at random and avoids repeating the same clip twice in a row, even though that press drops three small Zombies. The D-pad horde plays 5 or 6 staggered clips, chosen at random each use, so ten voices do not stack on the same frame. The spawn player pool is large enough that those overlapping clips do not cut each other off.
 
 | File | Use |
 | --- | --- |

@@ -38,8 +38,10 @@ const BARRIER_BORDER_COLOR := Color(1.0, 0.86, 0.42, 1.0)
 
 # --- Toon character drawing and animation ---
 # Scales fit the HD Kenney poses to readable arena sizes. Robot stays the big one.
+# Every Zombie, including Horde Zombies, is one third of the original size.
 const PLAYER_DRAW_SCALE := 0.30
-const ZOMBIE_DRAW_SCALE := 0.30
+const ZOMBIE_SIZE_SCALE := 1.0 / 3.0
+const ZOMBIE_DRAW_SCALE := 0.30 * ZOMBIE_SIZE_SCALE
 const ROBOT_DRAW_SCALE := 0.44
 const PLAYER_MOVE_FPS := 12.0
 const ZOMBIE_MOVE_FPS := 14.0
@@ -133,7 +135,6 @@ const MANA_MAX := 90.0
 const MANA_START := 42.0
 const MANA_RECHARGE_PER_SEC := 9.0
 const MANA_FAIL_FEEDBACK_TIME := 0.85
-const NORMAL_ENEMY_CAP := 7
 const SPAWN_EDGE_INSET := 34.0
 const SPAWN_EDGE_PADDING := 90.0
 ## Extra horizontal pull so the four corner spawns sit more evenly on the 16:9 rim.
@@ -141,10 +142,14 @@ const SPAWN_CORNER_INSET_X := 210.0
 const OVERLORD_STICK_DEADZONE := 0.38
 
 # --- Zombie (fast chaser; catalog id remains goblin) ---
+# A-button spawns drop a group of small Zombies for one mana charge.
+# Horde Zombies use the same small size and still arrive as 10 singles.
 const GOBLIN_SPEED := 198.0
 const GOBLIN_HEALTH := 1
 const GOBLIN_MANA_COST := 18.0
-const GOBLIN_RADIUS := 16.0
+const GOBLIN_RADIUS := 16.0 * ZOMBIE_SIZE_SCALE
+const ZOMBIE_GROUP_COUNT := 3
+const ZOMBIE_GROUP_SPREAD := 12.0
 
 # --- Robot (slow blocker; catalog id remains tank) ---
 const TANK_SPEED := 74.0
@@ -226,7 +231,9 @@ const CHAMPION_SHOT_CLIPS: PackedStringArray = [
 ]
 const CHAMPION_SHOT_PLAYER_COUNT := 4
 
-# Zombie spawn voice clips. Horde bursts play only a few staggered voices.
+# Zombie spawn voice clips. A regular spawn plays one voice. Horde bursts play
+# 5 or 6 staggered voices, chosen at random each use. The player pool is large
+# enough that those clips can overlap without cutting each other off.
 const ZOMBIE_SPAWN_CLIPS: PackedStringArray = [
 	"res://assets/audio/zombie_spawn_01.wav",
 	"res://assets/audio/zombie_spawn_02.wav",
@@ -235,8 +242,9 @@ const ZOMBIE_SPAWN_CLIPS: PackedStringArray = [
 	"res://assets/audio/zombie_spawn_05.wav",
 	"res://assets/audio/zombie_spawn_06.wav",
 ]
-const ZOMBIE_SPAWN_PLAYER_COUNT := 3
-const HORDE_SPAWN_SFX_COUNT := 3
+const ZOMBIE_SPAWN_PLAYER_COUNT := 6
+const HORDE_SPAWN_SFX_COUNT_MIN := 5
+const HORDE_SPAWN_SFX_COUNT_MAX := 6
 const HORDE_SPAWN_SFX_GAP := 0.16
 
 # Robot spawn voice clips.

@@ -222,25 +222,25 @@ func _test_anti_spam_and_horde() -> void:
 	_check(GameConfig.TANK_MANA_COST >= 40.0, "Robot mana cost stays a committed spend")
 	_check(GameConfig.MANA_RECHARGE_PER_SEC <= 10.0, "mana recharge is slower than the old spam rate")
 	_check(GameConfig.MANA_START < GameConfig.GOBLIN_MANA_COST * 3.0, "starting mana cannot dump a cheap opening swarm")
-	_check(GameConfig.NORMAL_ENEMY_CAP >= 6 and GameConfig.NORMAL_ENEMY_CAP <= 8, "normal spawns have a sensible active-enemy cap")
 	_check(GameConfig.BARRIER_MANA_COST >= 25.0 and GameConfig.BARRIER_MANA_COST <= 30.0, "barrier cost sits in the requested mana band")
 	_check(GameConfig.BARRIER_DURATION >= 4.0 and GameConfig.BARRIER_DURATION <= 5.0, "barrier lasts 4-5 seconds")
 
 	await _start_standard_round()
 	var director := _director()
 	director.mana = GameConfig.MANA_MAX
-	for i in range(GameConfig.NORMAL_ENEMY_CAP):
+	for i in range(4):
 		director.mana = GameConfig.MANA_MAX
-		_check(director.try_spawn("top" if i % 2 == 0 else "bottom"), "normal spawn %d stays under the cap" % (i + 1))
-	director.mana = GameConfig.MANA_MAX
-	_check(not director.try_spawn("left"), "normal spawn is refused at the active-enemy cap")
-	_check(director.last_fail_reason == "Too many enemies", "cap refusal is reported clearly")
+		_check(director.try_spawn("top" if i % 2 == 0 else "bottom"), "normal spawn %d succeeds while mana remains" % (i + 1))
+	_check(get_tree().get_nodes_in_group("enemies").size() > 7, "A/B spawns continue well past 7 enemies when mana allows")
+	director.mana = 0.0
+	_check(not director.try_spawn("left"), "normal spawn is still refused when mana is empty")
+	_check(director.last_fail_reason == "Not enough mana", "empty mana remains the spawn limit")
 
 	var abilities := _abilities()
 	abilities.fill_ultimate()
 	_check(abilities.try_use("horde"), "D-pad horde still works as the ultimate burst")
 	await _wait_seconds(GameConfig.HORDE_ARRIVAL_TIME + 0.15)
-	_check(get_tree().get_nodes_in_group("enemies").size() >= GameConfig.NORMAL_ENEMY_CAP + 8, "horde still delivers the 10-Zombie burst past the normal cap")
+	_check(get_tree().get_nodes_in_group("enemies").size() >= 4 * GameConfig.ZOMBIE_GROUP_COUNT + GameConfig.HORDE_COUNT, "horde still delivers the 10-Zombie burst")
 
 
 func _test_gem_countdown_pressure() -> void:
@@ -357,9 +357,13 @@ func _test_zombie_spawn_clips() -> void:
 	await _start_standard_round()
 	var director := _director()
 	_check(director.get_node_or_null("ZombieSpawnPlayer0") != null, "Overlord has a pool of Zombie spawn audio players")
-	_check(director.get_node_or_null("ZombieSpawnPlayer2") != null, "Zombie spawn pool has three overlapping players")
+	_check(director.get_node_or_null("ZombieSpawnPlayer5") != null, "Zombie spawn pool has six overlapping players")
+	_check(GameConfig.ZOMBIE_SPAWN_PLAYER_COUNT >= GameConfig.HORDE_SPAWN_SFX_COUNT_MAX, "Zombie spawn pool can overlap a full horde voice burst")
+	_check(GameConfig.HORDE_SPAWN_SFX_COUNT_MIN == 5 and GameConfig.HORDE_SPAWN_SFX_COUNT_MAX == 6, "horde spawn voices are tuned to 5 or 6")
 	director.mana = GameConfig.MANA_MAX
+	var plays_before_group: int = director.zombie_spawn_sfx_plays
 	_check(director.try_spawn_type("top", 0), "Zombie spawn succeeds for the audio check")
+	_check(director.zombie_spawn_sfx_plays == plays_before_group + 1, "a three-Zombie press plays one spawn clip")
 	_check(director.last_zombie_spawn_clip_path in GameConfig.ZOMBIE_SPAWN_CLIPS, "spawning a Zombie selects a clip from the pool")
 	_check(director.last_zombie_spawn_clip_index >= 0 and director.last_zombie_spawn_clip_index < 6, "Zombie spawn clip index stays inside the pool")
 	var first_index: int = director.last_zombie_spawn_clip_index
@@ -375,9 +379,9 @@ func _test_zombie_spawn_clips() -> void:
 	var plays_before_horde: int = director.zombie_spawn_sfx_plays
 	abilities.fill_ultimate()
 	_check(abilities.try_use("horde"), "horde can start for the spawn-audio cap check")
-	await _wait_seconds(GameConfig.HORDE_ARRIVAL_TIME + GameConfig.HORDE_SPAWN_SFX_GAP * 3.0 + 0.12)
+	await _wait_seconds(GameConfig.HORDE_ARRIVAL_TIME + GameConfig.HORDE_SPAWN_SFX_GAP * float(GameConfig.HORDE_SPAWN_SFX_COUNT_MAX) + 0.12)
 	var horde_plays: int = director.zombie_spawn_sfx_plays - plays_before_horde
-	_check(horde_plays >= 2 and horde_plays <= 3, "horde plays only 2-3 staggered Zombie spawn clips")
+	_check(horde_plays >= GameConfig.HORDE_SPAWN_SFX_COUNT_MIN and horde_plays <= GameConfig.HORDE_SPAWN_SFX_COUNT_MAX, "horde plays 5-6 staggered Zombie spawn clips")
 	_check(get_tree().get_nodes_in_group("enemies").size() >= 10, "horde still drops the full Zombie burst")
 
 

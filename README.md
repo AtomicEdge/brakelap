@@ -54,11 +54,11 @@ The Champion has 5 lives and a short invulnerability flash after a hit. A hit le
 | Action | Xbox controller |
 | --- | --- |
 | Point at one of 8 edge spawns, or a barrier lane | Left stick |
-| Spawn a Zombie at the pointed spawn | A |
+| Spawn three small Zombies at the pointed spawn | A |
 | Spawn a Robot at the pointed spawn | B |
 | Place a temporary barrier in the pointed lane | X |
 
-The eight spawns sit around the arena rim: top, top-right, right, bottom-right, bottom, bottom-left, left, and top-left. The four corner spawns are pulled slightly inward so the points are more evenly spread on the 16:9 edge. Nothing on screen marks where the Overlord is pointing. If the stick is neutral, the last pointed direction stays, starting at the top. Spawning spends mana. Mana recharges over time. If there is not enough mana, the spawn is refused and the HUD flashes. Normal A/B spawns also stop at an active-enemy cap; the D-pad horde still drops its full burst. A maraca dance does not change spawn cost or cooldown.
+The eight spawns sit around the arena rim: top, top-right, right, bottom-right, bottom, bottom-left, left, and top-left. The four corner spawns are pulled slightly inward so the points are more evenly spread on the 16:9 edge. Nothing on screen marks where the Overlord is pointing. If the stick is neutral, the last pointed direction stays, starting at the top. Spawning spends mana. Mana recharges over time. If there is not enough mana, the spawn is refused and the HUD flashes. Mana is the only limit on A/B spawns. A maraca dance does not change spawn cost or cooldown.
 
 **X** places a temporary colour-block barrier in the lane chosen by the left stick. It costs mana, lasts a few seconds, and at most two barriers can be up at once. The barrier never appears on top of the Champion. It blocks the Champion's movement and shots, then fades so both players can see it drop.
 
@@ -69,7 +69,7 @@ The Overlord also has a separate **ultimate** bar. It starts empty each round an
 | Freeze | Left | Freezes the Champion for 1.5 seconds. The Champion cannot move or shoot, but can still be hurt. After thaw, freeze is unavailable for 3 seconds. |
 | Flames | Right | Marks a strip of spots for 1 second, then burns a line of the existing flame blobs across part of the arena for 6 seconds. Each blob is about 4.5 Champion widths across. Touching the fire costs a heart under the normal hit rules. Enemies are unharmed. |
 | Lightning | Up | Strikes every living enemy. They move at 1.5 times normal speed for 5 seconds, with crackling sparks. A second strike restarts the timer and does not stack. Unavailable when no enemies are on screen. |
-| Horde | Down | Spawns exactly 10 Zombies from one random side, spaced out over about 1 second. |
+| Horde | Down | Spawns exactly 10 small Zombies from one random side, spaced out over about 1 second. |
 
 An unavailable ability does not spend the ultimate bar. Only the Overlord’s own controller can pick an ability. The Champion’s D-pad still moves the Champion. Title-screen D-pad left / right still changes resolution only, and only while the title screen is showing.
 
@@ -77,7 +77,7 @@ The ultimate bar pauses with the game and resets on a win, loss, replay, or retu
 
 Enemy types in this build:
 
-- **Zombie** — fast, fragile, chases the Champion.
+- **Zombie** — fast, fragile, chases the Champion. Each A press drops three small Zombies, one third of the original size, for one 18-mana charge. Horde Zombies are the same small size.
 - **Robot** — slow and tough. Walks onto an uncollected objective or cuts off the Champion’s path. While a Robot is overlapping a gem, it shoots toward the Champion once every 1 second. Those shots cost a heart and leave a red blood splat, using the normal invulnerability frames. Robots can be shot, so sitting on a pickup is an obstacle, not a dead end.
 
 ### Keyboard fallback (testing)
@@ -104,10 +104,10 @@ All gameplay numbers live in [`scripts/game_config.gd`](scripts/game_config.gd):
 
 - Champion speed, lives, invulnerability, fire rate, powered fire rate
 - Bullet speed and lifetime
-- Mana maximum, starting mana, recharge rate, fail-feedback time, and the normal active-enemy cap
+- Mana maximum, starting mana, recharge rate, and fail-feedback time
 - Overlord barrier cost, duration, fade, and maximum active count
 - Overlord ultimate fill time, freeze duration and immunity, flame size / warning / burn time, lightning speed and duration, and horde count
-- Zombie and Robot speed, health, and mana cost
+- Zombie and Robot speed, health, and mana cost, plus Zombie size, A-press group count, and group spread
 - Gem countdown range, wall layouts, and far-side gem spawn bias
 - Character draw scales and animation frame lists / speeds
 - Power-up duration and respawn time

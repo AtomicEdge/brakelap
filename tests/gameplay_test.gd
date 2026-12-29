@@ -31,6 +31,7 @@ func _run() -> void:
 	await _test_spawn_from_all_edges()
 	await _test_enemy_type_switching()
 	await _test_mana_spend_recharge_and_refusal()
+	await _test_small_zombie_group_spawn()
 	await _test_goblin_chase_and_tank_sit()
 	await _test_lives_invuln_and_lose()
 	await _test_collect_all_objectives_and_win()
@@ -166,7 +167,7 @@ func _test_enemy_type_switching() -> void:
 	var robot := _latest_enemy()
 	_check(robot != null and robot.has_method("is_sitting_on_pickup"), "B spawns a Robot")
 	await _tap_joy(PLAYER_DEV, JOY_BUTTON_B)
-	_check(_enemy_count() == 2, "Champion B does not spawn enemies")
+	_check(_enemy_count() == GameConfig.ZOMBIE_GROUP_COUNT + 1, "Champion B does not spawn enemies")
 
 
 func _test_mana_spend_recharge_and_refusal() -> void:
@@ -193,6 +194,50 @@ func _test_mana_spend_recharge_and_refusal() -> void:
 	_check(_enemy_count() == enemies_before, "spawn refused when mana is empty")
 	_check(director.last_fail_reason == "Not enough mana", "empty mana reports clear failure feedback")
 	_check(director.fail_feedback_left > 0.0, "fail feedback stays visible briefly")
+
+
+func _test_small_zombie_group_spawn() -> void:
+	await _start_standard_round()
+	var director := _director()
+	_check(is_equal_approx(GameConfig.ZOMBIE_SIZE_SCALE, 1.0 / 3.0), "Zombie size scale is one third")
+	_check(is_equal_approx(GameConfig.ZOMBIE_DRAW_SCALE, 0.30 / 3.0), "Zombie draw scale is one third of the original")
+	_check(is_equal_approx(GameConfig.GOBLIN_RADIUS, 16.0 / 3.0), "Zombie collision radius is one third of the original")
+	_check(GameConfig.ZOMBIE_GROUP_COUNT == 3, "a regular Zombie press creates three Zombies")
+	_check(is_equal_approx(GameConfig.GOBLIN_SPEED, 198.0), "small Zombies keep the original speed")
+	_check(GameConfig.GOBLIN_HEALTH == 1, "small Zombies keep the original health")
+	_check(is_equal_approx(GameConfig.GOBLIN_MANA_COST, 18.0), "a Zombie group still costs 18 mana")
+
+	director.mana = 50.0
+	var mana_before: float = director.mana
+	var plays_before: int = director.zombie_spawn_sfx_plays
+	_check(director.try_spawn_type("left", 0), "regular Zombie group spawn succeeds")
+	_check(is_equal_approx(mana_before - director.mana, GameConfig.GOBLIN_MANA_COST), "a Zombie group spends one 18 mana charge")
+	_check(director.zombie_spawn_sfx_plays == plays_before + 1, "a Zombie group plays one spawn sound")
+	await _wait_frames(2)
+	var zombies := _living_zombies()
+	_check(zombies.size() == GameConfig.ZOMBIE_GROUP_COUNT, "one A press creates three small Zombies")
+	var min_sep := GameConfig.GOBLIN_RADIUS * 2.0
+	for zombie in zombies:
+		_check(is_equal_approx(float(zombie.draw_scale), GameConfig.ZOMBIE_DRAW_SCALE), "regular Zombie sprite uses the small draw scale")
+		_check(is_equal_approx(float(zombie.body_radius), GameConfig.GOBLIN_RADIUS), "regular Zombie body radius is the small size")
+		var shape := zombie.get_node("CollisionShape2D").shape as CircleShape2D
+		_check(shape != null and is_equal_approx(shape.radius, GameConfig.GOBLIN_RADIUS), "regular Zombie collision uses the small radius")
+		var sprite := zombie.get_node_or_null("Sprite") as Sprite2D
+		_check(sprite != null and is_equal_approx(sprite.scale.x, GameConfig.ZOMBIE_DRAW_SCALE), "regular Zombie sprite is drawn at one third size")
+		_check(not WallLayout.circle_hits_blocker(zombie.global_position, GameConfig.GOBLIN_RADIUS, false), "grouped Zombie is clear of walls")
+		_check(zombie.global_position.x < 180.0, "grouped Zombie stays at the chosen left spawn")
+	for i in range(zombies.size()):
+		for j in range(i + 1, zombies.size()):
+			_check(zombies[i].global_position.distance_to(zombies[j].global_position) >= min_sep, "grouped Zombies do not overlap")
+
+
+func _living_zombies() -> Array[Node2D]:
+	var zombies: Array[Node2D] = []
+	for enemy in get_tree().get_nodes_in_group("enemies"):
+		if enemy is Node2D and not enemy.has_method("is_sitting_on_pickup"):
+			if not enemy.has_method("is_living") or enemy.is_living():
+				zombies.append(enemy as Node2D)
+	return zombies
 
 
 func _test_goblin_chase_and_tank_sit() -> void:
@@ -474,6 +519,7 @@ func _test_sprites_animation_and_collision() -> void:
 	var goblin := _latest_enemy()
 	var goblin_shape := goblin.get_node("CollisionShape2D").shape as CircleShape2D
 	_check(goblin_shape != null and is_equal_approx(goblin_shape.radius, GameConfig.GOBLIN_RADIUS), "Zombie collision matches the drawn body radius")
+	_check(is_equal_approx(float(goblin.draw_scale), GameConfig.ZOMBIE_DRAW_SCALE), "Zombie sprite uses the small draw scale")
 	_check(goblin.has_method("current_pose") and String(goblin.current_pose()) != "", "Zombie animation pose is set")
 
 	director.mana = GameConfig.MANA_MAX

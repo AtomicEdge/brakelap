@@ -243,7 +243,7 @@ func _update_sprite() -> void:
 		var beat_now: float = float(beat_party.beat_phase()) if beat_party != null and beat_party.has_method("beat_phase") else 0.0
 		var motion := ToonAnim.dance_transform(beat_now)
 		sprite.rotation = float(motion["tilt"]) * (-1.0 if bool(choice["flip"]) else 1.0)
-		sprite.position.y = -float(motion["hop"])
+		sprite.position.y = -float(motion["hop"]) * _visual_size_scale()
 		sprite.scale = Vector2(draw_scale * float(motion["squash"]), draw_scale / float(motion["squash"]))
 
 
@@ -270,12 +270,19 @@ func _draw() -> void:
 		_draw_lightning_sparks()
 
 
+func _visual_size_scale() -> float:
+	if character_kind == "zombie":
+		return GameConfig.ZOMBIE_SIZE_SCALE
+	return 1.0
+
+
 func _draw_lightning_sparks() -> void:
+	var size_scale := _visual_size_scale()
 	for i in range(4):
 		var ang := _spark_phase + float(i) * TAU * 0.25
-		var dist := body_radius + 12.0 + 3.0 * sin(_spark_phase * 1.7 + float(i))
+		var dist := body_radius + 12.0 * size_scale + 3.0 * size_scale * sin(_spark_phase * 1.7 + float(i))
 		var pos := Vector2(cos(ang), sin(ang) * 0.85) * dist + Vector2(0.0, -body_radius * 0.4)
-		var arm := 7.0 + 1.5 * sin(_spark_phase + float(i))
+		var arm := (7.0 + 1.5 * sin(_spark_phase + float(i))) * size_scale
 		var pts := PackedVector2Array([
 			pos + Vector2(0.0, -arm),
 			pos + Vector2(arm * 0.38, 0.0),
@@ -283,4 +290,4 @@ func _draw_lightning_sparks() -> void:
 			pos + Vector2(-arm * 0.38, 0.0),
 		])
 		draw_colored_polygon(pts, Color(1.0, 0.92, 0.28, 0.95))
-		draw_circle(pos, 2.2, Color(1.0, 0.98, 0.82, 1.0))
+		draw_circle(pos, 2.2 * size_scale, Color(1.0, 0.98, 0.82, 1.0))
