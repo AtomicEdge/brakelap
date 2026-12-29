@@ -99,7 +99,7 @@ func director_just_pressed(device: int, button: JoyButton) -> bool:
 
 
 func director_left_stick(device: int) -> Vector2:
-	## Overlord pointing uses the left stick only. D-pad stays reserved for ultimates.
+	## Overlord pointing uses the left stick. D-pad is a separate 8-way aim.
 	if device == GameConfig.KEYBOARD_DIRECTOR_DEVICE:
 		return _keyboard_director_point()
 	if device < 0:
@@ -111,13 +111,32 @@ func director_left_stick(device: int) -> Vector2:
 	return _deadzone(raw, GameConfig.OVERLORD_STICK_DEADZONE)
 
 
+func director_dpad_vector(device: int) -> Vector2:
+	if device == GameConfig.KEYBOARD_DIRECTOR_DEVICE:
+		return Vector2.ZERO
+	if device < 0:
+		return Vector2.ZERO
+	var dpad := Vector2(
+		float(joy_pressed(device, JOY_BUTTON_DPAD_RIGHT)) - float(joy_pressed(device, JOY_BUTTON_DPAD_LEFT)),
+		float(joy_pressed(device, JOY_BUTTON_DPAD_DOWN)) - float(joy_pressed(device, JOY_BUTTON_DPAD_UP))
+	)
+	if dpad.length() > 1.0:
+		dpad = dpad.normalized()
+	return dpad
+
+
 func player_start_just_pressed() -> bool:
 	if Session.player_device == GameConfig.KEYBOARD_PLAYER_DEVICE:
 		return key_just_pressed(KEY_ENTER)
 	if Session.director_device == GameConfig.KEYBOARD_DIRECTOR_DEVICE and Session.player_device < 0:
 		return key_just_pressed(KEY_ENTER)
+	if Session.player1_device == GameConfig.KEYBOARD_PLAYER_DEVICE or Session.player2_device == GameConfig.KEYBOARD_DIRECTOR_DEVICE:
+		if key_just_pressed(KEY_ENTER):
+			return true
 	return joy_just_pressed(Session.player_device, JOY_BUTTON_START) \
 		or joy_just_pressed(Session.director_device, JOY_BUTTON_START) \
+		or joy_just_pressed(Session.player1_device, JOY_BUTTON_START) \
+		or joy_just_pressed(Session.player2_device, JOY_BUTTON_START) \
 		or key_just_pressed(KEY_ENTER)
 
 
@@ -171,14 +190,18 @@ func _keyboard_director_just_pressed(button: JoyButton) -> bool:
 			return key_just_pressed(KEY_X)
 		JOY_BUTTON_START:
 			return key_just_pressed(KEY_ENTER)
-		JOY_BUTTON_DPAD_LEFT:
+		JOY_BUTTON_LEFT_SHOULDER:
 			return key_just_pressed(KEY_F)
-		JOY_BUTTON_DPAD_RIGHT:
-			return key_just_pressed(KEY_H)
-		JOY_BUTTON_DPAD_UP:
-			return key_just_pressed(KEY_T)
-		JOY_BUTTON_DPAD_DOWN:
+		JOY_BUTTON_RIGHT_SHOULDER:
 			return key_just_pressed(KEY_G)
+		JOY_BUTTON_DPAD_LEFT:
+			return false
+		JOY_BUTTON_DPAD_RIGHT:
+			return false
+		JOY_BUTTON_DPAD_UP:
+			return false
+		JOY_BUTTON_DPAD_DOWN:
+			return false
 		_:
 			return false
 

@@ -25,7 +25,7 @@ var last_wall_layout: String = ""
 var current_wall_layout: String = ""
 var forced_wall_layout: String = ""
 var forced_powerup_kind: String = ""
-var match_mode: String = MODE_SINGLE
+var match_mode: String = MODE_FIVE
 var match_round: int = 0
 var player1_wins: int = 0
 var player2_wins: int = 0
@@ -34,6 +34,9 @@ var match_winner_player: int = 0
 var forced_champion_device: int = -1
 var last_round_champion_player: int = 0
 var last_round_overlord_player: int = 0
+var round_winners: Array[int] = []
+var last_round_begin_index: int = -1
+var last_round_begin_path: String = ""
 
 
 func _ready() -> void:
@@ -55,6 +58,8 @@ func reset_roles() -> void:
 
 
 func both_roles_assigned() -> bool:
+	if is_five_round():
+		return player1_device != -1 and player2_device != -1 and player1_device != player2_device
 	return player_device != -1 and director_device != -1 and player_device != director_device
 
 
@@ -90,6 +95,7 @@ func reset_match_progress() -> void:
 	match_winner_player = 0
 	last_round_champion_player = 0
 	last_round_overlord_player = 0
+	round_winners.clear()
 
 
 func device_label(device: int) -> String:
@@ -119,7 +125,19 @@ func role_of(device: int) -> String:
 	return ""
 
 
+func join_five_round_player(device: int) -> void:
+	if not is_five_round():
+		return
+	if device == player1_device or device == player2_device:
+		return
+	_note_join(device)
+	roles_changed.emit()
+
+
 func assign_player(device: int) -> void:
+	if is_five_round():
+		join_five_round_player(device)
+		return
 	if device == player_device:
 		return
 	if device == director_device:
@@ -138,6 +156,9 @@ func assign_player(device: int) -> void:
 
 
 func assign_director(device: int) -> void:
+	if is_five_round():
+		join_five_round_player(device)
+		return
 	if device == director_device:
 		return
 	if device == player_device:
@@ -211,7 +232,6 @@ func start_match() -> void:
 	if not both_roles_assigned():
 		return
 	reset_match_progress()
-	IntroAudio.play_intro()
 	start_round()
 
 
@@ -263,6 +283,7 @@ func finish_round(winner: String) -> void:
 				match_winner_player = 0
 	_clear_disconnect_pause()
 	get_tree().paused = false
+	# Every round, including five-round play, shows the slam presentation first.
 	call_deferred("_show_result")
 
 
@@ -302,8 +323,11 @@ func _assign_round_roles() -> void:
 	var champion := player1_device
 	if forced_champion_device == player1_device or forced_champion_device == player2_device:
 		champion = forced_champion_device
-	elif randi() % 2 == 0:
-		champion = player2_device
+	elif match_round <= 1:
+		champion = player2_device if randi() % 2 == 0 else player1_device
+	else:
+		# Alternate every round after the opening 50/50 pick.
+		champion = player2_device if last_round_champion_player == 1 else player1_device
 	player_device = champion
 	director_device = player2_device if champion == player1_device else player1_device
 	last_round_champion_player = player_number_for(player_device)
@@ -318,6 +342,8 @@ func _record_round_win(winner: String) -> void:
 		player1_wins += 1
 	elif number == 2:
 		player2_wins += 1
+	if number == 1 or number == 2:
+		round_winners.append(number)
 
 
 func _on_joy_connection_changed(device: int, connected: bool) -> void:
@@ -367,6 +393,14 @@ func _show_arena() -> void:
 		root.show_arena()
 	else:
 		get_tree().change_scene_to_file("res://scenes/arena.tscn")
+
+
+func _show_between_rounds() -> void:
+	var root := _game_root()
+	if root != null and root.has_method("show_between_rounds"):
+		root.show_between_rounds()
+	else:
+		_show_result()
 
 
 func _show_result() -> void:

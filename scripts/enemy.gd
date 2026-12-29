@@ -16,8 +16,6 @@ var walk_phase: float = 0.0
 var character_kind := "zombie"
 var draw_scale := GameConfig.ZOMBIE_DRAW_SCALE
 var move_fps := GameConfig.ZOMBIE_MOVE_FPS
-var haste_left: float = 0.0
-var _spark_phase: float = 0.0
 var _steer_sign: float = 1.0
 var _steer_hold: float = 0.0
 var _stuck_time: float = 0.0
@@ -48,12 +46,8 @@ func _physics_process(delta: float) -> void:
 		hit_flash = maxf(hit_flash - delta, 0.0)
 	if contact_pose_left > 0.0:
 		contact_pose_left = maxf(contact_pose_left - delta, 0.0)
-	if haste_left > 0.0:
-		haste_left = maxf(haste_left - delta, 0.0)
-		_spark_phase += delta * 14.0
 	_resolve_player()
 	if _maraca_dancing():
-		# Lightning haste may still be ticking, but the dance keeps them in place.
 		velocity = Vector2.ZERO
 		_update_sprite()
 		queue_redraw()
@@ -85,16 +79,7 @@ func setup_from_arena(player_node: Node2D) -> void:
 	player = player_node
 
 
-func apply_lightning_haste() -> void:
-	## Restart the timer. A second strike does not multiply speed again.
-	haste_left = GameConfig.LIGHTNING_DURATION
-	_spark_phase = 0.0
-	queue_redraw()
-
-
 func current_move_speed() -> float:
-	if haste_left > 0.0:
-		return move_speed * GameConfig.LIGHTNING_SPEED_MULT
 	return move_speed
 
 
@@ -243,7 +228,7 @@ func _update_sprite() -> void:
 		var beat_now: float = float(beat_party.beat_phase()) if beat_party != null and beat_party.has_method("beat_phase") else 0.0
 		var motion := ToonAnim.dance_transform(beat_now)
 		sprite.rotation = float(motion["tilt"]) * (-1.0 if bool(choice["flip"]) else 1.0)
-		sprite.position.y = -float(motion["hop"])
+		sprite.position.y = -float(motion["hop"]) * _visual_size_scale()
 		sprite.scale = Vector2(draw_scale * float(motion["squash"]), draw_scale / float(motion["squash"]))
 
 
@@ -266,21 +251,11 @@ func _draw() -> void:
 	draw_set_transform(Vector2(0.0, feet_y), 0.0, Vector2(1.0, 0.38))
 	draw_circle(Vector2.ZERO, body_radius * 0.85, Color(0.05, 0.06, 0.05, 0.32))
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-	if haste_left > 0.0 and not defeated:
-		_draw_lightning_sparks()
 
 
-func _draw_lightning_sparks() -> void:
-	for i in range(4):
-		var ang := _spark_phase + float(i) * TAU * 0.25
-		var dist := body_radius + 12.0 + 3.0 * sin(_spark_phase * 1.7 + float(i))
-		var pos := Vector2(cos(ang), sin(ang) * 0.85) * dist + Vector2(0.0, -body_radius * 0.4)
-		var arm := 7.0 + 1.5 * sin(_spark_phase + float(i))
-		var pts := PackedVector2Array([
-			pos + Vector2(0.0, -arm),
-			pos + Vector2(arm * 0.38, 0.0),
-			pos + Vector2(0.0, arm),
-			pos + Vector2(-arm * 0.38, 0.0),
-		])
-		draw_colored_polygon(pts, Color(1.0, 0.92, 0.28, 0.95))
-		draw_circle(pos, 2.2, Color(1.0, 0.98, 0.82, 1.0))
+func _visual_size_scale() -> float:
+	if character_kind == "zombie":
+		return GameConfig.ZOMBIE_SIZE_SCALE
+	return 1.0
+
+

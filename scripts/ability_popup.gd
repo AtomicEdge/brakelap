@@ -1,81 +1,92 @@
 extends Control
 
-## Xbox D-pad pop-up for Overlord abilities. Drawn in the HUD band so it stays
-## clear of pickups and fighting.
+## Small LB/RB ready prompt. Drawn in the HUD corner so it stays unobtrusive.
 
-var freeze_available := true
-var lightning_available := false
 var _pop: float = 0.0
 var _shown := false
 
-@onready var dpad: TextureRect = $Dpad
-@onready var freeze_icon: TextureRect = $FreezeIcon
-@onready var flame_icon: TextureRect = $FlameIcon
-@onready var lightning_icon: TextureRect = $LightningIcon
-@onready var horde_icon: TextureRect = $HordeIcon
-@onready var freeze_label: Label = $FreezeLabel
-@onready var flame_label: Label = $FlameLabel
-@onready var lightning_label: Label = $LightningLabel
-@onready var horde_label: Label = $HordeLabel
+@onready var lb_icon: TextureRect = get_node_or_null("LbIcon")
+@onready var rb_icon: TextureRect = get_node_or_null("RbIcon")
+@onready var lb_label: Label = get_node_or_null("LbLabel")
+@onready var rb_label: Label = get_node_or_null("RbLabel")
 
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	visible = false
-	pivot_offset = size * 0.5
+	_ensure_prompt()
 	_load_art()
-	set_availability(true, false)
 
 
 func _process(delta: float) -> void:
 	if not _shown:
 		return
 	_pop = minf(_pop + delta * 7.5, 1.0)
-	var bounce := 1.0 + 0.16 * sin(_pop * PI) * (1.0 - _pop)
-	var scale_now := lerpf(0.42, 1.0, _ease_out(_pop)) * bounce
-	scale = Vector2(scale_now, scale_now)
-	modulate.a = clampf(_pop * 1.6, 0.0, 0.62)
+	modulate.a = clampf(0.42 + 0.28 * _pop, 0.42, 0.78)
 
 
 func show_popup() -> void:
 	_shown = true
 	_pop = 0.0
 	visible = true
-	scale = Vector2(0.42, 0.42)
-	modulate.a = 0.0
+	modulate.a = 0.42
 
 
 func hide_popup() -> void:
 	_shown = false
 	visible = false
-	scale = Vector2.ONE
 	modulate.a = 1.0
 
 
-func set_availability(freeze_ok: bool, lightning_ok: bool) -> void:
-	freeze_available = freeze_ok
-	lightning_available = lightning_ok
-	_paint_slot(freeze_icon, freeze_label, freeze_ok)
-	_paint_slot(lightning_icon, lightning_label, lightning_ok)
-	_paint_slot(flame_icon, flame_label, true)
-	_paint_slot(horde_icon, horde_label, true)
+func _ensure_prompt() -> void:
+	if get_node_or_null("LbIcon") != null:
+		lb_icon = $LbIcon
+		rb_icon = $RbIcon
+		lb_label = $LbLabel
+		rb_label = $RbLabel
+		return
+	for child in get_children():
+		child.visible = false
+	var panel := ColorRect.new()
+	panel.name = "ReadyPanel"
+	panel.size = Vector2(208.0, 64.0)
+	panel.color = Color(0.06, 0.05, 0.06, 0.55)
+	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(panel)
+	lb_icon = _make_icon("LbIcon", Vector2(8.0, 8.0))
+	rb_icon = _make_icon("RbIcon", Vector2(112.0, 8.0))
+	lb_label = _make_label("LbLabel", Vector2(48.0, 10.0), "Fireball")
+	rb_label = _make_label("RbLabel", Vector2(152.0, 10.0), "Horde")
 
 
-func _paint_slot(icon: TextureRect, label: Label, available: bool) -> void:
-	if icon != null:
-		icon.modulate = Color.WHITE if available else Color(0.45, 0.45, 0.48, 0.7)
-	if label != null:
-		label.modulate = Color(0.98, 0.96, 0.9, 1.0) if available else Color(0.62, 0.62, 0.64, 0.85)
-		if not available and not String(label.text).ends_with(" —"):
-			pass
+func _make_icon(node_name: String, pos: Vector2) -> TextureRect:
+	var icon := TextureRect.new()
+	icon.name = node_name
+	icon.position = pos
+	icon.size = Vector2(36.0, 36.0)
+	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(icon)
+	return icon
+
+
+func _make_label(node_name: String, pos: Vector2, text: String) -> Label:
+	var label := Label.new()
+	label.name = node_name
+	label.position = pos
+	label.size = Vector2(52.0, 32.0)
+	label.text = text
+	label.add_theme_font_size_override("font_size", 12)
+	label.add_theme_color_override("font_color", Color(0.98, 0.94, 0.86, 1))
+	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(label)
+	return label
 
 
 func _load_art() -> void:
-	_set_tex(dpad, "res://assets/input_prompts/xbox/xbox_dpad.png")
-	_set_tex(freeze_icon, "res://assets/abilities/icon_freeze.png")
-	_set_tex(flame_icon, "res://assets/abilities/icon_flame.png")
-	_set_tex(lightning_icon, "res://assets/abilities/icon_lightning.png")
-	_set_tex(horde_icon, "res://assets/abilities/icon_horde.png")
+	_set_tex(lb_icon, "res://assets/input_prompts/xbox/xbox_lb.png")
+	_set_tex(rb_icon, "res://assets/input_prompts/xbox/xbox_rb.png")
 
 
 func _set_tex(node: TextureRect, path: String) -> void:
@@ -85,7 +96,3 @@ func _set_tex(node: TextureRect, path: String) -> void:
 	if tex != null:
 		node.texture = tex
 		node.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
-
-
-func _ease_out(t: float) -> float:
-	return 1.0 - pow(1.0 - t, 3.0)

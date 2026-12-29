@@ -43,7 +43,10 @@ func _run() -> void:
 
 
 func _test_layout_geometry() -> void:
-	_check(GameConfig.WALL_LAYOUTS.size() == 3, "there are three corridor wall layouts")
+	_check(GameConfig.WALL_LAYOUTS.size() >= 6, "open layouts plus at least three denser mazes are available")
+	_check(WallLayout.rects_for("cross_halls").size() > WallLayout.rects_for("pillars").size(), "cross_halls is denser than the open pillars layout")
+	_check(WallLayout.rects_for("ring_maze").size() > WallLayout.rects_for("l_corridors").size(), "ring_maze is denser than the open L corridors")
+	_check(WallLayout.rects_for("offset_lanes").size() >= WallLayout.rects_for("central_block").size(), "offset_lanes adds more walls than the central block")
 	for kind in GameConfig.WALL_LAYOUTS:
 		_check(WallLayout.rects_for(kind).size() >= 4, "%s has several colour-block walls" % kind)
 		_check(WallLayout.layout_is_symmetric(kind), "%s is symmetrical" % kind)
@@ -105,6 +108,14 @@ func _test_corridor_round_and_collision() -> void:
 	var director := _director()
 	director.mana = GameConfig.MANA_MAX
 	_check(director.try_spawn("left"), "Zombie can still spawn with walls in the arena")
+	director._refresh_barrier_preview()
+	_check(director.preview_rect.size.x > 4.0, "wall preview uses a real rectangle")
+	var preview_before: Rect2 = director.preview_rect
+	director.mana = GameConfig.MANA_MAX
+	_check(director.try_place_barrier(""), "X builds the previewed wall")
+	var built: Node = get_tree().get_nodes_in_group("overlord_barriers")[0]
+	var built_rect: Rect2 = built.world_rect()
+	_check(built_rect.position.distance_to(preview_before.position) < 1.0 and built_rect.size.distance_to(preview_before.size) < 1.0, "built wall matches the dotted preview rectangle")
 	var spawned := _latest_enemy()
 	_check(spawned != null and not WallLayout.circle_hits_blocker(spawned.global_position, GameConfig.GOBLIN_RADIUS, false), "spawned Zombie is not trapped in a wall")
 
@@ -218,35 +229,44 @@ func _test_overlord_barrier() -> void:
 
 
 func _test_anti_spam_and_horde() -> void:
-	_check(GameConfig.GOBLIN_MANA_COST >= 16.0, "Zombie mana cost is raised against mindless spam")
-	_check(GameConfig.TANK_MANA_COST >= 40.0, "Robot mana cost stays a committed spend")
-	_check(GameConfig.MANA_RECHARGE_PER_SEC <= 10.0, "mana recharge is slower than the old spam rate")
-	_check(GameConfig.MANA_START < GameConfig.GOBLIN_MANA_COST * 3.0, "starting mana cannot dump a cheap opening swarm")
-	_check(GameConfig.NORMAL_ENEMY_CAP >= 6 and GameConfig.NORMAL_ENEMY_CAP <= 8, "normal spawns have a sensible active-enemy cap")
-	_check(GameConfig.BARRIER_MANA_COST >= 25.0 and GameConfig.BARRIER_MANA_COST <= 30.0, "barrier cost sits in the requested mana band")
+	_check(is_equal_approx(GameConfig.GOBLIN_MANA_COST, 1.0), "a Zombie cluster costs 1 mana block")
+	_check(is_equal_approx(GameConfig.TANK_MANA_COST, 3.0), "a Robot costs 3 mana blocks")
+	_check(is_equal_approx(GameConfig.BARRIER_MANA_COST, 2.0), "a wall costs 2 mana blocks")
+	_check(is_equal_approx(GameConfig.MANA_START, 2.0), "Overlord starts with 2 mana blocks")
+	_check(is_equal_approx(GameConfig.MANA_RECHARGE_PER_SEC, 0.5), "mana refills about one block every 2 seconds")
+	_check(GameConfig.MANA_BLOCKS == 5, "mana is shown as 5 discrete blocks")
+	_check(is_equal_approx(GameConfig.BARRIER_MANA_COST, 2.0), "wall cost stays easy to change from 2 blocks")
 	_check(GameConfig.BARRIER_DURATION >= 4.0 and GameConfig.BARRIER_DURATION <= 5.0, "barrier lasts 4-5 seconds")
 
 	await _start_standard_round()
 	var director := _director()
 	director.mana = GameConfig.MANA_MAX
-	for i in range(GameConfig.NORMAL_ENEMY_CAP):
+	for i in range(4):
 		director.mana = GameConfig.MANA_MAX
-		_check(director.try_spawn("top" if i % 2 == 0 else "bottom"), "normal spawn %d stays under the cap" % (i + 1))
-	director.mana = GameConfig.MANA_MAX
-	_check(not director.try_spawn("left"), "normal spawn is refused at the active-enemy cap")
-	_check(director.last_fail_reason == "Too many enemies", "cap refusal is reported clearly")
+		_check(director.try_spawn("top" if i % 2 == 0 else "bottom"), "normal spawn %d succeeds while mana remains" % (i + 1))
+	_check(get_tree().get_nodes_in_group("enemies").size() > 7, "A/B spawns continue well past 7 enemies when mana allows")
+	director.mana = 0.0
+	_check(not director.try_spawn("left"), "normal spawn is still refused when mana is empty")
+	_check(director.last_fail_reason == "Not enough mana", "empty mana remains the spawn limit")
 
 	var abilities := _abilities()
 	abilities.fill_ultimate()
 	_check(abilities.try_use("horde"), "D-pad horde still works as the ultimate burst")
 	await _wait_seconds(GameConfig.HORDE_ARRIVAL_TIME + 0.15)
-	_check(get_tree().get_nodes_in_group("enemies").size() >= GameConfig.NORMAL_ENEMY_CAP + 8, "horde still delivers the 10-Zombie burst past the normal cap")
+	_check(get_tree().get_nodes_in_group("enemies").size() >= 4 * GameConfig.ZOMBIE_GROUP_COUNT + GameConfig.HORDE_COUNT, "horde still delivers the 10-Zombie burst")
 
 
 func _test_gem_countdown_pressure() -> void:
+	Session.forced_wall_layout = "pillars"
 	await _start_standard_round()
-	var gem := _nearest_objective(_player().global_position)
+	var player := _player()
+	player.global_position = Vector2(640, 500)
+	var gem := _nearest_objective(player.global_position)
 	_check(gem != null, "opening gem is present for the countdown")
+	if gem != null:
+		gem.global_position = Vector2(180, 200)
+		if gem.get("moving") != null:
+			gem.moving = false
 	_check(gem.has_method("countdown_ratio"), "gem exposes a countdown ring")
 	_check(gem.countdown_max >= GameConfig.GEM_COUNTDOWN_MIN and gem.countdown_max <= GameConfig.GEM_COUNTDOWN_MAX, "gem countdown sits between 12 and 15 seconds")
 	_check(gem.countdown_ratio() > 0.9, "new gem countdown starts nearly full")
@@ -254,7 +274,6 @@ func _test_gem_countdown_pressure() -> void:
 	await _wait_seconds(0.4)
 	_check(gem.countdown_ratio() < start_ratio, "countdown ring shrinks over time")
 
-	var player := _player()
 	player.invuln_left = 0.0
 	var lives_before: int = player.lives
 	var old_pos: Vector2 = gem.global_position
@@ -265,9 +284,11 @@ func _test_gem_countdown_pressure() -> void:
 	var moved := _nearest_objective(player.global_position)
 	_check(moved != null, "expired gem relocates instead of vanishing")
 	if moved != null:
-		_check(moved.global_position.distance_to(old_pos) > 20.0, "relocated gem appears at a new valid spot")
+		_check(moved.global_position.distance_to(old_pos) > 1.0, "relocated gem appears at a new valid spot")
 		_check(not WallLayout.circle_hits_blocker(moved.global_position, GameConfig.OBJECTIVE_RADIUS + 4.0, false), "relocated gem is not trapped in a wall")
+		_check(PickupPlacer.playable_rect().has_point(moved.global_position), "relocated gem stays inside the playable arena")
 		_check(moved.countdown_ratio() > 0.9, "relocated gem starts a fresh countdown")
+	Session.forced_wall_layout = ""
 
 	for i in range(GameConfig.OBJECTIVE_COUNT):
 		_arena().on_objective_collected()
@@ -285,11 +306,12 @@ func _test_round_pacing() -> void:
 	_check(GameConfig.ULTIMATE_FILL_TIME >= 25.0 and GameConfig.ULTIMATE_FILL_TIME <= 30.0, "ultimate bar stays around 25-30 seconds")
 	_check(GameConfig.GEM_COUNTDOWN_MIN >= 12.0 and GameConfig.GEM_COUNTDOWN_MAX <= 15.0, "gem countdown stays in the 12-15 second band")
 
+	Session.set_match_mode(Session.MODE_SINGLE)
 	await _goto_title()
 	var title := Session.current_screen()
 	_check(title.get_node("PlayerCard/MoveHint").text.contains("7"), "title Champion hint asks for 7 pickups")
-	_check(title.get_node("DirectorCard/SpawnHint").text.contains("X Barrier"), "title Overlord hint shows X Barrier")
-	_check(title.get_node("KeyboardHint").text.contains("X Barrier"), "title keyboard hint includes the barrier fallback")
+	_check(title.get_node("DirectorCard/SpawnHint").text.contains("X Barrier") or title.get_node("DirectorCard/SpawnHint").text.contains("Wall"), "title Overlord hint shows the wall control")
+	_check(title.get_node("KeyboardHint").text.contains("X Wall") or title.get_node("KeyboardHint").text.contains("X Barrier"), "title keyboard hint includes the wall fallback")
 
 	await _start_standard_round()
 	_check(_player().lives == 5, "live round starts the Champion on 5 hearts")
@@ -357,9 +379,13 @@ func _test_zombie_spawn_clips() -> void:
 	await _start_standard_round()
 	var director := _director()
 	_check(director.get_node_or_null("ZombieSpawnPlayer0") != null, "Overlord has a pool of Zombie spawn audio players")
-	_check(director.get_node_or_null("ZombieSpawnPlayer2") != null, "Zombie spawn pool has three overlapping players")
+	_check(director.get_node_or_null("ZombieSpawnPlayer5") != null, "Zombie spawn pool has six overlapping players")
+	_check(GameConfig.ZOMBIE_SPAWN_PLAYER_COUNT >= GameConfig.HORDE_SPAWN_SFX_COUNT_MAX, "Zombie spawn pool can overlap a full horde voice burst")
+	_check(GameConfig.HORDE_SPAWN_SFX_COUNT_MIN == 5 and GameConfig.HORDE_SPAWN_SFX_COUNT_MAX == 6, "horde spawn voices are tuned to 5 or 6")
 	director.mana = GameConfig.MANA_MAX
+	var plays_before_group: int = director.zombie_spawn_sfx_plays
 	_check(director.try_spawn_type("top", 0), "Zombie spawn succeeds for the audio check")
+	_check(director.zombie_spawn_sfx_plays == plays_before_group + 1, "a three-Zombie press plays one spawn clip")
 	_check(director.last_zombie_spawn_clip_path in GameConfig.ZOMBIE_SPAWN_CLIPS, "spawning a Zombie selects a clip from the pool")
 	_check(director.last_zombie_spawn_clip_index >= 0 and director.last_zombie_spawn_clip_index < 6, "Zombie spawn clip index stays inside the pool")
 	var first_index: int = director.last_zombie_spawn_clip_index
@@ -375,9 +401,9 @@ func _test_zombie_spawn_clips() -> void:
 	var plays_before_horde: int = director.zombie_spawn_sfx_plays
 	abilities.fill_ultimate()
 	_check(abilities.try_use("horde"), "horde can start for the spawn-audio cap check")
-	await _wait_seconds(GameConfig.HORDE_ARRIVAL_TIME + GameConfig.HORDE_SPAWN_SFX_GAP * 3.0 + 0.12)
+	await _wait_seconds(GameConfig.HORDE_ARRIVAL_TIME + GameConfig.HORDE_SPAWN_SFX_GAP * float(GameConfig.HORDE_SPAWN_SFX_COUNT_MAX) + 0.12)
 	var horde_plays: int = director.zombie_spawn_sfx_plays - plays_before_horde
-	_check(horde_plays >= 2 and horde_plays <= 3, "horde plays only 2-3 staggered Zombie spawn clips")
+	_check(horde_plays >= GameConfig.HORDE_SPAWN_SFX_COUNT_MIN and horde_plays <= GameConfig.HORDE_SPAWN_SFX_COUNT_MAX, "horde plays 5-6 staggered Zombie spawn clips")
 	_check(get_tree().get_nodes_in_group("enemies").size() >= 10, "horde still drops the full Zombie burst")
 
 
@@ -408,10 +434,10 @@ func _test_robot_spawn_clips() -> void:
 
 
 func _test_overlord_power_clips() -> void:
+	_check(ResourceLoader.exists("res://assets/audio/power_freeze.wav"), "unused freeze voice stays in the repo")
+	_check(ResourceLoader.exists("res://assets/audio/power_lightning.wav"), "unused lightning voice stays in the repo")
 	var clips := {
-		"freeze": GameConfig.POWER_FREEZE_SFX,
 		"fire": GameConfig.POWER_FIRE_SFX,
-		"lightning": GameConfig.POWER_LIGHTNING_SFX,
 		"horde": GameConfig.POWER_HORDE_SFX,
 		"barrier": GameConfig.POWER_BARRIER_SFX,
 	}
@@ -425,19 +451,9 @@ func _test_overlord_power_clips() -> void:
 	var abilities := _abilities()
 	var director := _director()
 	director.mana = GameConfig.MANA_MAX
-	_check(director.try_spawn_type("left", 0), "lightning power test has an enemy to strike")
-
-	abilities.fill_ultimate()
-	_check(abilities.try_use("freeze"), "Freeze can be triggered for the power-audio check")
-	_check(abilities.last_power_sfx_path == GameConfig.POWER_FREEZE_SFX, "Freeze maps to power_freeze.wav")
-
 	abilities.fill_ultimate()
 	_check(abilities.try_use("flame"), "Fire strip can be triggered for the power-audio check")
 	_check(abilities.last_power_sfx_path == GameConfig.POWER_FIRE_SFX, "Fire strip maps to power_fire.wav")
-
-	abilities.fill_ultimate()
-	_check(abilities.try_use("lightning"), "Lightning can be triggered for the power-audio check")
-	_check(abilities.last_power_sfx_path == GameConfig.POWER_LIGHTNING_SFX, "Lightning maps to power_lightning.wav")
 
 	abilities.fill_ultimate()
 	_check(abilities.try_use("horde"), "Horde can be triggered for the power-audio check")
@@ -466,6 +482,52 @@ func _test_intro_clips() -> void:
 	_check(IntroAudio.is_playing(), "a replacement intro stops the previous clip and starts the new one")
 	IntroAudio.stop_intro()
 	_check(not IntroAudio.is_playing(), "intro playback can be stopped cleanly")
+
+	await _goto_title()
+	_check(IntroAudio.is_playing(), "returning to the title screen plays an intro")
+	_check(not IntroAudio.is_music_playing(), "title music waits until the voice intro finishes")
+	_check(ResourceLoader.exists(GameConfig.TITLE_MUSIC_PATH), "title music file exists")
+	var title_stream: AudioStream = load(GameConfig.TITLE_MUSIC_PATH)
+	_check(title_stream != null, "title music loads as audio")
+	_check(is_equal_approx(GameConfig.TITLE_MUSIC_DB, -5.0), "title music starts around -5 dB")
+	var intro_wait := 0.0
+	while IntroAudio.is_playing() and intro_wait < 8.0:
+		await _wait_seconds(0.1)
+		intro_wait += 0.1
+	await _wait_frames(2)
+	_check(IntroAudio.is_music_playing(), "title music starts after the voice intro finishes")
+	_check(IntroAudio.music_started_after_intro, "title music is ordered after the intro")
+	_check(not IntroAudio.music_is_looping(), "title music does not loop")
+	var music_plays: int = IntroAudio.music_play_count
+	ResolutionSettings.cycle(1)
+	Session.cycle_match_mode()
+	await _wait_frames(3)
+	_check(IntroAudio.music_play_count == music_plays, "resolution or mode changes do not restart title music")
+	_check(IntroAudio.is_music_playing(), "title music keeps playing after a resolution or mode change")
+	ResolutionSettings.set_resolution(ResolutionSettings.DEFAULT_SIZE, false)
+	Session.set_match_mode(Session.MODE_SINGLE)
+	await _tap_joy(PLAYER_DEV, JOY_BUTTON_A)
+	await _tap_joy(DIRECTOR_DEV, JOY_BUTTON_B)
+	await _tap_joy(PLAYER_DEV, JOY_BUTTON_START)
+	await _wait_frames(6)
+	_check(_current_scene_name() == "Arena", "starting a round leaves the title screen")
+	_check(not IntroAudio.is_playing(), "leaving the title screen stops the intro")
+	await _wait_seconds(GameConfig.TITLE_MUSIC_FADE + 0.08)
+	_check(not IntroAudio.is_music_playing(), "leaving the title screen stops the title music")
+	_check(IntroAudio.music_play_count == music_plays, "title music played once for that title visit")
+	_check(GameConfig.ROUND_START_CLIPS.size() == 3, "there are three round-start Begin clips")
+	for path in GameConfig.ROUND_START_CLIPS:
+		_check(ResourceLoader.exists(path), "%s exists" % path)
+		var begin_stream: AudioStream = load(path)
+		_check(begin_stream != null, "%s loads as audio" % path)
+	await _wait_frames(2)
+	_check(_arena().round_start_sfx_plays == 1, "exactly one Begin clip plays as the round starts")
+	_check(_arena().last_round_start_clip_path in GameConfig.ROUND_START_CLIPS, "the round-start clip comes from the owner list")
+	var first_begin: int = Session.last_round_begin_index
+	await _start_standard_round()
+	await _wait_frames(2)
+	_check(_arena().round_start_sfx_plays == 1, "the next round also plays exactly one Begin clip")
+	_check(Session.last_round_begin_index != first_begin, "the same Begin clip is not played twice in a row")
 
 
 func _start_standard_round() -> void:

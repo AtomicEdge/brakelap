@@ -7,8 +7,8 @@ extends Node
 const ARENA_SIZE := Vector2(1280, 720)
 const ARENA_MARGIN := 36.0
 const HUD_TOP := 112.0
-## Smaller D-pad pop-up sits in the bottom-right corner. Pickups stay out of this box.
-const ABILITY_POPUP_RECT := Rect2(1000.0, 548.0, 268.0, 160.0)
+## Small LB/RB ready prompt sits in the bottom-right corner. Pickups stay out of this box.
+const ABILITY_POPUP_RECT := Rect2(1048.0, 628.0, 216.0, 80.0)
 
 # --- Pickup placement ---
 # Each round, 7 objectives and the fire-rate power-up are placed at random.
@@ -18,7 +18,10 @@ const OBJECTIVE_RADIUS := 14.0
 const OBJECTIVE_COLLECT_RADIUS := 22.0
 const POWERUP_RADIUS := 14.0
 const FLOOR_KINDS: PackedStringArray = ["grass", "mud", "sand"]
-const WALL_LAYOUTS: PackedStringArray = ["pillars", "l_corridors", "central_block"]
+const WALL_LAYOUTS: PackedStringArray = [
+	"pillars", "l_corridors", "central_block",
+	"cross_halls", "ring_maze", "offset_lanes",
+]
 const MATCH_ROUNDS := 5
 const GEM_RESPAWN_GAP := 2.0
 const GEM_MULTI_CHANCE := 0.28
@@ -38,8 +41,10 @@ const BARRIER_BORDER_COLOR := Color(1.0, 0.86, 0.42, 1.0)
 
 # --- Toon character drawing and animation ---
 # Scales fit the HD Kenney poses to readable arena sizes. Robot stays the big one.
+# Every Zombie, including Horde Zombies, is one third of the original size.
 const PLAYER_DRAW_SCALE := 0.30
-const ZOMBIE_DRAW_SCALE := 0.30
+const ZOMBIE_SIZE_SCALE := 1.0 / 3.0
+const ZOMBIE_DRAW_SCALE := 0.30 * ZOMBIE_SIZE_SCALE
 const ROBOT_DRAW_SCALE := 0.44
 const PLAYER_MOVE_FPS := 12.0
 const ZOMBIE_MOVE_FPS := 14.0
@@ -71,6 +76,8 @@ const SPLAT_SIZE_JITTER := 0.16
 const SPLAT_SPLASH_TIME := 0.20
 const SPLAT_DEATH_SPLASH_TIME := 0.34
 const SPLAT_LAYER_Z := -10
+## Whole splat layer, including droplets, draws at 70% of the previous opacity.
+const SPLAT_OPACITY := 0.7
 
 
 static func draw_scale_for_texture(texture: Texture2D, base_scale: float, source_size: float) -> float:
@@ -128,28 +135,36 @@ const BULLET_DAMAGE := 1
 const BULLET_RADIUS := 6.0
 
 # --- Director mana ---
-# Tuned so mindless A/B spam is weaker than mixing barriers, gem Robots, and flanking Zombies.
-const MANA_MAX := 90.0
-const MANA_START := 42.0
-const MANA_RECHARGE_PER_SEC := 9.0
+# Five discrete blocks. A Zombie cluster costs 1, a Robot 3, a wall 2.
+# Start with 2 blocks and refill about one block every 2 seconds.
+const MANA_BLOCKS := 5
+const MANA_MAX := 5.0
+const MANA_START := 2.0
+const MANA_RECHARGE_PER_SEC := 0.5
 const MANA_FAIL_FEEDBACK_TIME := 0.85
-const NORMAL_ENEMY_CAP := 7
 const SPAWN_EDGE_INSET := 34.0
+## Marker path sits just below the HUD bar so the top edge stays fully visible.
+const SPAWN_MARKER_TOP := 124.0
 const SPAWN_EDGE_PADDING := 90.0
 ## Extra horizontal pull so the four corner spawns sit more evenly on the 16:9 rim.
 const SPAWN_CORNER_INSET_X := 210.0
 const OVERLORD_STICK_DEADZONE := 0.38
 
 # --- Zombie (fast chaser; catalog id remains goblin) ---
+# A-button spawns drop a group of small Zombies for one mana charge.
+# Horde Zombies use the same small size and arrive as 30 singles.
 const GOBLIN_SPEED := 198.0
 const GOBLIN_HEALTH := 1
-const GOBLIN_MANA_COST := 18.0
-const GOBLIN_RADIUS := 16.0
+const GOBLIN_MANA_COST := 1.0
+const GOBLIN_RADIUS := 16.0 * ZOMBIE_SIZE_SCALE
+const ZOMBIE_GROUP_COUNT := 3
+const ZOMBIE_GROUP_SPREAD := 12.0
 
 # --- Robot (slow blocker; catalog id remains tank) ---
 const TANK_SPEED := 74.0
-const TANK_HEALTH := 8
-const TANK_MANA_COST := 42.0
+const TANK_HEALTH := 4
+const TANK_ARMOUR := 8
+const TANK_MANA_COST := 3.0
 const TANK_RADIUS := 30.0
 const TANK_SIT_DISTANCE := 8.0
 const TANK_BLOCK_LOOKAHEAD := 96.0
@@ -170,17 +185,13 @@ const KEYBOARD_PLAYER_DEVICE := -2
 const KEYBOARD_DIRECTOR_DEVICE := -3
 
 # --- Overlord ultimate ---
-# Separate from mana. Fills steadily from empty to full, then waits for a D-pad pick.
+# Separate from mana. Fills steadily from empty to full, then waits for LB or RB.
 # Using an available ability empties the bar. Unavailable picks do not spend it.
 const ULTIMATE_MAX := 100.0
 const ULTIMATE_FILL_TIME := 28.0
 const ULTIMATE_READY_EPSILON := 0.05
 
-# Freeze (D-pad left): Champion cannot move or shoot, but can still be hurt.
-const FREEZE_DURATION := 1.5
-const FREEZE_IMMUNITY := 3.0
-
-# Flames (D-pad right): warning, then a burning blob about 4.5 Champion widths across.
+# Fireball (LB): warning, then a burning blob about 4.5 Champion widths across.
 const CHAMPION_DRAWN_SIZE := 64.0
 const FLAME_SIZE_MULT := 4.5
 const FLAME_WARNING_TIME := 1.0
@@ -189,16 +200,13 @@ const FLAME_EDGE_PAD := 8.0
 const FLAME_STRIP_COUNT := 5
 const FLAME_STRIP_SPACING_MULT := 0.50
 
-# Lightning (D-pad up): every living enemy moves faster. Repeats restart, they do not stack.
-const LIGHTNING_SPEED_MULT := 1.5
-const LIGHTNING_DURATION := 5.0
-
-# Horde (D-pad down): exactly this many Zombies from one side, spaced over about a second.
-const HORDE_COUNT := 10
-const HORDE_ARRIVAL_TIME := 1.0
+# Horde (RB): exactly this many small Zombies from the aim marker, spread and staggered.
+const HORDE_COUNT := 30
+const HORDE_ARRIVAL_TIME := 1.8
+const HORDE_SPREAD := 18.0
 
 # Temporary Overlord barrier (X). Funnel tool, not a spawn.
-const BARRIER_MANA_COST := 28.0
+const BARRIER_MANA_COST := 2.0
 const BARRIER_DURATION := 4.5
 const BARRIER_MAX_ACTIVE := 2
 const BARRIER_FADE_TIME := 1.2
@@ -226,7 +234,9 @@ const CHAMPION_SHOT_CLIPS: PackedStringArray = [
 ]
 const CHAMPION_SHOT_PLAYER_COUNT := 4
 
-# Zombie spawn voice clips. Horde bursts play only a few staggered voices.
+# Zombie spawn voice clips. A regular spawn plays one voice. Horde bursts play
+# 5 or 6 staggered voices, chosen at random each use. The player pool is large
+# enough that those clips can overlap without cutting each other off.
 const ZOMBIE_SPAWN_CLIPS: PackedStringArray = [
 	"res://assets/audio/zombie_spawn_01.wav",
 	"res://assets/audio/zombie_spawn_02.wav",
@@ -235,8 +245,9 @@ const ZOMBIE_SPAWN_CLIPS: PackedStringArray = [
 	"res://assets/audio/zombie_spawn_05.wav",
 	"res://assets/audio/zombie_spawn_06.wav",
 ]
-const ZOMBIE_SPAWN_PLAYER_COUNT := 3
-const HORDE_SPAWN_SFX_COUNT := 3
+const ZOMBIE_SPAWN_PLAYER_COUNT := 6
+const HORDE_SPAWN_SFX_COUNT_MIN := 5
+const HORDE_SPAWN_SFX_COUNT_MAX := 6
 const HORDE_SPAWN_SFX_GAP := 0.16
 
 # Robot spawn voice clips.
@@ -251,11 +262,28 @@ const ROBOT_SPAWN_CLIPS: PackedStringArray = [
 const ROBOT_SPAWN_PLAYER_COUNT := 3
 
 # Overlord power voice clips. These replace the earlier synthesised ability tones.
-const POWER_FREEZE_SFX := "res://assets/audio/power_freeze.wav"
 const POWER_FIRE_SFX := "res://assets/audio/power_fire.wav"
-const POWER_LIGHTNING_SFX := "res://assets/audio/power_lightning.wav"
 const POWER_HORDE_SFX := "res://assets/audio/power_horde.wav"
 const POWER_BARRIER_SFX := "res://assets/audio/power_barrier.wav"
+## Owner-recorded gem collect clips. One plays at random, never twice in a row.
+const GEM_PING_CLIPS: PackedStringArray = [
+	"res://assets/audio/gem_ping_01.wav",
+	"res://assets/audio/gem_ping_02.wav",
+	"res://assets/audio/gem_ping_03.wav",
+]
+const GEM_PING_PITCH := 1.0
+const GEM_PING_PLAYER_COUNT := 3
+## Owner-recorded 'Begin' takes. One plays at random at the start of every round.
+const ROUND_START_CLIPS: PackedStringArray = [
+	"res://assets/audio/round_begin_01.wav",
+	"res://assets/audio/round_begin_02.wav",
+	"res://assets/audio/round_begin_03.wav",
+]
+const TITLE_MUSIC_PATH := "res://assets/audio/title_music.mp3"
+const TITLE_MUSIC_DB := -5.0
+const TITLE_MUSIC_FADE := 0.3
+const SPAWN_MARKER_RADIUS := 11.0
+const AIM_DPAD_STEP := 0.0
 
 
 static func flame_radius() -> float:

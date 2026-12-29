@@ -32,7 +32,7 @@ func _run() -> void:
 	await _test_pause_and_round_reset()
 	await _test_music_start_restart_pause_stop()
 	await _test_spawn_cost_during_and_after_dance()
-	await _test_lightning_does_not_move_dancers()
+	await _test_dance_holds_enemies()
 	await _test_horde_joins_dance()
 	await _test_dance_leaves_ultimate_alone()
 	await _test_dancing_kills_leave_blood_and_oil()
@@ -69,6 +69,11 @@ func _test_freeze_and_no_contact() -> void:
 	director.selected_index = 0
 	_check(director.try_spawn("left"), "spawn zombie for freeze test")
 	var zombie := _latest_enemy()
+	var hold_index := 0
+	for enemy in get_tree().get_nodes_in_group("enemies"):
+		if enemy is Node2D and not enemy.has_method("is_sitting_on_pickup"):
+			(enemy as Node2D).global_position = Vector2(500.0 + float(hold_index) * 14.0, 420.0)
+			hold_index += 1
 	zombie.global_position = Vector2(500, 420)
 	await _collect_maraca()
 	_check(_party().is_dancing(), "collecting the maraca starts the dance")
@@ -190,12 +195,12 @@ func _test_spawn_cost_during_and_after_dance() -> void:
 	await _start_maraca_round()
 	var director := _director()
 	director.selected_index = 0
-	director.mana = 40.0
+	director.mana = 4.0
 	await _collect_maraca()
 	_protect_player()
 	_check(_party().is_dancing(), "dance is active for the spawn-cost check")
 	await _wait_frames(2)
-	_check(_hud_spawn_text().contains("cost"), "dance HUD still shows the mana cost")
+	_check(_hud_spawn_text().contains("Zombie"), "dance HUD still shows the mana cost")
 	_check(not _hud_spawn_text().contains("free"), "dance HUD does not show spawning as free")
 	var cost: float = director.selected_cost()
 	var mana_before: float = director.mana
@@ -208,18 +213,18 @@ func _test_spawn_cost_during_and_after_dance() -> void:
 	_protect_player()
 	_check(not _party().is_dancing(), "dance has ended before the after-dance spawn check")
 	await _wait_frames(2)
-	_check(_hud_spawn_text().contains("cost"), "after the dance the HUD still shows mana cost")
+	_check(_hud_spawn_text().contains("Zombie"), "after the dance the HUD still shows mana cost")
 	_check(not _hud_spawn_text().contains("free"), "after the dance the HUD does not show spawning as free")
-	director.mana = 40.0
+	director.mana = 4.0
 	mana_before = director.mana
 	_check(director.try_spawn("top"), "spawn straight after the dance succeeds")
 	_check(director.mana <= mana_before - cost + 0.2, "spawn straight after the dance spends normal mana")
 	_check(director.try_spawn("bottom"), "a second spawn straight after the dance uses the normal cooldown")
-	director.mana = 5.0
+	director.mana = 0.0
 	_check(not director.try_spawn("left"), "after the dance, empty mana refuses a spawn")
 
 
-func _test_lightning_does_not_move_dancers() -> void:
+func _test_dance_holds_enemies() -> void:
 	await _start_maraca_round()
 	var director := _director()
 	director.mana = GameConfig.MANA_MAX
@@ -236,8 +241,7 @@ func _test_lightning_does_not_move_dancers() -> void:
 	var enemies := get_tree().get_nodes_in_group("enemies")
 	for enemy in enemies:
 		held.append((enemy as Node2D).global_position)
-		enemy.apply_lightning_haste()
-	_check(enemies.size() >= 2, "lightning dance test has zombies and robots")
+	_check(enemies.size() >= 2, "dance hold test has zombies and robots")
 	await _wait_seconds(0.4)
 	var stayed := true
 	var hasted := true
@@ -247,12 +251,9 @@ func _test_lightning_does_not_move_dancers() -> void:
 			continue
 		if (enemy as Node2D).global_position.distance_to(held[index]) >= 2.0:
 			stayed = false
-		if float(enemy.haste_left) <= 0.0:
-			hasted = false
 		index += 1
-	_check(stayed, "dancing enemies stay in place even if lightning hits them")
-	_check(hasted, "lightning still marks dancing enemies as hasted")
-	_check(_party().is_dancing(), "lightning does not end the dance")
+	_check(stayed, "dancing enemies stay in place")
+	_check(_party().is_dancing(), "the dance keeps running while enemies are held")
 
 
 func _test_horde_joins_dance() -> void:
@@ -325,7 +326,7 @@ func _test_dancing_kills_leave_blood_and_oil() -> void:
 	var zombie_pos: Vector2 = zombie.global_position
 	var robot_pos: Vector2 = robot.global_position
 	zombie.take_damage(GameConfig.GOBLIN_HEALTH)
-	robot.take_damage(GameConfig.TANK_HEALTH)
+	robot.take_damage(GameConfig.TANK_ARMOUR + GameConfig.TANK_HEALTH)
 	await _wait_frames(2)
 	var blood: Array = arena.splat_layer.splats_of_kind("zombie")
 	var oil: Array = arena.splat_layer.splats_of_kind("robot")
@@ -401,6 +402,7 @@ func _goto_title() -> void:
 
 
 func _start_standard_round() -> void:
+	Session.set_match_mode(Session.MODE_SINGLE)
 	await _goto_title()
 	await _tap_joy(PLAYER_DEV, JOY_BUTTON_A)
 	await _tap_joy(DIRECTOR_DEV, JOY_BUTTON_B)

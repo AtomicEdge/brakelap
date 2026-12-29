@@ -31,6 +31,7 @@ func _run() -> void:
 	await _test_spawn_from_all_edges()
 	await _test_enemy_type_switching()
 	await _test_mana_spend_recharge_and_refusal()
+	await _test_small_zombie_group_spawn()
 	await _test_goblin_chase_and_tank_sit()
 	await _test_lives_invuln_and_lose()
 	await _test_collect_all_objectives_and_win()
@@ -42,11 +43,13 @@ func _run() -> void:
 	await _test_role_names_and_win_tokens()
 	await _test_slam_audio_and_replay()
 	await _test_ground_splats()
+	await _test_gem_ping_clips()
 	print("=== Results: %d passed, %d failed ===" % [_passed, _failed])
 	get_tree().quit(0 if _failed == 0 else 1)
 
 
 func _test_role_assignment_and_start() -> void:
+	Session.set_match_mode(Session.MODE_SINGLE)
 	await _goto_title()
 	_check(Session.player_device == -1 and Session.director_device == -1, "title starts with empty roles")
 
@@ -68,6 +71,7 @@ func _test_role_assignment_and_start() -> void:
 
 
 func _test_same_pad_cannot_hold_both_roles() -> void:
+	Session.set_match_mode(Session.MODE_SINGLE)
 	await _goto_title()
 	await _tap_joy(PLAYER_DEV, JOY_BUTTON_A)
 	await _tap_joy(PLAYER_DEV, JOY_BUTTON_B)
@@ -166,18 +170,18 @@ func _test_enemy_type_switching() -> void:
 	var robot := _latest_enemy()
 	_check(robot != null and robot.has_method("is_sitting_on_pickup"), "B spawns a Robot")
 	await _tap_joy(PLAYER_DEV, JOY_BUTTON_B)
-	_check(_enemy_count() == 2, "Champion B does not spawn enemies")
+	_check(_enemy_count() == GameConfig.ZOMBIE_GROUP_COUNT + 1, "Champion B does not spawn enemies")
 
 
 func _test_mana_spend_recharge_and_refusal() -> void:
 	await _start_standard_round()
 	var director := _director()
-	director.mana = 50.0
+	director.mana = 4.0
 	var before: float = director.mana
 	await _tap_joy(DIRECTOR_DEV, JOY_BUTTON_A)
 	await _wait_physics(2)
 	_check(director.mana < before, "spawning spends mana")
-	director.mana = 50.0
+	director.mana = 4.0
 	var before_exact: float = director.mana
 	_check(director.try_spawn("top"), "exact-cost spawn succeeds")
 	_check(is_equal_approx(before_exact - director.mana, GameConfig.GOBLIN_MANA_COST), "Zombie spawn costs Zombie mana")
@@ -195,7 +199,57 @@ func _test_mana_spend_recharge_and_refusal() -> void:
 	_check(director.fail_feedback_left > 0.0, "fail feedback stays visible briefly")
 
 
+func _test_small_zombie_group_spawn() -> void:
+	await _start_standard_round()
+	var director := _director()
+	_check(is_equal_approx(GameConfig.ZOMBIE_SIZE_SCALE, 1.0 / 3.0), "Zombie size scale is one third")
+	_check(is_equal_approx(GameConfig.ZOMBIE_DRAW_SCALE, 0.30 / 3.0), "Zombie draw scale is one third of the original")
+	_check(is_equal_approx(GameConfig.GOBLIN_RADIUS, 16.0 / 3.0), "Zombie collision radius is one third of the original")
+	_check(GameConfig.ZOMBIE_GROUP_COUNT == 3, "a regular Zombie press creates three Zombies")
+	_check(GameConfig.MANA_BLOCKS == 5, "mana uses 5 discrete blocks")
+	_check(is_equal_approx(GameConfig.MANA_START, 2.0), "the Overlord starts with 2 mana blocks")
+	_check(GameConfig.ROUND_START_CLIPS.size() == 3, "there are three round-start Begin clips")
+	_check(GameConfig.GEM_PING_CLIPS.size() == 3, "there are three gem ping clips")
+	_check(is_equal_approx(GameConfig.GEM_PING_PITCH, 1.0), "gem ping pitch defaults to 1.0")
+	_check(is_equal_approx(GameConfig.GOBLIN_SPEED, 198.0), "small Zombies keep the original speed")
+	_check(GameConfig.GOBLIN_HEALTH == 1, "small Zombies keep the original health")
+	_check(is_equal_approx(GameConfig.GOBLIN_MANA_COST, 1.0), "a Zombie group costs 1 mana block")
+
+	director.mana = 4.0
+	var mana_before: float = director.mana
+	var plays_before: int = director.zombie_spawn_sfx_plays
+	_check(director.try_spawn_type("left", 0), "regular Zombie group spawn succeeds")
+	_check(is_equal_approx(mana_before - director.mana, GameConfig.GOBLIN_MANA_COST), "a Zombie group spends one mana block")
+	_check(director.zombie_spawn_sfx_plays == plays_before + 1, "a Zombie group plays one spawn sound")
+	await _wait_physics(3)
+	var zombies := _living_zombies()
+	_check(zombies.size() == GameConfig.ZOMBIE_GROUP_COUNT, "one A press creates three small Zombies")
+	var min_sep := GameConfig.GOBLIN_RADIUS * 2.0
+	for zombie in zombies:
+		_check(is_equal_approx(float(zombie.draw_scale), GameConfig.ZOMBIE_DRAW_SCALE), "regular Zombie sprite uses the small draw scale")
+		_check(is_equal_approx(float(zombie.body_radius), GameConfig.GOBLIN_RADIUS), "regular Zombie body radius is the small size")
+		var shape := zombie.get_node("CollisionShape2D").shape as CircleShape2D
+		_check(shape != null and is_equal_approx(shape.radius, GameConfig.GOBLIN_RADIUS), "regular Zombie collision uses the small radius")
+		var sprite := zombie.get_node_or_null("Sprite") as Sprite2D
+		_check(sprite != null and is_equal_approx(sprite.scale.x, GameConfig.ZOMBIE_DRAW_SCALE), "regular Zombie sprite is drawn at one third size")
+		_check(not WallLayout.circle_hits_blocker(zombie.global_position, GameConfig.GOBLIN_RADIUS, false), "grouped Zombie is clear of walls")
+		_check(zombie.global_position.x < 180.0, "grouped Zombie stays at the chosen left spawn")
+	for i in range(zombies.size()):
+		for j in range(i + 1, zombies.size()):
+			_check(zombies[i].global_position.distance_to(zombies[j].global_position) >= min_sep, "grouped Zombies do not overlap")
+
+
+func _living_zombies() -> Array[Node2D]:
+	var zombies: Array[Node2D] = []
+	for enemy in get_tree().get_nodes_in_group("enemies"):
+		if enemy is Node2D and not enemy.has_method("is_sitting_on_pickup"):
+			if not enemy.has_method("is_living") or enemy.is_living():
+				zombies.append(enemy as Node2D)
+	return zombies
+
+
 func _test_goblin_chase_and_tank_sit() -> void:
+	Session.forced_wall_layout = "pillars"
 	await _start_standard_round()
 	var director := _director()
 	var player := _player()
@@ -228,6 +282,15 @@ func _test_goblin_chase_and_tank_sit() -> void:
 			gem.countdown_active = false
 		if gem.get("moving") != null:
 			gem.moving = false
+	# One gem on open floor, with the Robot already beside it, so the sit check does not depend on steering.
+	var open_gem := _nearest_objective(Vector2(980, 360))
+	if open_gem != null:
+		open_gem.global_position = Vector2(980, 360)
+		for gem in get_tree().get_nodes_in_group("objectives"):
+			if gem != open_gem and gem is Node2D:
+				(gem as Node2D).global_position = Vector2(180, 560)
+	if tank != null and is_instance_valid(tank):
+		tank.global_position = Vector2(980, 360)
 	var sat := false
 	for i in range(1800):
 		await get_tree().physics_frame
@@ -241,6 +304,7 @@ func _test_goblin_chase_and_tank_sit() -> void:
 		var sat_gem := _nearest_objective(tank.global_position)
 		if sat_gem != null:
 			tank.global_position = sat_gem.global_position
+		await _wait_physics(2)
 		player.global_position = tank.global_position + Vector2(-90, 0)
 		var collected_before: int = _arena().objectives_collected
 		await _set_axis(PLAYER_DEV, JOY_AXIS_LEFT_X, 1.0)
@@ -249,7 +313,7 @@ func _test_goblin_chase_and_tank_sit() -> void:
 		_check(_arena().objectives_collected == collected_before, "Robot body blocks collecting the pickup underneath")
 		_check(player.global_position.distance_to(tank.global_position) >= GameConfig.TANK_RADIUS + GameConfig.PLAYER_RADIUS - 2.0, "Player collides with the Robot instead of walking through it")
 		var hp_before: int = tank.health
-		tank.take_damage(GameConfig.TANK_HEALTH)
+		tank.take_damage(GameConfig.TANK_ARMOUR + GameConfig.TANK_HEALTH)
 		await _wait_seconds(GameConfig.ENEMY_DEFEAT_HOLD + 0.08)
 		_check(not is_instance_valid(tank) or tank.health < hp_before, "Robot can be shot / damaged off the pickup")
 		var objective := _nearest_objective(player.global_position)
@@ -259,6 +323,7 @@ func _test_goblin_chase_and_tank_sit() -> void:
 			await _wait_physics(24)
 			await _set_axis(PLAYER_DEV, JOY_AXIS_LEFT_X, 0.0)
 		_check(_arena().objectives_collected > collected_before, "pickup is collectable after the Robot is removed")
+	Session.forced_wall_layout = ""
 
 
 func _test_lives_invuln_and_lose() -> void:
@@ -474,6 +539,7 @@ func _test_sprites_animation_and_collision() -> void:
 	var goblin := _latest_enemy()
 	var goblin_shape := goblin.get_node("CollisionShape2D").shape as CircleShape2D
 	_check(goblin_shape != null and is_equal_approx(goblin_shape.radius, GameConfig.GOBLIN_RADIUS), "Zombie collision matches the drawn body radius")
+	_check(is_equal_approx(float(goblin.draw_scale), GameConfig.ZOMBIE_DRAW_SCALE), "Zombie sprite uses the small draw scale")
 	_check(goblin.has_method("current_pose") and String(goblin.current_pose()) != "", "Zombie animation pose is set")
 
 	director.mana = GameConfig.MANA_MAX
@@ -494,6 +560,7 @@ func _test_sprites_animation_and_collision() -> void:
 
 
 func _test_role_names_and_win_tokens() -> void:
+	Session.set_match_mode(Session.MODE_SINGLE)
 	await _goto_title()
 	var title := Session.current_screen()
 	_check(title.get_node("Subtitle").text.contains("Champion"), "title subtitle names the Champion")
@@ -503,11 +570,10 @@ func _test_role_names_and_win_tokens() -> void:
 	_check(title.get_node("PlayerCard/Status").text.contains("Champion"), "empty Champion slot uses the new role name")
 	_check(title.get_node("DirectorCard/Status").text.contains("Overlord"), "empty Overlord slot uses the new role name")
 	_check(title.get_node("ResolutionLabel") != null, "resolution toggle stays on the title screen")
-	_check(title.get_node("KeyboardHint").text.contains("Champion"), "title keyboard hint names the Champion")
-	_check(title.get_node("KeyboardHint").text.contains("Overlord"), "title keyboard hint names the Overlord")
-	_check(title.get_node("KeyboardHint").text.contains("T/F/G/H"), "title keyboard hint keeps the Overlord ability keys")
-	_check(title.get_node("DirectorCard/SpawnHint").text.contains("D-pad"), "Overlord card keeps the ability control hint")
-	_check(title.get_node("DirectorCard/SpawnHint").text.contains("Left stick"), "Overlord card explains 8-way left stick spawning")
+	_check(title.get_node("PlayerCard/Role").text == "CHAMPION", "1v1 title still names the Champion role")
+	_check(title.get_node("DirectorCard/Role").text == "OVERLORD", "1v1 title still names the Overlord role")
+	_check(title.get_node("KeyboardHint").text.contains("F Fireball"), "title keyboard hint keeps Fireball on F")
+	_check(title.get_node("DirectorCard/SpawnHint").text.contains("Left stick"), "Overlord card explains left stick aiming")
 	_check(title.get_node("ModeLabel").text.contains("Single Round") or title.get_node("ModeLabel").text.contains("5-Round"), "title screen shows the match mode")
 	_check(title.get_node("KeyboardHint").text.contains("Z Zombie"), "title keyboard hint uses the new Overlord spawn keys")
 	var overlord_card: Control = title.get_node("DirectorCard")
@@ -622,7 +688,7 @@ func _result_audio_stopped() -> bool:
 	var players := get_tree().get_nodes_in_group("result_audio")
 	# Result players are freed with the screen; leftover playing nodes fail the check.
 	for node in get_tree().root.find_children("*", "AudioStreamPlayer", true, false):
-		if String(node.name) == "IntroPlayer":
+		if String(node.name) == "IntroPlayer" or String(node.name) == "RoundStartPlayer":
 			continue
 		if node.playing:
 			return false
@@ -665,7 +731,7 @@ func _test_ground_splats() -> void:
 	robot.take_damage(1)
 	await _wait_frames(1)
 	_check(arena.splat_layer.splats_of_kind("robot").is_empty(), "damaging a Robot without killing it leaves no oil")
-	robot.take_damage(GameConfig.TANK_HEALTH)
+	robot.take_damage(GameConfig.TANK_ARMOUR + GameConfig.TANK_HEALTH)
 	await _wait_frames(2)
 	var oil_splats: Array = arena.splat_layer.splats_of_kind("robot")
 	_check(oil_splats.size() == 1, "killing a Robot leaves one oil splat")
@@ -718,6 +784,10 @@ func _test_ground_splats() -> void:
 	_check(is_equal_approx(GameConfig.SPLAT_HIT_SIZE, 58.0), "hit splats keep their previous size")
 	_check(is_equal_approx(GameConfig.SPLAT_KILL_SIZE, 70.0), "zombie blood keeps its previous size")
 	_check(is_equal_approx(GameConfig.SPLAT_OIL_SIZE, 82.0), "robot oil keeps its previous size")
+	_check(is_equal_approx(GameConfig.SPLAT_OPACITY, 0.7), "splat opacity is 70 percent of the previous value")
+	_check(is_equal_approx(arena.splat_layer.modulate.a, GameConfig.SPLAT_OPACITY), "the splat layer applies the shared opacity once")
+	var splat_surface := arena.splat_layer.get_node_or_null("SplatSurface") as Sprite2D
+	_check(splat_surface != null and is_equal_approx(splat_surface.modulate.a, 1.0), "the baked splat surface does not apply opacity a second time")
 	var death_tex: Texture2D = load("res://assets/splats/splat_red_death_0.png")
 	_check(death_tex != null and death_tex.get_width() >= 2048, "the death pool art is large enough to stay sharp at 4K")
 
@@ -760,6 +830,58 @@ func _test_ground_splats() -> void:
 	ResolutionSettings.set_resolution(ResolutionSettings.DEFAULT_SIZE, false)
 
 
+func _test_gem_ping_clips() -> void:
+	_check(GameConfig.GEM_PING_CLIPS.size() == 3, "there are three gem ping clips")
+	for path in GameConfig.GEM_PING_CLIPS:
+		_check(ResourceLoader.exists(path), "%s exists" % path)
+		var stream: AudioStream = load(path)
+		_check(stream != null, "%s loads as audio" % path)
+	_check(is_equal_approx(GameConfig.GEM_PING_PITCH, 1.0), "gem ping pitch stays at the shipped recording pitch")
+	_check(GameConfig.GEM_PING_PLAYER_COUNT >= 2, "gem ping pool can overlap quick pickups")
+
+	await _start_standard_round()
+	var arena := _arena()
+	_check(arena.get_node_or_null("GemPingPlayer0") != null, "arena has a gem ping player pool")
+	_check(arena.gem_ping_plays == 0, "a new round starts with no gem ping")
+	var gem := _nearest_objective(_player().global_position)
+	_check(gem != null, "a gem is present for the ping check")
+	if gem != null:
+		gem.collect()
+	await _wait_frames(2)
+	_check(arena.gem_ping_plays == 1, "collecting a gem plays one ping")
+	_check(arena.last_gem_ping_path in GameConfig.GEM_PING_CLIPS, "the gem ping comes from the owner clip list")
+	var first_index: int = arena.last_gem_ping_index
+	await _wait_seconds(GameConfig.GEM_RESPAWN_GAP + 0.1)
+	var next_gem := _nearest_objective(_player().global_position)
+	if next_gem != null:
+		next_gem.collect()
+	await _wait_frames(2)
+	_check(arena.gem_ping_plays == 2, "a second gem collect plays another ping")
+	_check(arena.last_gem_ping_index != first_index, "the same gem ping is not played twice in a row")
+
+	var plays_before_expire: int = arena.gem_ping_plays
+	var expiring := _nearest_objective(_player().global_position)
+	if expiring == null:
+		await _wait_seconds(GameConfig.GEM_RESPAWN_GAP + 0.1)
+		expiring = _nearest_objective(_player().global_position)
+	if expiring != null:
+		expiring.countdown_left = 0.02
+		await _wait_seconds(0.12)
+	_check(arena.gem_ping_plays == plays_before_expire, "an expired gem does not play a ping")
+
+	arena.objectives_collected = GameConfig.OBJECTIVE_COUNT - 1
+	var last_gem := _nearest_objective(_player().global_position)
+	if last_gem == null:
+		arena.force_next_wave_for_test(1, false)
+		await _wait_frames(2)
+		last_gem = _nearest_objective(_player().global_position)
+	var plays_before_last: int = arena.gem_ping_plays
+	if last_gem != null:
+		last_gem.collect()
+	await _wait_frames(2)
+	_check(arena.gem_ping_plays == plays_before_last + 1, "collecting the last gem still plays a ping")
+
+
 func _goto_title() -> void:
 	get_tree().paused = false
 	Session.round_active = false
@@ -773,6 +895,7 @@ func _goto_title() -> void:
 
 
 func _start_standard_round() -> void:
+	Session.set_match_mode(Session.MODE_SINGLE)
 	await _goto_title()
 	await _tap_joy(PLAYER_DEV, JOY_BUTTON_A)
 	await _tap_joy(DIRECTOR_DEV, JOY_BUTTON_B)

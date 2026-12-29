@@ -15,13 +15,10 @@ var facing := "right"
 var defeated := false
 var celebrating := false
 var hit_pose_left: float = 0.0
-var freeze_left: float = 0.0
-var freeze_immune_left: float = 0.0
 var last_hurt_clip_index: int = -1
 var last_hurt_clip_path: String = ""
 var last_shot_clip_index: int = -1
 var last_shot_clip_path: String = ""
-var _ice_pulse: float = 0.0
 var _hurt_player: AudioStreamPlayer = null
 var _shot_players: Array[AudioStreamPlayer] = []
 var _shot_player_index: int = 0
@@ -66,17 +63,8 @@ func _physics_process(delta: float) -> void:
 	_update_maraca()
 	if fire_cooldown > 0.0:
 		fire_cooldown = maxf(fire_cooldown - delta, 0.0)
-	if freeze_immune_left > 0.0:
-		freeze_immune_left = maxf(freeze_immune_left - delta, 0.0)
-	if freeze_left > 0.0:
-		freeze_left = maxf(freeze_left - delta, 0.0)
-		_ice_pulse += delta * 8.0
-		if freeze_left <= 0.0:
-			freeze_immune_left = GameConfig.FREEZE_IMMUNITY
-
-	var frozen := freeze_left > 0.0
-	var move := Vector2.ZERO if frozen else PadInput.left_stick(Session.player_device)
-	var aim := Vector2.ZERO if frozen else PadInput.right_stick(Session.player_device)
+	var move := PadInput.left_stick(Session.player_device)
+	var aim := PadInput.right_stick(Session.player_device)
 	if aim != Vector2.ZERO:
 		aim_dir = aim.normalized()
 		facing = ToonAnim.facing_of(aim_dir, facing)
@@ -108,22 +96,6 @@ func current_fire_rate() -> float:
 
 func apply_powerup() -> void:
 	powerup_left = GameConfig.POWERUP_DURATION
-
-
-func can_be_frozen() -> bool:
-	return freeze_left <= 0.0 and freeze_immune_left <= 0.0 and not defeated and lives > 0
-
-
-func apply_freeze() -> bool:
-	if not can_be_frozen():
-		return false
-	freeze_left = GameConfig.FREEZE_DURATION
-	_ice_pulse = 0.0
-	return true
-
-
-func is_frozen() -> bool:
-	return freeze_left > 0.0
 
 
 func play_celebrate() -> void:
@@ -281,9 +253,7 @@ func _update_sprite() -> void:
 		sprite.rotation = float(motion["tilt"]) * (-1.0 if bool(choice["flip"]) else 1.0)
 		sprite.position.y = -float(motion["hop"])
 		sprite.scale = Vector2(GameConfig.PLAYER_DRAW_SCALE * float(motion["squash"]), GameConfig.PLAYER_DRAW_SCALE / float(motion["squash"]))
-	if freeze_left > 0.0:
-		sprite.modulate = Color(0.72, 0.90, 1.18, 1.0)
-	elif powerup_left > 0.0:
+	if powerup_left > 0.0:
 		sprite.modulate = Color(0.82, 0.96, 1.12, 1.0)
 	else:
 		sprite.modulate = Color.WHITE
@@ -334,21 +304,3 @@ func _draw() -> void:
 	draw_set_transform(Vector2(0.0, feet_y), 0.0, Vector2(1.0, 0.38))
 	draw_circle(Vector2.ZERO, 13.0, Color(0.05, 0.06, 0.05, 0.32))
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-	if freeze_left > 0.0:
-		_draw_ice_crystals()
-
-
-func _draw_ice_crystals() -> void:
-	# Drawn crystals sit over the supplied Champion pose. They do not replace it.
-	var bob := 1.5 * sin(_ice_pulse)
-	var shards := [
-		[Vector2(-22, -8 + bob), Vector2(-10, -46 + bob), Vector2(-2, -6 + bob)],
-		[Vector2(2, -4 + bob), Vector2(14, -50 + bob), Vector2(24, -2 + bob)],
-		[Vector2(-16, 10 + bob), Vector2(-6, -18 + bob), Vector2(4, 12 + bob)],
-		[Vector2(8, 12 + bob), Vector2(18, -16 + bob), Vector2(28, 14 + bob)],
-	]
-	for shard in shards:
-		var outline: PackedVector2Array = shard
-		draw_colored_polygon(outline, Color(0.62, 0.86, 1.0, 0.82))
-		draw_polyline(outline + PackedVector2Array([shard[0]]), Color(0.16, 0.42, 0.68, 0.95), 2.0, true)
-	draw_circle(Vector2(0.0, -16.0), 28.0, Color(0.70, 0.90, 1.0, 0.16))

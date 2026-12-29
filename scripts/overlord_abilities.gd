@@ -1,15 +1,13 @@
 extends Node
 
-## Overlord ultimate bar and D-pad abilities. Independent of mana.
+## Overlord ultimate bar and LB/RB abilities. Independent of mana.
 
 signal ultimate_changed(value: float, maximum: float, ready: bool)
 signal popup_changed(visible: bool)
 signal ability_used(ability: String)
 signal ability_refused(reason: String)
 
-const ABILITY_FREEZE := "freeze"
 const ABILITY_FLAME := "flame"
-const ABILITY_LIGHTNING := "lightning"
 const ABILITY_HORDE := "horde"
 
 var ultimate: float = 0.0
@@ -55,23 +53,8 @@ func is_ready() -> bool:
 	return ultimate + GameConfig.ULTIMATE_READY_EPSILON >= GameConfig.ULTIMATE_MAX
 
 
-func freeze_available() -> bool:
-	var player := _player()
-	if player == null or not player.has_method("can_be_frozen"):
-		return false
-	return player.can_be_frozen()
-
-
-func lightning_available() -> bool:
-	return _living_enemy_count() > 0
-
-
 func ability_available(ability: String) -> bool:
 	match ability:
-		ABILITY_FREEZE:
-			return freeze_available()
-		ABILITY_LIGHTNING:
-			return lightning_available()
 		ABILITY_FLAME, ABILITY_HORDE:
 			return true
 		_:
@@ -93,12 +76,8 @@ func try_use(ability: String) -> bool:
 		return false
 	var used := false
 	match ability:
-		ABILITY_FREEZE:
-			used = _cast_freeze()
 		ABILITY_FLAME:
 			used = _cast_flame()
-		ABILITY_LIGHTNING:
-			used = _cast_lightning()
 		ABILITY_HORDE:
 			used = _cast_horde()
 	if not used:
@@ -122,13 +101,6 @@ func clear_effects() -> void:
 		return
 	for node in get_tree().get_nodes_in_group("flame_patches"):
 		node.queue_free()
-	var player := _player()
-	if player != null:
-		player.freeze_left = 0.0
-		player.freeze_immune_left = 0.0
-	for enemy in get_tree().get_nodes_in_group("enemies"):
-		if "haste_left" in enemy:
-			enemy.haste_left = 0.0
 
 
 func flame_position_is_fair(center: Vector2) -> bool:
@@ -212,7 +184,7 @@ func horde_spawn_position(edge: String, index: int, count: int) -> Vector2:
 	var t := 0.5 if count <= 1 else float(index) / float(count - 1)
 	match edge:
 		"top":
-			return Vector2(lerpf(pad, size.x - pad, t), inset + GameConfig.HUD_TOP * 0.35)
+			return Vector2(lerpf(pad, size.x - pad, t), GameConfig.SPAWN_MARKER_TOP)
 		"right":
 			return Vector2(size.x - inset, lerpf(GameConfig.HUD_TOP + 20.0, size.y - pad, t))
 		"bottom":
@@ -249,24 +221,10 @@ func _poll_input() -> void:
 	if not popup_visible:
 		return
 	var device := Session.director_device
-	if PadInput.overlord_dpad_just_pressed(device, JOY_BUTTON_DPAD_LEFT):
-		try_use(ABILITY_FREEZE)
-	elif PadInput.overlord_dpad_just_pressed(device, JOY_BUTTON_DPAD_RIGHT):
+	if PadInput.director_just_pressed(device, JOY_BUTTON_LEFT_SHOULDER):
 		try_use(ABILITY_FLAME)
-	elif PadInput.overlord_dpad_just_pressed(device, JOY_BUTTON_DPAD_UP):
-		try_use(ABILITY_LIGHTNING)
-	elif PadInput.overlord_dpad_just_pressed(device, JOY_BUTTON_DPAD_DOWN):
+	elif PadInput.director_just_pressed(device, JOY_BUTTON_RIGHT_SHOULDER):
 		try_use(ABILITY_HORDE)
-
-
-func _cast_freeze() -> bool:
-	var player := _player()
-	if player == null or not player.has_method("apply_freeze"):
-		return false
-	if not player.apply_freeze():
-		return false
-	_play_sfx(GameConfig.POWER_FREEZE_SFX)
-	return true
 
 
 func _cast_flame() -> bool:
@@ -286,32 +244,17 @@ func _cast_flame() -> bool:
 	return true
 
 
-func _cast_lightning() -> bool:
-	var struck := 0
-	for enemy in get_tree().get_nodes_in_group("enemies"):
-		if enemy.has_method("is_living") and not enemy.is_living():
-			continue
-		if enemy.has_method("apply_lightning_haste"):
-			enemy.apply_lightning_haste()
-			struck += 1
-	if struck <= 0:
-		return false
-	_play_sfx(GameConfig.POWER_LIGHTNING_SFX)
-	return true
-
-
 func _cast_horde() -> bool:
 	if _arena == null or _arena.get("director") == null:
 		return false
-	var edges: PackedStringArray = ["top", "right", "bottom", "left"]
-	_horde_edge = edges[randi() % edges.size()]
+	var director: Node = _arena.get("director")
+	_horde_edge = String(director.get("pointed_dir")) if director != null else "top"
 	last_horde_edge = _horde_edge
 	horde_spawn_positions.clear()
 	_horde_left = GameConfig.HORDE_COUNT
 	_horde_index = 0
 	_horde_timer = 0.0
 	_spawn_next_horde_zombie()
-	var director: Node = _arena.get("director")
 	if director != null and director.has_method("play_horde_spawn_sounds"):
 		director.play_horde_spawn_sounds()
 	_play_sfx(GameConfig.POWER_HORDE_SFX)
@@ -335,7 +278,17 @@ func _spawn_next_horde_zombie() -> void:
 	if director == null or not director.has_method("spawn_free_zombie_at"):
 		_clear_horde()
 		return
-	var pos := WallLayout.nudge_clear(horde_spawn_position(_horde_edge, _horde_index, GameConfig.HORDE_COUNT), GameConfig.GOBLIN_RADIUS, false)
+	var origin := Vector2(GameConfig.ARENA_SIZE.x * 0.5, GameConfig.SPAWN_MARKER_TOP)
+	var angle := -PI * 0.5
+	if director != null:
+		if director.get("aim_position") != null:
+			origin = director.aim_position
+		if director.get("aim_angle") != null:
+			angle = float(director.aim_angle)
+	var spread := GameConfig.HORDE_SPREAD
+	var lane := float(_horde_index) - float(GameConfig.HORDE_COUNT - 1) * 0.5
+	var tangent := Vector2(-sin(angle), cos(angle))
+	var pos := WallLayout.nudge_clear(origin + tangent * lane * spread * 0.35, GameConfig.GOBLIN_RADIUS, false)
 	horde_spawn_positions.append(pos)
 	director.spawn_free_zombie_at(pos)
 	_horde_index += 1
@@ -363,23 +316,8 @@ func _hide_popup() -> void:
 	popup_changed.emit(false)
 
 
-func _refuse_reason(ability: String) -> String:
-	if ability == ABILITY_FREEZE:
-		return "Freeze unavailable"
-	if ability == ABILITY_LIGHTNING:
-		return "No enemies to strike"
+func _refuse_reason(_ability: String) -> String:
 	return "Ability unavailable"
-
-
-func _living_enemy_count() -> int:
-	var count := 0
-	for enemy in get_tree().get_nodes_in_group("enemies"):
-		if enemy.has_method("is_living"):
-			if enemy.is_living():
-				count += 1
-		elif is_instance_valid(enemy):
-			count += 1
-	return count
 
 
 func _player() -> Node:

@@ -65,7 +65,7 @@ These clips are original synthesised audio made for this project. They are not s
 
 ## Original ground splats
 
-The lasting marks in [`assets/splats/`](assets/splats/) are original smooth cartoon art made for this project, not third-party sprites. They are baked at 3× so they stay sharp at 4K, then drawn at the same world size in the 1280×720 arena. Zombie kills use bright green blood with a dark rim so the mark stays readable on grass. Robot kills use near-black oil with a cool sheen so it is not mistaken for blood or for the brown mud floor. Champion hits use red blood. The death pool is a wider irregular red drawing with long splashes and separate droplets, baked larger so it stays sharp at 4K. Rebuild them with [`tools/generate_toon_art.py`](tools/generate_toon_art.py).
+The lasting marks in [`assets/splats/`](assets/splats/) are original smooth cartoon art made for this project, not third-party sprites. They are baked at 3× so they stay sharp at 4K, then drawn at the same world size in the 1280×720 arena. Zombie kills use bright green blood with a dark rim so the mark stays readable on grass. Robot kills use near-black oil with a cool sheen so it is not mistaken for blood or for the brown mud floor. Champion hits use red blood. The death pool is a wider irregular red drawing with long splashes and separate droplets, baked larger so it stays sharp at 4K. The whole splat layer, including flying droplets, draws at `SPLAT_OPACITY` (0.7) so overlapping marks stay readable without stacking back to solid. Rebuild them with [`tools/generate_toon_art.py`](tools/generate_toon_art.py).
 
 Kenney floor and tile packs that were checked, including New Platformer Pack backgrounds, Top-down Tanks Remastered tiles, and Top-down Shooter / RPG / Tower Defense ground tiles, were either side-view, visibly tiled, or a different drawing style, so they were not used.
 
@@ -136,7 +136,7 @@ These clips are original voice recordings by the project owner, already trimmed 
 
 ## Zombie spawn sounds
 
-These clips are original voice recordings by the project owner, already trimmed and peak-normalised to -3.0 dB as 44.1 kHz 16-bit mono WAV. A normal Zombie spawn plays one clip at random and avoids repeating the same clip twice in a row. The D-pad horde plays only 2–3 staggered clips so ten voices do not stack on the same frame.
+These clips are original voice recordings by the project owner, already trimmed and peak-normalised to -3.0 dB as 44.1 kHz 16-bit mono WAV. A normal Zombie spawn plays one clip at random and avoids repeating the same clip twice in a row, even though that press drops three small Zombies. The D-pad horde plays 5 or 6 staggered clips, chosen at random each use, so ten voices do not stack on the same frame. The spawn player pool is large enough that those overlapping clips do not cut each other off.
 
 | File | Use |
 | --- | --- |
@@ -166,15 +166,39 @@ These clips are original voice recordings by the project owner, already trimmed 
 
 | File | Use |
 | --- | --- |
-| [`assets/audio/power_freeze.wav`](assets/audio/power_freeze.wav) | Freeze, D-pad Left |
-| [`assets/audio/power_fire.wav`](assets/audio/power_fire.wav) | Fire strip, D-pad Right |
-| [`assets/audio/power_lightning.wav`](assets/audio/power_lightning.wav) | Lightning speed boost, D-pad Up |
-| [`assets/audio/power_horde.wav`](assets/audio/power_horde.wav) | Zombie horde, D-pad Down |
+| [`assets/audio/power_freeze.wav`](assets/audio/power_freeze.wav) | Currently unused. Kept as the owner's Freeze recording. |
+| [`assets/audio/power_fire.wav`](assets/audio/power_fire.wav) | Fireball, LB |
+| [`assets/audio/power_lightning.wav`](assets/audio/power_lightning.wav) | Currently unused. Kept as the owner's Lightning recording. |
+| [`assets/audio/power_horde.wav`](assets/audio/power_horde.wav) | Zombie horde, RB |
 | [`assets/audio/power_barrier.wav`](assets/audio/power_barrier.wav) | Temporary barrier, X button |
+
+## Gem collect sounds
+
+These clips are original recordings by the project owner, already trimmed and peak-normalised to -3.0 dB as 44.1 kHz 16-bit mono WAV. They were pitched up 3 semitones from the original recording. Each Champion gem collect, including the last gem, plays one clip at random and avoids repeating the same clip twice in a row. A small player pool lets quick pickups overlap. An expired gem does not play a ping. `GEM_PING_PITCH` in [`scripts/game_config.gd`](scripts/game_config.gd) defaults to 1.0 so the shipped pitch stays as recorded.
+
+| File | Use |
+| --- | --- |
+| [`assets/audio/gem_ping_01.wav`](assets/audio/gem_ping_01.wav) | Gem collect take 1 |
+| [`assets/audio/gem_ping_02.wav`](assets/audio/gem_ping_02.wav) | Gem collect take 2 |
+| [`assets/audio/gem_ping_03.wav`](assets/audio/gem_ping_03.wav) | Gem collect take 3 |
+
+## Round-start Begin voices
+
+These clips are original recordings by the project owner, already trimmed and peak-normalised to -1.5 dB as 44.1 kHz 16-bit mono WAV. One take of "Begin" plays at random as play begins in every round, in both five-round and 1v1 mode. The same clip is not chosen twice in a row. The title intro is stopped first, and the clip waits if a previous win announcement is still playing.
+
+| File | Use |
+| --- | --- |
+| [`assets/audio/round_begin_01.wav`](assets/audio/round_begin_01.wav) | Round-start Begin take 1 |
+| [`assets/audio/round_begin_02.wav`](assets/audio/round_begin_02.wav) | Round-start Begin take 2 |
+| [`assets/audio/round_begin_03.wav`](assets/audio/round_begin_03.wav) | Round-start Begin take 3 |
+
+## Title music
+
+[`assets/audio/title_music.mp3`](assets/audio/title_music.mp3) is "Maze of Mayhem" by atomicedge, the project owner. It was made with Suno and supplied by the project owner. The file is 30 seconds, stereo, 48 kHz. On the title screen the random voice intro plays first, then this track plays once and stops. Looping is off. Leaving the title screen fades it out over about 0.3 seconds so it does not overlap the round-start Begin voice. It starts at `TITLE_MUSIC_DB` in [`scripts/game_config.gd`](scripts/game_config.gd).
 
 ## Maze of Mayhem introductions
 
-These clips are original voice recordings by the project owner, already trimmed and peak-normalised to -1.5 dB as 44.1 kHz 16-bit mono WAV. One clip plays at random when the game launches onto the title screen, and again when a new match begins. A new play stops any intro that is still running, and the same clip is not chosen twice in a row.
+These clips are original voice recordings by the project owner, already trimmed and peak-normalised to -1.5 dB as 44.1 kHz 16-bit mono WAV. One clip plays at random on the main title screen only. Leaving the title screen stops any intro that is still running, and the same clip is not chosen twice in a row.
 
 | File | Use |
 | --- | --- |
@@ -185,8 +209,8 @@ These clips are original voice recordings by the project owner, already trimmed 
 
 ## Original ability art and sounds
 
-The freeze, flame, lightning, and horde icons, plus the flame blob, warning ring, ice overlay, and spark, are original smooth cartoon drawings in [`assets/abilities/`](assets/abilities/). Rebuild them with [`tools/generate_ability_art.py`](tools/generate_ability_art.py). Ice and sparks are drawn over the supplied Kenney character poses; those poses are not redrawn.
+The flame blob and warning ring are original smooth cartoon drawings in [`assets/abilities/`](assets/abilities/). Rebuild them with [`tools/generate_ability_art.py`](tools/generate_ability_art.py).
 
-The D-pad pop-up uses Kenney Input Prompts art already in [`assets/input_prompts/xbox/xbox_dpad.png`](assets/input_prompts/xbox/xbox_dpad.png).
+The LB/RB ready prompt uses Kenney Input Prompts art already in [`assets/input_prompts/`](assets/input_prompts/).
 
-The ready chime in [`assets/sfx/`](assets/sfx/) is an original WAV tone made for this project. The four ability tones in that folder are kept as earlier synthesised drafts; live Freeze, Fire, Lightning, and Horde now play the owner recordings in [`assets/audio/`](assets/audio/). Rebuild the synthesised tones with [`tools/generate_ability_sfx.py`](tools/generate_ability_sfx.py).
+The ready chime in [`assets/sfx/`](assets/sfx/) is an original WAV tone made for this project. The earlier synthesised ability tones in that folder are kept as drafts; live Fireball and Horde play the owner recordings in [`assets/audio/`](assets/audio/). Rebuild the synthesised tones with [`tools/generate_ability_sfx.py`](tools/generate_ability_sfx.py).

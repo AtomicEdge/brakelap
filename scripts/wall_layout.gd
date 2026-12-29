@@ -1,9 +1,12 @@
 extends Node
 
 ## Symmetrical corridor wall layouts drawn as solid colour blocks.
-## Three layouts are picked at random each round. Every route stays loopable.
+## Layouts are picked at random each round. Every route stays loopable.
 
-const KINDS: PackedStringArray = ["pillars", "l_corridors", "central_block"]
+const KINDS: PackedStringArray = [
+	"pillars", "l_corridors", "central_block",
+	"cross_halls", "ring_maze", "offset_lanes",
+]
 
 var current_kind: String = "pillars"
 var wall_rects: Array[Rect2] = []
@@ -26,6 +29,12 @@ func rects_for(kind: String) -> Array[Rect2]:
 			return _l_corridors()
 		"central_block":
 			return _central_block()
+		"cross_halls":
+			return _cross_halls()
+		"ring_maze":
+			return _ring_maze()
+		"offset_lanes":
+			return _offset_lanes()
 		_:
 			return _pillars()
 
@@ -353,6 +362,66 @@ func _l_corridors() -> Array[Rect2]:
 	# Bottom-right L
 	rects.append(Rect2(Vector2(1280.0 - 188.0 - arm, 548.0), Vector2(arm, t)))
 	rects.append(Rect2(Vector2(1280.0 - 188.0 - t, 548.0 - arm + t), Vector2(t, arm)))
+	return rects
+
+
+func _cross_halls() -> Array[Rect2]:
+	## Denser plus-shaped halls with side rooms. Gaps stay wide enough for Robots.
+	var t := 32.0
+	var rects: Array[Rect2] = []
+	# Vertical spine with a centre crossing gap
+	rects.append(Rect2(Vector2(624.0, 156.0), Vector2(t, 150.0)))
+	rects.append(Rect2(Vector2(624.0, 430.0), Vector2(t, 150.0)))
+	# Horizontal spine with a centre crossing gap
+	rects.append(Rect2(Vector2(168.0, 352.0), Vector2(360.0, t)))
+	rects.append(Rect2(Vector2(752.0, 352.0), Vector2(360.0, t)))
+	# Side room walls, open at both ends so every lane loops
+	rects.append(Rect2(Vector2(300.0, 188.0), Vector2(t, 120.0)))
+	rects.append(Rect2(Vector2(948.0, 188.0), Vector2(t, 120.0)))
+	rects.append(Rect2(Vector2(300.0, 448.0), Vector2(t, 120.0)))
+	rects.append(Rect2(Vector2(948.0, 448.0), Vector2(t, 120.0)))
+	return rects
+
+
+func _ring_maze() -> Array[Rect2]:
+	## Two nested rings with offset gates so routes loop around both rings.
+	var t := 32.0
+	var rects: Array[Rect2] = []
+	# Outer ring
+	rects.append(Rect2(Vector2(220.0, 176.0), Vector2(300.0, t)))
+	rects.append(Rect2(Vector2(760.0, 176.0), Vector2(300.0, t)))
+	rects.append(Rect2(Vector2(220.0, 548.0), Vector2(300.0, t)))
+	rects.append(Rect2(Vector2(760.0, 548.0), Vector2(300.0, t)))
+	rects.append(Rect2(Vector2(220.0, 176.0), Vector2(t, 150.0)))
+	rects.append(Rect2(Vector2(220.0, 430.0), Vector2(t, 150.0)))
+	rects.append(Rect2(Vector2(1028.0, 176.0), Vector2(t, 150.0)))
+	rects.append(Rect2(Vector2(1028.0, 430.0), Vector2(t, 150.0)))
+	# Inner ring
+	rects.append(Rect2(Vector2(430.0, 268.0), Vector2(150.0, t)))
+	rects.append(Rect2(Vector2(700.0, 268.0), Vector2(150.0, t)))
+	rects.append(Rect2(Vector2(430.0, 456.0), Vector2(150.0, t)))
+	rects.append(Rect2(Vector2(700.0, 456.0), Vector2(150.0, t)))
+	rects.append(Rect2(Vector2(430.0, 268.0), Vector2(t, 70.0)))
+	rects.append(Rect2(Vector2(430.0, 418.0), Vector2(t, 70.0)))
+	rects.append(Rect2(Vector2(818.0, 268.0), Vector2(t, 70.0)))
+	rects.append(Rect2(Vector2(818.0, 418.0), Vector2(t, 70.0)))
+	return rects
+
+
+func _offset_lanes() -> Array[Rect2]:
+	## Staggered slabs that form looping lanes rather than dead-end corridors.
+	var t := 32.0
+	var rects: Array[Rect2] = []
+	rects.append(Rect2(Vector2(150.0, 200.0), Vector2(280.0, t)))
+	rects.append(Rect2(Vector2(850.0, 200.0), Vector2(280.0, t)))
+	rects.append(Rect2(Vector2(150.0, 500.0), Vector2(280.0, t)))
+	rects.append(Rect2(Vector2(850.0, 500.0), Vector2(280.0, t)))
+	rects.append(Rect2(Vector2(500.0, 248.0), Vector2(t, 70.0)))
+	rects.append(Rect2(Vector2(748.0, 248.0), Vector2(t, 70.0)))
+	rects.append(Rect2(Vector2(500.0, 418.0), Vector2(t, 70.0)))
+	rects.append(Rect2(Vector2(748.0, 418.0), Vector2(t, 70.0)))
+	rects.append(Rect2(Vector2(390.0, 330.0), Vector2(110.0, t)))
+	rects.append(Rect2(Vector2(780.0, 330.0), Vector2(110.0, t)))
 	return rects
 
 
