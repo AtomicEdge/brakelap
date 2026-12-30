@@ -19,9 +19,12 @@ var last_hurt_clip_index: int = -1
 var last_hurt_clip_path: String = ""
 var last_shot_clip_index: int = -1
 var last_shot_clip_path: String = ""
+var pulse_ready := true
 var _hurt_player: AudioStreamPlayer = null
 var _shot_players: Array[AudioStreamPlayer] = []
 var _shot_player_index: int = 0
+var _ankh_fade_left: float = 0.0
+var _ankh_bob_time: float = 0.0
 
 @onready var muzzle: Marker2D = $Muzzle
 @onready var sprite: Sprite2D = $Sprite
@@ -41,13 +44,22 @@ func _ready() -> void:
 	_ensure_hurt_player()
 	_ensure_shot_players()
 	GlowFx.attach(self)
+	_ensure_pulse_ankh()
 	_update_sprite()
+	_update_pulse_ankh(0.0)
+
+
+func _process(delta: float) -> void:
+	_update_pulse_ankh(delta)
+	if PadInput.player_pulse_just_pressed():
+		try_pulse()
 
 
 func _physics_process(delta: float) -> void:
 	if defeated or celebrating:
 		velocity = Vector2.ZERO
 		_update_sprite()
+		_update_pulse_ankh(0.0)
 		queue_redraw()
 		return
 
@@ -79,7 +91,6 @@ func _physics_process(delta: float) -> void:
 
 	if aim != Vector2.ZERO:
 		_try_fire()
-
 	_update_sprite()
 	queue_redraw()
 
@@ -199,6 +210,20 @@ func _play_hurt_sound() -> void:
 	_hurt_player.play()
 
 
+func try_pulse() -> bool:
+	if not pulse_ready or defeated or celebrating:
+		return false
+	var arena := get_tree().get_first_node_in_group("arena")
+	if arena == null or not arena.has_method("fire_pulse"):
+		return false
+	if bool(arena.get("round_over")):
+		return false
+	pulse_ready = false
+	_ankh_fade_left = GameConfig.PULSE_ANKH_FADE
+	arena.fire_pulse(global_position)
+	return true
+
+
 func _try_fire() -> void:
 	if fire_cooldown > 0.0:
 		return
@@ -253,9 +278,61 @@ func _update_sprite() -> void:
 	if muzzle != null:
 		muzzle.position = ToonAnim.hand_offset(facing, GameConfig.PLAYER_DRAW_SCALE)
 	var glow := get_node_or_null("Glow") as Sprite2D
-	GlowFx.apply(glow, GameConfig.GLOW_CHAMPION_COLOR, GameConfig.GLOW_CHAMPION_RADIUS, GameConfig.GLOW_CHAMPION_ENERGY)
 	if glow != null:
 		glow.position = Vector2(0.0, -10.0)
+	GlowFx.apply(glow, GameConfig.GLOW_CHAMPION_COLOR, GameConfig.GLOW_CHAMPION_RADIUS, GameConfig.GLOW_CHAMPION_ENERGY)
+
+
+func _ensure_pulse_ankh() -> void:
+	if get_node_or_null("PulseAnkh") != null:
+		return
+	var host := Node2D.new()
+	host.name = "PulseAnkh"
+	host.z_index = 3
+	add_child(host)
+	var sprite := Sprite2D.new()
+	sprite.name = "Sprite"
+	sprite.texture = load(GameConfig.PULSE_ANKH_TEXTURE)
+	sprite.centered = true
+	sprite.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	sprite.flip_h = false
+	sprite.rotation = 0.0
+	var tex_h := 699.0
+	if sprite.texture != null and sprite.texture.get_height() > 0:
+		tex_h = float(sprite.texture.get_height())
+	var scale := GameConfig.PULSE_ANKH_HEIGHT / tex_h
+	sprite.scale = Vector2(scale, scale)
+	host.add_child(sprite)
+	GlowFx.attach(host)
+
+
+func _update_pulse_ankh(delta: float) -> void:
+	_ensure_pulse_ankh()
+	var host := get_node_or_null("PulseAnkh") as Node2D
+	if host == null:
+		return
+	_ankh_bob_time += delta
+	if _ankh_fade_left > 0.0:
+		_ankh_fade_left = maxf(_ankh_fade_left - delta, 0.0)
+	var showing := pulse_ready or _ankh_fade_left > 0.0
+	host.visible = showing and not defeated
+	var bob := sin(_ankh_bob_time * 3.2) * GameConfig.PULSE_ANKH_BOB
+	host.position = Vector2(0.0, GameConfig.PULSE_ANKH_HEAD_Y + bob)
+	host.rotation = 0.0
+	host.scale = Vector2.ONE
+	var fade := 1.0
+	if not pulse_ready:
+		fade = clampf(_ankh_fade_left / maxf(GameConfig.PULSE_ANKH_FADE, 0.001), 0.0, 1.0)
+	var sprite := host.get_node_or_null("Sprite") as Sprite2D
+	if sprite != null:
+		sprite.flip_h = false
+		sprite.rotation = 0.0
+		sprite.modulate = Color(1.0, 1.0, 1.0, fade)
+	var glow := host.get_node_or_null("Glow") as Sprite2D
+	var energy := GameConfig.PULSE_ANKH_GLOW_ENERGY * fade
+	if not pulse_ready:
+		energy *= 1.35
+	GlowFx.apply(glow, GameConfig.PULSE_COLOR, GameConfig.PULSE_ANKH_GLOW_RADIUS, energy if showing else 0.0)
 
 
 func _draw() -> void:

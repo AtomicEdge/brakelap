@@ -120,11 +120,15 @@ func _update_sprite() -> void:
 		if held_glow == null:
 			held_glow = GlowFx.attach(self, "HeldGemGlow")
 		var gem := get_node_or_null("HeldGem") as Sprite2D
-		GlowFx.apply(held_glow, GameConfig.GLOW_GEM_COLOR, GameConfig.GLOW_GEM_RADIUS, GameConfig.GLOW_GEM_ENERGY)
 		if held_glow != null and gem != null:
 			held_glow.position = gem.position
+		GlowFx.apply(held_glow, GameConfig.GLOW_GEM_COLOR, GameConfig.GLOW_GEM_RADIUS, GameConfig.GLOW_GEM_ENERGY)
 	elif held_glow != null:
 		held_glow.visible = false
+		var held_light := get_node_or_null("HeldGemLight") as PointLight2D
+		if held_light != null:
+			held_light.enabled = false
+			held_light.visible = false
 
 
 func _ensure_held_gem() -> void:

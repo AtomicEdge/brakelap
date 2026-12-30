@@ -63,8 +63,24 @@ func _run() -> void:
 		inner_ratio * 100.0,
 		GameConfig.PICKUP_EDGE_CHANCE,
 	])
-	_check(edge_ratio >= 0.35, "pickups still use the arena edge often enough")
+	_check(is_equal_approx(GameConfig.PICKUP_INSET, 100.0), "pickup inset keeps gems off the screen edge")
+	_check(is_equal_approx(GameConfig.PICKUP_EDGE_CHANCE, 0.30), "pickup edge chance is lowered")
+	_check(edge_ratio >= 0.12, "pickups still use the arena edge sometimes")
 	_check(inner_pickups > 0, "occasional pickups still land further in")
+	var too_close := 0
+	rng.seed = 20261223
+	for i in range(LAYOUT_COUNT):
+		WallLayout.set_layout(GameConfig.WALL_LAYOUTS[i % GameConfig.WALL_LAYOUTS.size()])
+		var layout: Dictionary = PickupPlacer.generate_round_layout(rng)
+		var points: Array = layout.get("objectives", []).duplicate()
+		points.append(layout.get("powerup", Vector2.ZERO))
+		for item in points:
+			var pos := item as Vector2
+			if pos.x < GameConfig.PICKUP_INSET or pos.x > GameConfig.ARENA_SIZE.x - GameConfig.PICKUP_INSET:
+				too_close += 1
+			elif pos.y > GameConfig.ARENA_SIZE.y - GameConfig.PICKUP_INSET:
+				too_close += 1
+	_check(too_close == 0, "pickups stay at least 100 px in from the screen edge")
 	var far_count := 0
 	var across_wall := 0
 	rng.seed = 20261223

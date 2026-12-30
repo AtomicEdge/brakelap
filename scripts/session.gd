@@ -36,6 +36,8 @@ var last_round_overlord_player: int = 0
 var round_winners: Array[int] = []
 var last_round_begin_index: int = -1
 var last_round_begin_path: String = ""
+var decor_seed: int = 0
+var forced_decor_seed: int = 0
 
 
 func _ready() -> void:
@@ -211,6 +213,16 @@ func pick_wall_layout() -> String:
 	return current_wall_layout
 
 
+func pick_decor_seed() -> int:
+	if forced_decor_seed != 0:
+		decor_seed = forced_decor_seed
+	else:
+		decor_seed = randi()
+		if decor_seed == 0:
+			decor_seed = 1
+	return decor_seed
+
+
 func pick_floor_kind() -> String:
 	if forced_floor_kind in GameConfig.FLOOR_KINDS:
 		current_floor_kind = forced_floor_kind
@@ -246,6 +258,7 @@ func start_round() -> void:
 	round_active = true
 	_clear_disconnect_pause()
 	get_tree().paused = false
+	pick_decor_seed()
 	_show_arena()
 
 

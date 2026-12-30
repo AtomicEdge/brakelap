@@ -14,6 +14,8 @@ var _mana_fills: Array[ColorRect] = []
 @onready var ultimate_label: Label = $Root/UltimateLabel
 @onready var ultimate_bar: ProgressBar = $Root/UltimateBar
 @onready var ability_popup: Control = $Root/AbilityPopup
+var _pulse_icon: TextureRect = null
+var _pulse_label: Label = null
 
 var _feedback_left := 0.0
 var _ultimate_ready := false
@@ -29,6 +31,8 @@ func _ready() -> void:
 	set_ultimate(0.0, GameConfig.ULTIMATE_MAX, false)
 	hide_ability_popup()
 	set_match_score(0, 0, 0)
+	_ensure_pulse_indicator()
+	set_pulse_charge(true)
 
 
 func _process(delta: float) -> void:
@@ -105,6 +109,23 @@ func set_match_score(round_number: int, player1_wins: int, player2_wins: int) ->
 	match_label.text = "Round %d/%d   P1 %d  P2 %d" % [round_number, GameConfig.MATCH_ROUNDS, player1_wins, player2_wins]
 
 
+func set_pulse_charge(available: bool) -> void:
+	_ensure_pulse_indicator()
+	if _pulse_icon == null or _pulse_label == null:
+		return
+	var keyboard := Session.player_device == GameConfig.KEYBOARD_PLAYER_DEVICE
+	var path := "res://assets/input_prompts/keyboard/keyboard_q.png" if keyboard else "res://assets/input_prompts/xbox/xbox_button_b.png"
+	if ResourceLoader.exists(path):
+		_pulse_icon.texture = load(path)
+	_pulse_label.text = "Pulse"
+	if available:
+		_pulse_icon.modulate = Color.WHITE
+		_pulse_label.modulate = Color(1.0, 0.94, 0.72, 1.0)
+	else:
+		_pulse_icon.modulate = Color(0.45, 0.45, 0.48, 0.55)
+		_pulse_label.modulate = Color(0.55, 0.55, 0.58, 0.7)
+
+
 func set_powerup(seconds_left: float, _unused: float = 0.0) -> void:
 	if seconds_left <= 0.0:
 		powerup_label.text = "Power-up  none"
@@ -146,6 +167,29 @@ func flash_ability(reason: String) -> void:
 	feedback_label.text = reason
 	feedback_label.modulate = Color(1.0, 0.72, 0.4, 1.0)
 	_feedback_left = GameConfig.MANA_FAIL_FEEDBACK_TIME
+
+
+func _ensure_pulse_indicator() -> void:
+	if _pulse_icon != null and is_instance_valid(_pulse_icon):
+		return
+	var root := get_node_or_null("Root")
+	if root == null:
+		return
+	_pulse_icon = TextureRect.new()
+	_pulse_icon.name = "PulseIcon"
+	_pulse_icon.position = Vector2(248.0, 38.0)
+	_pulse_icon.size = Vector2(24.0, 24.0)
+	_pulse_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_pulse_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	_pulse_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(_pulse_icon)
+	_pulse_label = Label.new()
+	_pulse_label.name = "PulseLabel"
+	_pulse_label.position = Vector2(274.0, 40.0)
+	_pulse_label.size = Vector2(52.0, 22.0)
+	_pulse_label.add_theme_font_size_override("font_size", 15)
+	_pulse_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(_pulse_label)
 
 
 func _ensure_mana_blocks() -> void:

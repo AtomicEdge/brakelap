@@ -44,6 +44,8 @@ func _run() -> void:
 	await _test_slam_audio_and_replay()
 	await _test_ground_splats()
 	await _test_gem_ping_clips()
+	await _test_pulse()
+	await _test_arena_decor()
 	print("=== Results: %d passed, %d failed ===" % [_passed, _failed])
 	get_tree().quit(0 if _failed == 0 else 1)
 
@@ -609,6 +611,7 @@ func _test_role_names_and_win_tokens() -> void:
 	_check(title.get_node("DirectorCard/SpawnHint").text.contains("Left stick"), "Overlord card explains left stick aiming")
 	_check(title.get_node("ModeLabel").text.contains("Single Round") or title.get_node("ModeLabel").text.contains("5-Round"), "title screen shows the match mode")
 	_check(title.get_node("KeyboardHint").text.contains("Z Zombie"), "title keyboard hint uses the new Overlord spawn keys")
+	_check(title.get_node("KeyboardHint").text.contains("Q Pulse"), "title keyboard hint lists Q for the Pulse")
 	var overlord_card: Control = title.get_node("DirectorCard")
 	var spawn_hint: Control = title.get_node("DirectorCard/SpawnHint")
 	_check(spawn_hint.position.y + spawn_hint.size.y <= overlord_card.size.y - 2.0, "Overlord ability hint stays inside the card")
@@ -917,6 +920,154 @@ func _test_gem_ping_clips() -> void:
 	_check(arena.gem_ping_plays == plays_before_last + 1, "collecting the last gem still plays a ping")
 
 
+func _test_pulse() -> void:
+	_check(is_equal_approx(GameConfig.PULSE_RADIUS, 130.0), "Pulse radius is 130 px")
+	_check(is_equal_approx(GameConfig.PULSE_DURATION, 0.46), "Pulse visual lasts about 0.46 seconds")
+	_check(GameConfig.PULSE_LIGHT_ENERGY >= 4.0, "Pulse light energy spikes high enough to light the arena")
+	_check(is_equal_approx(GameConfig.PICKUP_INSET, 100.0), "pickup inset is 100 px")
+	_check(is_equal_approx(GameConfig.PICKUP_EDGE_CHANCE, 0.30), "pickup edge chance is 0.30")
+	_check(GameConfig.LIGHT_ZOMBIE_MAX == 12, "zombie eye lights are capped for horde rounds")
+
+	await _start_standard_round()
+	var player := _player()
+	var director := _director()
+	var arena := _arena()
+	_check(player.pulse_ready, "a new round starts with the Pulse charged")
+	_check(arena.get_node("HUD").get_node_or_null("Root/PulseIcon") != null, "HUD shows the Pulse prompt")
+	_check(player.get_node_or_null("PulseAnkh") != null and player.get_node("PulseAnkh").visible, "Pulse ankh floats above the Champion while charged")
+	_check(player.get_node_or_null("Light") is PointLight2D, "Champion has a wall light")
+	_check(arena.get_node_or_null("AimLight") is PointLight2D, "Overlord aim marker has a wall light")
+
+	director.mana = GameConfig.MANA_MAX
+	_check(director.try_spawn_type("left", 0), "Pulse test can spawn a Zombie group")
+	director.mana = GameConfig.MANA_MAX
+	_check(director.try_spawn_type("right", 1), "Pulse test can spawn a Demon")
+	await _wait_physics(3)
+	var zombies := _living_zombies()
+	_check(zombies.size() >= 2, "Pulse test has Zombies to place")
+	var demon: Node2D = null
+	for enemy in get_tree().get_nodes_in_group("enemies"):
+		if enemy.has_method("is_sitting_on_pickup"):
+			demon = enemy
+			break
+	_check(demon != null, "Pulse test has a Demon")
+	player.global_position = Vector2(640, 400)
+	if zombies.size() >= 2:
+		zombies[0].global_position = player.global_position + Vector2(40, 0)
+		zombies[0].set_physics_process(false)
+		zombies[1].global_position = player.global_position + Vector2(GameConfig.PULSE_RADIUS + 36.0, 0)
+		zombies[1].set_physics_process(false)
+	if demon != null:
+		demon.global_position = player.global_position + Vector2(0, 36)
+		demon.set_physics_process(false)
+	var near_zombie := zombies[0] if zombies.size() >= 1 else null
+	var far_zombie := zombies[1] if zombies.size() >= 2 else null
+	var demon_health := int(demon.health) if demon != null else 0
+	var enemies_before := _enemy_count()
+
+	await _tap_joy(PLAYER_DEV, JOY_BUTTON_B)
+	await _wait_physics(2)
+	_check(not player.pulse_ready, "Champion B spends the one Pulse charge")
+	_check(near_zombie != null and (not is_instance_valid(near_zombie) or not near_zombie.is_living()), "Pulse kills a Zombie inside the radius")
+	_check(far_zombie != null and is_instance_valid(far_zombie) and far_zombie.is_living(), "Pulse leaves a Zombie outside the radius")
+	_check(demon != null and is_instance_valid(demon) and demon.is_living() and int(demon.health) == demon_health, "Pulse does not hurt a Demon")
+	_check(_enemy_count() == enemies_before, "killed Zombies stay for the normal death hold")
+	_check(arena.get_node_or_null("PulseRing") != null, "Pulse shows the expanding ring")
+	var hud_icon := arena.get_node("HUD").get_node_or_null("Root/PulseIcon") as CanvasItem
+	_check(hud_icon != null and hud_icon.modulate.a < 0.8, "used Pulse charge dims the HUD prompt")
+	await _wait_seconds(GameConfig.PULSE_ANKH_FADE + 0.05)
+	_check(player.get_node_or_null("PulseAnkh") != null and not player.get_node("PulseAnkh").visible, "Pulse ankh vanishes after the charge is used")
+
+	if far_zombie != null and is_instance_valid(far_zombie):
+		far_zombie.global_position = player.global_position + Vector2(30, 0)
+	await _tap_joy(PLAYER_DEV, JOY_BUTTON_B)
+	await _wait_physics(2)
+	_check(far_zombie != null and is_instance_valid(far_zombie) and far_zombie.is_living(), "a second B press in the same round does nothing")
+	_check(not player.pulse_ready, "Pulse charge stays spent for the rest of the round")
+
+	director.mana = GameConfig.MANA_MAX
+	var demons_before := 0
+	for enemy in get_tree().get_nodes_in_group("enemies"):
+		if enemy.has_method("is_sitting_on_pickup") and enemy.is_living():
+			demons_before += 1
+	await _tap_joy(DIRECTOR_DEV, JOY_BUTTON_B)
+	await _wait_physics(3)
+	var demons_after := 0
+	for enemy in get_tree().get_nodes_in_group("enemies"):
+		if enemy.has_method("is_sitting_on_pickup") and enemy.is_living():
+			demons_after += 1
+	_check(demons_after == demons_before + 1, "Overlord B still spawns a Demon during the round")
+
+	await _tap_joy(PLAYER_DEV, JOY_BUTTON_B)
+	_check(_current_scene_name() == "Arena", "Champion B during the round does not leave the arena")
+
+	player.lives = 1
+	player.invuln_left = 0.0
+	player.try_hit(player.global_position)
+	await _wait_seconds(GameConfig.ROUND_END_HOLD + 0.2)
+	_check(_current_scene_name() == "Result", "Pulse round can reach the result screen")
+	await _tap_joy(PLAYER_DEV, JOY_BUTTON_B)
+	await _wait_frames(6)
+	_check(_current_scene_name() == "Title", "B on the result screen still returns to title")
+
+	await _start_standard_round()
+	_check(_player().pulse_ready, "the next round recharges the Pulse")
+	_check(_player().get_node_or_null("PulseAnkh") != null and _player().get_node("PulseAnkh").visible, "Pulse ankh returns at the start of the next round")
+	var next_icon := _arena().get_node("HUD").get_node_or_null("Root/PulseIcon") as CanvasItem
+	_check(next_icon != null and next_icon.modulate.a > 0.9, "recharged Pulse prompt is bright again")
+
+	Session.set_match_mode(Session.MODE_SINGLE)
+	await _goto_title()
+	await _tap_key(KEY_1)
+	await _tap_key(KEY_2)
+	await _tap_key(KEY_ENTER)
+	await _wait_frames(6)
+	_check(_current_scene_name() == "Arena", "keyboard roles can start a Pulse round")
+	_check(_player().pulse_ready, "keyboard round starts with the Pulse charged")
+	await _tap_key(KEY_Q)
+	await _wait_physics(2)
+	_check(not _player().pulse_ready, "keyboard Q fires the Pulse")
+
+
+func _test_arena_decor() -> void:
+	_check(GameConfig.DECOR_FLOOR_COUNT_MIN == 4 and GameConfig.DECOR_FLOOR_COUNT_MAX == 7, "floor decor count stays in the 4-7 range")
+	_check(is_equal_approx(GameConfig.DECOR_WALL_STAMP_OPACITY, 0.85), "wall stamps draw at 0.85 opacity")
+	Session.forced_decor_seed = 424242
+	for area in GameConfig.AREA_KINDS:
+		Session.forced_floor_kind = area
+		Session.forced_wall_layout = "pillars"
+		await _start_standard_round()
+		var arena := _arena()
+		var decor := arena.get_node_or_null("ArenaDecor")
+		_check(decor != null, "%s round builds arena decor" % area)
+		if decor == null:
+			continue
+		var floor_count: int = decor.floor_props.size()
+		_check(floor_count >= GameConfig.DECOR_FLOOR_COUNT_MIN and floor_count <= GameConfig.DECOR_FLOOR_COUNT_MAX, "%s round scatters 4-7 floor props" % area)
+		_check(decor.wall_stamps.size() > 0, "%s round stamps wall decor" % area)
+		_check(decor.wall_stamps.size() <= GameConfig.DECOR_WALL_STAMP_MAX, "%s wall stamps stay under the cap" % area)
+		var first_floor: String = decor.floor_signature()
+		var first_walls: String = decor.wall_signature()
+		for prop in decor.floor_props:
+			var pos: Vector2 = prop["pos"]
+			_check(not WallLayout.circle_hits_blocker(pos, float(prop["size"]) * 0.5, true), "%s floor prop stays off the walls" % area)
+			var gem_hit := false
+			for gem in get_tree().get_nodes_in_group("objectives"):
+				if pos.distance_to((gem as Node2D).global_position) < float(prop["size"]) * 0.5 + 16.0:
+					gem_hit = true
+			_check(not gem_hit, "%s floor prop does not cover a gem" % area)
+		for stamp in decor.wall_stamps:
+			var rect: Rect2 = stamp["rect"]
+			_check(rect.grow(0.5).has_point(stamp["pos"]), "%s wall stamp stays inside its wall" % area)
+		if arena.has_method("_apply_decor"):
+			arena._apply_decor()
+		_check(decor.floor_signature() == first_floor, "%s floor decor is deterministic for the seed" % area)
+		_check(decor.wall_signature() == first_walls, "%s wall decor is deterministic for the seed" % area)
+	Session.forced_floor_kind = ""
+	Session.forced_wall_layout = ""
+	Session.forced_decor_seed = 0
+
+
 func _goto_title() -> void:
 	get_tree().paused = false
 	Session.round_active = false
@@ -939,10 +1090,29 @@ func _start_standard_round() -> void:
 	_check(_current_scene_name() == "Arena", "standard round helper reaches Arena")
 
 
+func _tap_key(physical_keycode: Key) -> void:
+	var press := InputEventKey.new()
+	press.keycode = physical_keycode
+	press.physical_keycode = physical_keycode
+	press.pressed = true
+	Input.parse_input_event(press)
+	Input.flush_buffered_events()
+	await _wait_frames(3)
+	var release := InputEventKey.new()
+	release.keycode = physical_keycode
+	release.physical_keycode = physical_keycode
+	release.pressed = false
+	Input.parse_input_event(release)
+	Input.flush_buffered_events()
+	await _wait_frames(3)
+
+
 func _tap_joy(device: int, button: JoyButton) -> void:
 	_joy_button(device, button, true)
+	Input.flush_buffered_events()
 	await _wait_frames(3)
 	_joy_button(device, button, false)
+	Input.flush_buffered_events()
 	await _wait_frames(3)
 
 

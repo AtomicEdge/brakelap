@@ -23,6 +23,8 @@ var _horde_left: int = 0
 var _horde_edge: String = ""
 var _horde_timer: float = 0.0
 var _horde_index: int = 0
+var horde_locked_origin := Vector2.ZERO
+var _horde_locked_angle: float = -PI * 0.5
 var _sfx: AudioStreamPlayer = null
 
 
@@ -270,6 +272,12 @@ func _cast_horde() -> bool:
 	_horde_edge = String(director.get("pointed_dir")) if director != null else "top"
 	last_horde_edge = _horde_edge
 	horde_spawn_positions.clear()
+	horde_locked_origin = Vector2(GameConfig.ARENA_SIZE.x * 0.5, GameConfig.SPAWN_MARKER_TOP)
+	_horde_locked_angle = -PI * 0.5
+	if director.get("aim_position") != null:
+		horde_locked_origin = director.aim_position
+	if director.get("aim_angle") != null:
+		_horde_locked_angle = float(director.aim_angle)
 	_horde_left = GameConfig.HORDE_COUNT
 	_horde_index = 0
 	_horde_timer = 0.0
@@ -297,13 +305,8 @@ func _spawn_next_horde_zombie() -> void:
 	if director == null or not director.has_method("spawn_free_zombie_at"):
 		_clear_horde()
 		return
-	var origin := Vector2(GameConfig.ARENA_SIZE.x * 0.5, GameConfig.SPAWN_MARKER_TOP)
-	var angle := -PI * 0.5
-	if director != null:
-		if director.get("aim_position") != null:
-			origin = director.aim_position
-		if director.get("aim_angle") != null:
-			angle = float(director.aim_angle)
+	var origin := horde_locked_origin
+	var angle := _horde_locked_angle
 	var spread := GameConfig.HORDE_SPREAD
 	var lane := float(_horde_index) - float(GameConfig.HORDE_COUNT - 1) * 0.5
 	var tangent := Vector2(-sin(angle), cos(angle))
@@ -319,6 +322,7 @@ func _clear_horde() -> void:
 	_horde_edge = ""
 	_horde_timer = 0.0
 	_horde_index = 0
+	_horde_locked_angle = -PI * 0.5
 
 
 func _show_popup() -> void:

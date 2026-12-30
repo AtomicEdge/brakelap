@@ -40,6 +40,7 @@ func _ready() -> void:
 	round_layout = PickupPlacer.generate_round_layout()
 	_spawn_gem_wave()
 	_spawn_powerup()
+	_apply_decor()
 	director.setup(self)
 	abilities.setup(self)
 	player.lives_changed.connect(_on_lives_changed)
@@ -90,15 +91,39 @@ func _process(delta: float) -> void:
 			_spawn_powerup()
 
 	hud.set_powerup(player.powerup_left)
+	if hud.has_method("set_pulse_charge"):
+		hud.set_pulse_charge(player.pulse_ready)
 	hud.set_overlord_spawns(director.mana)
 	if Session.is_five_round() and hud.has_method("set_match_score"):
 		hud.set_match_score(Session.match_round, Session.player1_wins, Session.player2_wins)
 	_update_aim_glow()
+	_cap_zombie_lights()
 	queue_redraw()
 
 
 func get_player() -> Node2D:
 	return player
+
+
+func fire_pulse(origin: Vector2) -> int:
+	var killed := 0
+	for enemy in get_tree().get_nodes_in_group("enemies"):
+		if enemy == null or not is_instance_valid(enemy):
+			continue
+		if String(enemy.get("character_kind")) != "zombie":
+			continue
+		if enemy.has_method("is_living") and not enemy.is_living():
+			continue
+		if (enemy as Node2D).global_position.distance_to(origin) > GameConfig.PULSE_RADIUS:
+			continue
+		if enemy.has_method("take_damage"):
+			enemy.take_damage(maxi(int(enemy.get("health")), 1))
+			killed += 1
+	var pulse: Node2D = load("res://scripts/pulse.gd").new()
+	pulse.name = "PulseRing"
+	add_child(pulse)
+	pulse.global_position = origin
+	return killed
 
 
 func spawn_bullet(origin: Vector2, direction: Vector2) -> void:
@@ -381,6 +406,21 @@ func _show_role_banner() -> void:
 	_role_banner_left = GameConfig.ROLE_BANNER_TIME
 
 
+func _apply_decor() -> void:
+	var occupied: Array[Vector2] = []
+	for node in get_tree().get_nodes_in_group("objectives"):
+		occupied.append((node as Node2D).global_position)
+	for node in get_tree().get_nodes_in_group("powerups"):
+		occupied.append((node as Node2D).global_position)
+	var decor := get_node_or_null("ArenaDecor")
+	if decor == null:
+		decor = load("res://scripts/arena_decor.gd").new()
+		decor.name = "ArenaDecor"
+		add_child(decor)
+	if decor.has_method("build"):
+		decor.build(floor_kind, Session.decor_seed, occupied)
+
+
 func _apply_walls() -> void:
 	wall_layout = Session.pick_wall_layout()
 	var root := get_node_or_null("CorridorWalls")
@@ -471,6 +511,31 @@ func _draw_aim_marker() -> void:
 	draw_circle(pos, GameConfig.SPAWN_MARKER_RADIUS + 3.0, Color(0.08, 0.05, 0.04, 0.55))
 	draw_circle(pos, GameConfig.SPAWN_MARKER_RADIUS, Color(0.95, 0.42, 0.28, 0.95))
 	draw_circle(pos, 4.0, Color(1.0, 0.92, 0.72, 1.0))
+
+
+func _cap_zombie_lights() -> void:
+	var lit: Array[Node2D] = []
+	for enemy in get_tree().get_nodes_in_group("enemies"):
+		if enemy == null or not is_instance_valid(enemy):
+			continue
+		if String(enemy.get("character_kind")) != "zombie":
+			continue
+		if enemy.has_method("is_living") and not enemy.is_living():
+			var dead_light := enemy.get_node_or_null("Light") as PointLight2D
+			if dead_light != null:
+				dead_light.enabled = false
+			continue
+		lit.append(enemy as Node2D)
+	var origin := player.global_position if player != null else GameConfig.PLAYER_SPAWN
+	lit.sort_custom(func(a: Node2D, b: Node2D) -> bool:
+		return a.global_position.distance_squared_to(origin) < b.global_position.distance_squared_to(origin)
+	)
+	for i in range(lit.size()):
+		var light := lit[i].get_node_or_null("Light") as PointLight2D
+		if light == null:
+			continue
+		light.enabled = i < GameConfig.LIGHT_ZOMBIE_MAX
+		light.visible = light.enabled
 
 
 func _update_aim_glow() -> void:
