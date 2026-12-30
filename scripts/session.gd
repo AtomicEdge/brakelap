@@ -24,7 +24,6 @@ var forced_floor_kind: String = ""
 var last_wall_layout: String = ""
 var current_wall_layout: String = ""
 var forced_wall_layout: String = ""
-var forced_powerup_kind: String = ""
 var match_mode: String = MODE_FIVE
 var match_round: int = 0
 var player1_wins: int = 0
@@ -222,7 +221,7 @@ func pick_floor_kind() -> String:
 		if kind != last_floor_kind:
 			choices.append(kind)
 	if choices.is_empty():
-		choices.append("grass")
+		choices.append("lava")
 	current_floor_kind = choices[randi() % choices.size()]
 	last_floor_kind = current_floor_kind
 	return current_floor_kind

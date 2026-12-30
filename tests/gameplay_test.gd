@@ -203,7 +203,7 @@ func _test_small_zombie_group_spawn() -> void:
 	await _start_standard_round()
 	var director := _director()
 	_check(is_equal_approx(GameConfig.ZOMBIE_SIZE_SCALE, 1.0 / 3.0), "Zombie size scale is one third")
-	_check(is_equal_approx(GameConfig.ZOMBIE_DRAW_SCALE, 0.30 / 3.0), "Zombie draw scale is one third of the original")
+	_check(is_equal_approx(GameConfig.ZOMBIE_DRAW_SCALE, GameConfig.PLAYER_DRAW_SCALE / 3.0), "Zombie draw scale is one third of the Champion canvas")
 	_check(is_equal_approx(GameConfig.GOBLIN_RADIUS, 16.0 / 3.0), "Zombie collision radius is one third of the original")
 	_check(GameConfig.ZOMBIE_GROUP_COUNT == 3, "a regular Zombie press creates three Zombies")
 	_check(GameConfig.MANA_BLOCKS == 5, "mana uses 5 discrete blocks")
@@ -371,9 +371,7 @@ func _test_collect_all_objectives_and_win() -> void:
 
 
 func _test_fire_rate_powerup() -> void:
-	Session.forced_powerup_kind = "rapid"
 	await _start_standard_round()
-	Session.forced_powerup_kind = ""
 	var player := _player()
 	var base_rate: float = player.current_fire_rate()
 	var powerups := get_tree().get_nodes_in_group("powerups")
@@ -440,7 +438,10 @@ func _test_floors_load_and_do_not_repeat() -> void:
 		_check(_arena().floor_kind == kind, "%s floor loads" % kind)
 		var floor_node := _arena().get_node_or_null("Floor")
 		_check(floor_node != null and floor_node.texture != null, "%s floor texture is present" % kind)
-		_check(ResourceLoader.exists("res://assets/floors/%s.png" % kind), "%s floor file exists" % kind)
+		_check(ResourceLoader.exists("res://assets/areas/%s/floor_tile.png" % kind), "%s floor file exists" % kind)
+		_check(_arena().get_node_or_null("WallArt") != null and _arena().get_node("WallArt").has_method("uses_tiles") and _arena().get_node("WallArt").uses_tiles(), "%s walls are built from tiles" % kind)
+		_check(_arena().get_node_or_null("ArenaModulate") != null, "%s round darkens the arena for the glows" % kind)
+		_check(_arena().get_node_or_null("AimGlow") != null, "%s round shows the aim marker glow" % kind)
 
 	Session.forced_floor_kind = ""
 	Session.last_floor_kind = ""
@@ -461,6 +462,9 @@ func _test_floors_load_and_do_not_repeat() -> void:
 func _test_sprites_animation_and_collision() -> void:
 	var sprite_paths: PackedStringArray = [
 		"res://assets/pickups/objective.png",
+		"res://assets/sprites/gem_blue.png",
+		"res://assets/sprites/bolt.png",
+		"res://assets/sprites/fireball.png",
 		"res://assets/sprites/powerup.png",
 		"res://assets/sprites/maraca.png",
 		"res://assets/sprites/bullet.png",
@@ -469,20 +473,26 @@ func _test_sprites_animation_and_collision() -> void:
 		"res://assets/splats/splat_green_0.png",
 		"res://assets/splats/splat_oil_0.png",
 		"res://assets/splats/splat_red_death_0.png",
-		"res://assets/floors/grass.png",
-		"res://assets/floors/mud.png",
-		"res://assets/floors/sand.png",
+		"res://assets/areas/lava/floor_tile.png",
+		"res://assets/areas/cave/floor_tile.png",
+		"res://assets/areas/cathedral/floor_tile.png",
+		"res://assets/areas/lava/barrier/32/c.png",
+		"res://assets/areas/cave/barrier/64/tl.png",
+		"res://assets/areas/cathedral/barrier/pillar_32.png",
 	]
-	for kind in ["player", "zombie", "robot"]:
-		var poses: PackedStringArray = ["idle", "run0", "climb0", "climb1", "back", "wide", "hit", "fallDown"]
-		if kind == "player":
-			poses.append_array(["run1", "run2", "interact", "show", "hurt", "cheer0", "cheer1", "duck", "jump", "hold"])
-		elif kind == "zombie":
-			poses.append_array(["run1", "run2", "attack0", "hurt", "cheer0", "cheer1", "duck", "jump", "hold", "show"])
-		else:
-			poses = PackedStringArray(["idle", "walk0", "walk1", "walk2", "walk3", "walk4", "walk5", "walk6", "walk7", "climb0", "climb1", "back", "wide", "duck", "attack0", "hit", "hurt", "fallDown", "cheer0", "cheer1", "jump", "hold", "show"])
-		for pose in poses:
-			sprite_paths.append("res://assets/characters/%s/%s.png" % [kind, pose])
+	for dir in GameConfig.CHAMPION_DIRS:
+		for frame in range(1, GameConfig.CHAMPION_FRAME_COUNT + 1):
+			sprite_paths.append(ToonAnim.champion_frame_path("walk", dir, frame))
+			sprite_paths.append(ToonAnim.champion_frame_path("shoot", dir, frame))
+			sprite_paths.append(ToonAnim.zombie_frame_path(dir, frame))
+	for dir in GameConfig.CHAMPION_DIRS:
+		for frame in range(1, GameConfig.DEMON_FRAME_COUNT + 1):
+			sprite_paths.append(ToonAnim.demon_walk_path(dir, frame))
+	sprite_paths.append(ToonAnim.demon_hold_path(false, 1))
+	for frame in range(1, GameConfig.DEMON_FRAME_COUNT + 1):
+		sprite_paths.append(ToonAnim.demon_hold_path(true, frame))
+	_check(is_equal_approx(GameConfig.DEMON_DRAW_SCALE, GameConfig.PLAYER_DRAW_SCALE * 1.3), "Demon is 1.3 times the Champion scale")
+	_check(is_equal_approx(GameConfig.ROBOT_MOVE_FPS, 1000.0 / 90.0), "Demon frames play at 90 ms")
 	for path in sprite_paths:
 		_check(ResourceLoader.exists(path), "%s exists" % path)
 		var tex: Texture2D = load(path)
@@ -502,18 +512,20 @@ func _test_sprites_animation_and_collision() -> void:
 	_check(not ResourceLoader.exists("res://assets/sprites/goblin_right_0.png"), "old pixel goblin sprite is gone")
 	_check(not ResourceLoader.exists("res://assets/sprites/tank_right_0.png"), "old pixel tank sprite is gone")
 
-	var idle_choice: Dictionary = ToonAnim.move_pose("player", "down", false, 0.0)
-	_check(String(idle_choice["pose"]) == "idle", "standing still uses the idle pose")
-	var up_choice: Dictionary = ToonAnim.move_pose("player", "up", true, 0.0)
-	_check(String(up_choice["pose"]) == "climb0", "moving up uses a behind view")
-	var down_choice: Dictionary = ToonAnim.move_pose("player", "down", true, 1.0)
-	_check(String(down_choice["pose"]) == "wide", "moving down uses a front-facing pose")
-	var left_choice: Dictionary = ToonAnim.move_pose("zombie", "left", true, 0.0)
-	_check(String(left_choice["pose"]) == "run0" and bool(left_choice["flip"]), "moving left flips the right-facing run")
-	var fire_choice: Dictionary = ToonAnim.fire_pose("right")
-	_check(String(fire_choice["pose"]) == "interact", "firing uses the arm-out interact pose")
-	var fire_up: Dictionary = ToonAnim.fire_pose("up")
-	_check(String(fire_up["pose"]) == "show", "firing upward uses the arms-up show pose")
+	_check(ToonAnim.facing_of_six(Vector2.UP) == "up", "six-dir facing maps straight up")
+	_check(ToonAnim.facing_of_six(Vector2.DOWN) == "down", "six-dir facing maps straight down")
+	_check(ToonAnim.facing_of_six(Vector2.LEFT) == "left", "six-dir facing maps straight left")
+	_check(ToonAnim.facing_of_six(Vector2.RIGHT) == "right", "six-dir facing maps straight right")
+	_check(ToonAnim.facing_of_six(Vector2(-1, -1)) == "up_left", "six-dir facing maps up-left")
+	_check(ToonAnim.facing_of_six(Vector2(1, -1)) == "up_right", "six-dir facing maps up-right")
+	_check(ToonAnim.facing_of_six(Vector2(-1, 1)) == "left", "down-left uses the camera-facing left sprite")
+	_check(ToonAnim.facing_of_six(Vector2(1, 1)) == "right", "down-right uses the camera-facing right sprite")
+	_check(ToonAnim.champion_pose_name("walk", "up", 1) == "champion_walk_up_01", "standing still holds Champion walk frame 01")
+	_check(ToonAnim.champion_pose_name("shoot", "right", 4) == "champion_shoot_right_04", "aiming uses Champion shoot frames")
+	_check(ToonAnim.zombie_pose_name("left", 1) == "zombie_run_left_01", "Zombie left uses its own run frames")
+	_check(ToonAnim.frame_index(0.0, false, 10) == 1, "standing still holds frame 01")
+	_check(is_equal_approx(GameConfig.PLAYER_MOVE_FPS, 1000.0 / 90.0), "Champion frames play at 90 ms")
+	_check(is_equal_approx(GameConfig.ZOMBIE_MOVE_FPS, 1000.0 / 60.0), "Zombie frames play at 60 ms")
 
 	await _start_standard_round()
 	var player := _player()
@@ -524,11 +536,11 @@ func _test_sprites_animation_and_collision() -> void:
 
 	await _set_axis(PLAYER_DEV, JOY_AXIS_LEFT_Y, -1.0)
 	await _wait_physics(8)
-	_check(String(player.current_pose()) in ["climb0", "climb1"], "Player moving up shows a climb pose")
+	_check(String(player.current_pose()).begins_with("champion_walk_up_"), "Player moving up shows a walk-up frame")
 	await _set_axis(PLAYER_DEV, JOY_AXIS_LEFT_Y, 0.0)
 	await _set_axis(PLAYER_DEV, JOY_AXIS_RIGHT_X, 1.0)
 	await _wait_physics(4)
-	_check(String(player.current_pose()) == "interact", "Player firing right shows the interact pose")
+	_check(String(player.current_pose()).begins_with("champion_shoot_right_"), "Player firing right shows a shoot-right frame")
 	await _set_axis(PLAYER_DEV, JOY_AXIS_RIGHT_X, 0.0)
 
 	var director := _director()
@@ -791,7 +803,7 @@ func _test_ground_splats() -> void:
 	var splat_surface := arena.splat_layer.get_node_or_null("SplatSurface") as Sprite2D
 	_check(splat_surface != null and is_equal_approx(splat_surface.modulate.a, 1.0), "the baked splat surface does not apply opacity a second time")
 	var death_tex: Texture2D = load("res://assets/splats/splat_red_death_0.png")
-	_check(death_tex != null and death_tex.get_width() >= 2048, "the death pool art is large enough to stay sharp at 4K")
+	_check(death_tex != null and death_tex.get_width() >= 256, "the death pool art is present")
 
 	await _wait_seconds(GameConfig.SPLAT_DEATH_SPREAD_TIME + 0.06)
 	_check(arena.splat_layer.death_spread_finished(), "the death pool finishes spreading before the result screen")

@@ -150,6 +150,7 @@ func _test_flame_warning_burn_and_expiry() -> void:
 	await _wait_frames(3)
 	var patches := get_tree().get_nodes_in_group("flame_patches")
 	_check(patches.size() == GameConfig.FLAME_STRIP_COUNT, "flames drop a strip of existing blobs")
+	_check(get_tree().get_nodes_in_group("fireball_fx").size() >= 1, "Fireball shows the flying fireball sprite")
 	var patch: Node2D = patches[0]
 	_check(abilities.flame_position_is_fair(patch.global_position), "flame stays fully inside the arena")
 	_check(_flame_strip_is_lined_up(patches), "flame blobs sit in a line")

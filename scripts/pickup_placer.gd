@@ -69,16 +69,13 @@ func choose_wave_size(remaining: int, rng: RandomNumberGenerator = null) -> int:
 
 
 func choose_moving_gem(rng: RandomNumberGenerator = null) -> bool:
+	if GameConfig.GEM_MOVE_CHANCE <= 0.0:
+		return false
 	var roller := rng if rng != null else _default_rng()
 	return roller.randf() < GameConfig.GEM_MOVE_CHANCE
 
 
-func choose_powerup_kind(rng: RandomNumberGenerator = null) -> String:
-	if Session.forced_powerup_kind == "maraca" or Session.forced_powerup_kind == "rapid":
-		return Session.forced_powerup_kind
-	var roller := rng if rng != null else _default_rng()
-	if roller.randf() < GameConfig.MARACA_CHANCE:
-		return "maraca"
+func choose_powerup_kind(_rng: RandomNumberGenerator = null) -> String:
 	return "rapid"
 
 

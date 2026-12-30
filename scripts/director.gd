@@ -1,7 +1,7 @@
 extends Node
 
 ## Overlord role: left stick or D-pad aims a marker around the arena edge.
-## A drops a Zombie cluster, B drops a Robot, X builds the previewed wall.
+## A drops a Zombie cluster, B drops a Demon, X builds the previewed wall.
 
 signal mana_changed(mana: float, mana_max: float)
 signal selection_changed(index: int)
@@ -25,16 +25,16 @@ var preview_reason: String = ""
 var last_zombie_spawn_clip_index: int = -1
 var last_zombie_spawn_clip_path: String = ""
 var zombie_spawn_sfx_plays: int = 0
-var last_robot_spawn_clip_index: int = -1
-var last_robot_spawn_clip_path: String = ""
-var robot_spawn_sfx_plays: int = 0
+var last_demon_spawn_clip_index: int = -1
+var last_demon_spawn_clip_path: String = ""
+var demon_spawn_sfx_plays: int = 0
 var last_barrier_sfx_path: String = ""
 var _barrier_player: AudioStreamPlayer = null
 var _arena: Node = null
 var _zombie_spawn_players: Array[AudioStreamPlayer] = []
 var _zombie_spawn_player_index: int = 0
-var _robot_spawn_players: Array[AudioStreamPlayer] = []
-var _robot_spawn_player_index: int = 0
+var _demon_spawn_players: Array[AudioStreamPlayer] = []
+var _demon_spawn_player_index: int = 0
 var _horde_sfx_left: int = 0
 var _horde_sfx_timer: float = 0.0
 
@@ -52,13 +52,13 @@ func setup(arena: Node) -> void:
 	last_zombie_spawn_clip_index = -1
 	last_zombie_spawn_clip_path = ""
 	zombie_spawn_sfx_plays = 0
-	last_robot_spawn_clip_index = -1
-	last_robot_spawn_clip_path = ""
-	robot_spawn_sfx_plays = 0
+	last_demon_spawn_clip_index = -1
+	last_demon_spawn_clip_path = ""
+	demon_spawn_sfx_plays = 0
 	_horde_sfx_left = 0
 	_horde_sfx_timer = 0.0
 	_ensure_zombie_spawn_players()
-	_ensure_robot_spawn_players()
+	_ensure_demon_spawn_players()
 	mana_changed.emit(mana, GameConfig.MANA_MAX)
 	selection_changed.emit(selected_index)
 
@@ -74,7 +74,6 @@ func _process(delta: float) -> void:
 
 	var device := Session.director_device
 	_update_aim(device)
-	_refresh_barrier_preview()
 
 	if PadInput.director_just_pressed(device, JOY_BUTTON_A):
 		selected_index = 0
@@ -82,8 +81,6 @@ func _process(delta: float) -> void:
 	elif PadInput.director_just_pressed(device, JOY_BUTTON_B):
 		selected_index = 1
 		try_spawn_at_marker(1)
-	elif PadInput.director_just_pressed(device, JOY_BUTTON_X):
-		try_place_barrier_at_marker()
 
 
 func cycle_selection(step: int) -> void:
@@ -112,42 +109,13 @@ func try_spawn_at_marker(type_index: int) -> bool:
 	return try_spawn_type("", type_index)
 
 
-func try_place_barrier(edge: String) -> bool:
-	if edge != "":
-		aim_at_named_edge(edge)
-	return try_place_barrier_at_marker()
+func try_place_barrier(_edge: String) -> bool:
+	# Wall building is removed. X does nothing during a round.
+	return false
 
 
 func try_place_barrier_at_marker() -> bool:
-	if _arena == null:
-		return false
-	_refresh_barrier_preview()
-	if mana + 0.001 < GameConfig.BARRIER_MANA_COST:
-		last_fail_reason = "Not enough mana"
-		fail_feedback_left = GameConfig.MANA_FAIL_FEEDBACK_TIME
-		spawn_failed.emit(last_fail_reason)
-		return false
-	var active := 0
-	if _arena.has_method("active_barrier_count"):
-		active = int(_arena.active_barrier_count())
-	if active >= GameConfig.BARRIER_MAX_ACTIVE:
-		last_fail_reason = "Two barriers already up"
-		fail_feedback_left = GameConfig.MANA_FAIL_FEEDBACK_TIME
-		spawn_failed.emit(last_fail_reason)
-		return false
-	var rect := preview_rect
-	if rect.size.x < 4.0 or rect.size.y < 4.0:
-		last_fail_reason = "No room for a barrier"
-		fail_feedback_left = GameConfig.MANA_FAIL_FEEDBACK_TIME
-		spawn_failed.emit(last_fail_reason)
-		return false
-	mana -= GameConfig.BARRIER_MANA_COST
-	mana_changed.emit(mana, GameConfig.MANA_MAX)
-	if _arena.has_method("spawn_barrier"):
-		_arena.spawn_barrier(rect)
-	play_barrier_sound()
-	_refresh_barrier_preview()
-	return true
+	return false
 
 
 func barrier_rect_for_dir(edge: String, champion: Vector2) -> Rect2:
@@ -235,7 +203,7 @@ func try_spawn_type(edge: String, type_index: int) -> bool:
 		var enemy := _spawn_enemy_at(packed, origin, GameConfig.TANK_RADIUS)
 		if enemy == null:
 			return false
-		play_robot_spawn_sound()
+		play_demon_spawn_sound()
 	return true
 
 
@@ -384,41 +352,41 @@ func _ensure_barrier_player() -> void:
 	add_child(_barrier_player)
 
 
-func play_robot_spawn_sound() -> void:
-	_ensure_robot_spawn_players()
-	var clips := GameConfig.ROBOT_SPAWN_CLIPS
-	if clips.is_empty() or _robot_spawn_players.is_empty():
+func play_demon_spawn_sound() -> void:
+	_ensure_demon_spawn_players()
+	var clips := GameConfig.DEMON_SPAWN_CLIPS
+	if clips.is_empty() or _demon_spawn_players.is_empty():
 		return
 	var index := randi() % clips.size()
-	if clips.size() > 1 and index == last_robot_spawn_clip_index:
+	if clips.size() > 1 and index == last_demon_spawn_clip_index:
 		index = (index + 1 + randi() % (clips.size() - 1)) % clips.size()
-	last_robot_spawn_clip_index = index
-	last_robot_spawn_clip_path = clips[index]
-	var stream: AudioStream = load(last_robot_spawn_clip_path)
+	last_demon_spawn_clip_index = index
+	last_demon_spawn_clip_path = clips[index]
+	var stream: AudioStream = load(last_demon_spawn_clip_path)
 	if stream == null:
 		return
-	var spawn_player := _robot_spawn_players[_robot_spawn_player_index]
-	_robot_spawn_player_index = (_robot_spawn_player_index + 1) % _robot_spawn_players.size()
+	var spawn_player := _demon_spawn_players[_demon_spawn_player_index]
+	_demon_spawn_player_index = (_demon_spawn_player_index + 1) % _demon_spawn_players.size()
 	spawn_player.stream = stream
 	spawn_player.play()
-	robot_spawn_sfx_plays += 1
+	demon_spawn_sfx_plays += 1
 
 
-func _ensure_robot_spawn_players() -> void:
-	if _robot_spawn_players.size() == GameConfig.ROBOT_SPAWN_PLAYER_COUNT:
+func _ensure_demon_spawn_players() -> void:
+	if _demon_spawn_players.size() == GameConfig.DEMON_SPAWN_PLAYER_COUNT:
 		var ready := true
-		for spawn_player in _robot_spawn_players:
+		for spawn_player in _demon_spawn_players:
 			if spawn_player == null or not is_instance_valid(spawn_player):
 				ready = false
 				break
 		if ready:
 			return
-	_robot_spawn_players.clear()
-	for i in range(GameConfig.ROBOT_SPAWN_PLAYER_COUNT):
+	_demon_spawn_players.clear()
+	for i in range(GameConfig.DEMON_SPAWN_PLAYER_COUNT):
 		var spawn_player := AudioStreamPlayer.new()
-		spawn_player.name = "RobotSpawnPlayer%d" % i
+		spawn_player.name = "DemonSpawnPlayer%d" % i
 		add_child(spawn_player)
-		_robot_spawn_players.append(spawn_player)
+		_demon_spawn_players.append(spawn_player)
 
 
 func spawn_free_zombie_at(pos: Vector2) -> Node:

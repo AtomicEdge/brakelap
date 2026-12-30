@@ -27,13 +27,26 @@ Credit Kenney (`www.kenney.nl`) is appreciated and not required under CC0.
 - **Source:** https://kenney.nl/assets/toon-characters
 - **Licence file:** [`assets/characters/License.txt`](assets/characters/License.txt)
 
-The Champion is the Male adventurer, the fast enemy is the Zombie, and the slow enemy is the Robot. Only the HD poses the game uses are committed. Frames are scaled, flipped, bobbed, tilted, and squashed in-game; they are not redrawn. Dance poses added for the maraca routine are `jump`, `duck`, `hold`, `cheer0`, `cheer1`, and `show` from the same pack.
+The Kenney Robot poses stay in the repository, but the live slow enemy is the Demon. The earlier Champion and Zombie Kenney folders also stay in place.
 
 | Folder | Character |
 | --- | --- |
-| [`assets/characters/player/`](assets/characters/player/) | Male adventurer |
-| [`assets/characters/zombie/`](assets/characters/zombie/) | Zombie |
-| [`assets/characters/robot/`](assets/characters/robot/) | Robot |
+| [`assets/characters/player/`](assets/characters/player/) | Previous Male adventurer Champion |
+| [`assets/characters/zombie/`](assets/characters/zombie/) | Previous Kenney Zombie |
+| [`assets/characters/robot/`](assets/characters/robot/) | Previous Kenney Robot |
+
+## Champion, Zombie, gem, bolt, and fireball
+
+- **Source:** approved art supplied by the project owner
+- **Licence:** original approved art for this project
+- **Champion:** [`assets/characters/champion/`](assets/characters/champion/) walk and shoot cycles, six directions, 10 frames of 128×128, 90 ms per frame
+- **Zombie:** [`assets/characters/zombie_v2/`](assets/characters/zombie_v2/) run cycle, six directions, 10 frames of 128×128, 60 ms per frame
+- **Demon:** [`assets/characters/demon/`](assets/characters/demon/) walk cycle in six directions, plus a down-facing hold pose and hold-walk cycle, 128×128, 90 ms per frame
+- **Gem:** [`assets/sprites/gem_blue.png`](assets/sprites/gem_blue.png)
+- **Bolt:** [`assets/sprites/bolt.png`](assets/sprites/bolt.png), drawn pointing right and rotated to travel
+- **Fireball:** [`assets/sprites/fireball.png`](assets/sprites/fireball.png), drawn pointing right with the trail to the left and rotated to travel
+
+These sheets are imported with mipmaps and drawn with linear filtering, matching the other arena sprites.
 
 ## Objective pickup
 
@@ -42,17 +55,17 @@ The Champion is the Male adventurer, the fast enemy is the Zombie, and the slow 
 - **Licence:** CC0 1.0 Public Domain
 - **Source:** https://kenney.nl/assets/new-platformer-pack
 - **Licence file:** [`assets/pickups/License_NewPlatformerPack.txt`](assets/pickups/License_NewPlatformerPack.txt)
-- **Used for:** [`assets/pickups/objective.png`](assets/pickups/objective.png) (`gem_yellow`, Double size)
+- **Previous gem:** [`assets/pickups/objective.png`](assets/pickups/objective.png) (`gem_yellow`, Double size). The live pickup now uses the blue gem above.
 
-Kenney packs checked for this project did not include a matching fire-rate badge, maraca, shot, cartoon spawn puff, or lasting blood / oil splat, so those arena sprites are original.
+Kenney packs checked for this project did not include a matching fire-rate badge, maraca, cartoon spawn puff, or lasting blood / oil splat, so those arena sprites are original. The earlier cartoon bullet remains in [`assets/sprites/bullet.png`](assets/sprites/bullet.png).
 
 ## Original cartoon floors and arena sprites
 
-The grass, mud, and sand floors in [`assets/floors/`](assets/floors/) are original smooth cartoon paintings made for this project. Each is a single 3840×2160 image with gentle ground variation: tufts and pale flowers on grass, soft puddles and stones on mud, and ripples and pebbles on sand. They are background only and are scaled to the 1280×720 arena.
+The earlier grass, mud, and sand floors in [`assets/floors/`](assets/floors/) stay in the repository. Live rounds now use the lava, cave, and cathedral areas in [`assets/areas/`](assets/areas/): a 512×512 floor tile plus 32 px and 64 px wall tiles.
 
-The fire-rate power-up, bullets, and spawn puffs in [`assets/sprites/`](assets/sprites/) are original smooth cartoon art in the same style, baked at 3× so they hold up at 4K. Rebuild them with [`tools/generate_toon_art.py`](tools/generate_toon_art.py).
+The fire-rate power-up, earlier bullet, and spawn puffs in [`assets/sprites/`](assets/sprites/) are original smooth cartoon art in the same style, baked at 3× so they hold up at 4K. Rebuild them with [`tools/generate_toon_art.py`](tools/generate_toon_art.py).
 
-The maraca in [`assets/sprites/maraca.png`](assets/sprites/maraca.png) is original cartoon art made for this project, baked at 3× so it holds up at 4K. Rebuild it with [`tools/generate_maraca_art.py`](tools/generate_maraca_art.py).
+The maraca in [`assets/sprites/maraca.png`](assets/sprites/maraca.png) is original cartoon art made for this project, baked at 3× so it holds up at 4K. It is unused in the current build and kept so the pickup can return later. Rebuild it with [`tools/generate_maraca_art.py`](tools/generate_maraca_art.py).
 
 ## Original maraca audio
 
@@ -65,7 +78,7 @@ These clips are original synthesised audio made for this project. They are not s
 
 ## Original ground splats
 
-The lasting marks in [`assets/splats/`](assets/splats/) are original smooth cartoon art made for this project, not third-party sprites. They are baked at 3× so they stay sharp at 4K, then drawn at the same world size in the 1280×720 arena. Zombie kills use bright green blood with a dark rim so the mark stays readable on grass. Robot kills use near-black oil with a cool sheen so it is not mistaken for blood or for the brown mud floor. Champion hits use red blood. The death pool is a wider irregular red drawing with long splashes and separate droplets, baked larger so it stays sharp at 4K. The whole splat layer, including flying droplets, draws at `SPLAT_OPACITY` (0.7) so overlapping marks stay readable without stacking back to solid. Rebuild them with [`tools/generate_toon_art.py`](tools/generate_toon_art.py).
+The lasting marks in [`assets/splats/`](assets/splats/) are approved gritty pixel blood with no outlines. Zombie kills use green blood. Demon kills use the `oil` files, now black-red blood with ember flecks. Champion hits use red blood. The death pool is a wider red splash. Draw scale still comes from each texture's width, then `SPLAT_VISIBLE_FILL` keeps the visible mark near the old padded size. The whole splat layer, including droplets, draws at `SPLAT_OPACITY` (0.7).
 
 Kenney floor and tile packs that were checked, including New Platformer Pack backgrounds, Top-down Tanks Remastered tiles, and Top-down Shooter / RPG / Tower Defense ground tiles, were either side-view, visibly tiled, or a different drawing style, so they were not used.
 
@@ -80,17 +93,14 @@ The title screen draws the logo with a `TextureRect` using `expand_mode = IGNORE
 
 ## Champion and Overlord logos
 
-- **Source:** owner-approved 1024×1024 JPEG badges supplied for this change
-- **Champion:** gold winged helmet on an emerald shield, cream `CHAMPION` lettering
-- **Overlord:** dark purple horned helmet with yellow eyes on a crimson shield, cream `OVERLORD` lettering
+- **Source:** owner-approved stone-and-hellfire shields supplied for this change
+- **Champion:** silver paladin shield with a red plume, crossed weapons, and cream `CHAMPION` lettering
+- **Overlord:** volcanic demon shield with flames that reach past the shield outline, and cream `OVERLORD` lettering
 - **Licence:** original approved art for this project
 - **Files:** [`assets/logos/champion.png`](assets/logos/champion.png), [`assets/logos/overlord.png`](assets/logos/overlord.png), [`assets/logos/champion_wins.png`](assets/logos/champion_wins.png), [`assets/logos/overlord_wins.png`](assets/logos/overlord_wins.png)
+- **Size:** about 957×1004 and 934×1000 for the role shields, and about 957×1224 and 934×1215 for the WINS versions
 
-The JPEGs sat on a light grey field. [`tools/prepare_role_logos.py`](tools/prepare_role_logos.py) flood-fills that backdrop, keeps the enclosed cream letters and eyes, chokes the JPEG fringe, and writes transparent PNGs. The approved drawings themselves are not redesigned.
-
-The win tokens keep the approved badge and add `WINS` underneath the name on a matching ribbon in the same cream lettering and the badge colours. `WINS` is rasterized with Lilita One, SIL Open Font License 1.1 ([`tools/fonts/OFL.txt`](tools/fonts/OFL.txt)). The font file is kept only so the tokens can be rebuilt.
-
-The cleaned badges are upscaled 4× with Real-ESRGAN `RealESRGAN_x4plus_anime_6B` so they stay sharp when the 1280×720 design is drawn at 3840×2160. Real-ESRGAN is BSD-3-Clause and is used only as a build tool.
+The title cards and the win slam keep the same `TextureRect` boxes as before: 140×140 on each role card, and 430×520 for the slam token. Each shield is drawn with `expand_mode = IGNORE_SIZE` and `stretch_mode = KEEP_ASPECT_CENTERED`, so the smaller source files stay in the previous slot, uncropped and unstretched. The fitted height matches the old logos. Width follows each new aspect ratio, which is within a few pixels on the title cards and a little narrower on the WINS tokens. The Overlord flames stay inside that fitted image. Import settings keep `compress/mode=0` and mipmaps on, matching the previous logos. [`assets/logos/maze_of_mayhem_logo.png`](assets/logos/maze_of_mayhem_logo.png) is unchanged.
 
 ## Win-screen audio
 
@@ -121,18 +131,14 @@ These clips are original voice recordings by the project owner, already trimmed 
 
 ## Champion shot sounds
 
-These clips are original voice recordings by the project owner, already trimmed and peak-normalised to -3.5 dB as 44.1 kHz 16-bit mono WAV. Each Champion shot plays one clip at random, avoids repeating the same clip twice in a row, and uses a small pool of players so rapid-fire shots can overlap.
+These clips are original crossbow recordings by the project owner, already trimmed and peak-normalised to -1 dB as 44.1 kHz 16-bit stereo WAV, about 0.45 seconds each. Each Champion shot plays one clip at random, avoids repeating the same clip twice in a row, and uses a small pool of players so rapid-fire shots can overlap. The earlier Champion shot voice takes are removed.
 
 | File | Use |
 | --- | --- |
-| [`assets/audio/champion_shot_01.wav`](assets/audio/champion_shot_01.wav) | Champion shot take 1 |
-| [`assets/audio/champion_shot_02.wav`](assets/audio/champion_shot_02.wav) | Champion shot take 2 |
-| [`assets/audio/champion_shot_03.wav`](assets/audio/champion_shot_03.wav) | Champion shot take 3 |
-| [`assets/audio/champion_shot_04.wav`](assets/audio/champion_shot_04.wav) | Champion shot take 4 |
-| [`assets/audio/champion_shot_05.wav`](assets/audio/champion_shot_05.wav) | Champion shot take 5 |
-| [`assets/audio/champion_shot_06.wav`](assets/audio/champion_shot_06.wav) | Champion shot take 6 |
-| [`assets/audio/champion_shot_07.wav`](assets/audio/champion_shot_07.wav) | Champion shot take 7 |
-| [`assets/audio/champion_shot_08.wav`](assets/audio/champion_shot_08.wav) | Champion shot take 8 |
+| [`assets/audio/crossbow_01.wav`](assets/audio/crossbow_01.wav) | Champion crossbow take 1 |
+| [`assets/audio/crossbow_02.wav`](assets/audio/crossbow_02.wav) | Champion crossbow take 2 |
+| [`assets/audio/crossbow_03.wav`](assets/audio/crossbow_03.wav) | Champion crossbow take 3 |
+| [`assets/audio/crossbow_04.wav`](assets/audio/crossbow_04.wav) | Champion crossbow take 4 |
 
 ## Zombie spawn sounds
 
@@ -147,18 +153,27 @@ These clips are original voice recordings by the project owner, already trimmed 
 | [`assets/audio/zombie_spawn_05.wav`](assets/audio/zombie_spawn_05.wav) | Zombie spawn take 5 |
 | [`assets/audio/zombie_spawn_06.wav`](assets/audio/zombie_spawn_06.wav) | Zombie spawn take 6 |
 
-## Robot spawn sounds
+## Demon spawn sounds
 
-These clips are original voice recordings by the project owner, already trimmed and peak-normalised to -3.0 dB as 44.1 kHz 16-bit mono WAV. Each Robot spawn plays one clip at random, avoids repeating the same clip twice in a row, and uses a small pool of players so overlapping spawns do not cut each other off.
+These clips are original Demon recordings by the project owner, already trimmed and peak-normalised to -1 dB as 44.1 kHz 16-bit stereo WAV, about 1.25 to 1.95 seconds each. Each Demon spawn plays one clip at random, avoids repeating the same clip twice in a row, and uses a small pool of players so overlapping spawns do not cut each other off. The earlier Robot spawn voice takes are removed.
 
 | File | Use |
 | --- | --- |
-| [`assets/audio/robot_spawn_01.wav`](assets/audio/robot_spawn_01.wav) | Robot spawn take 1 |
-| [`assets/audio/robot_spawn_02.wav`](assets/audio/robot_spawn_02.wav) | Robot spawn take 2 |
-| [`assets/audio/robot_spawn_03.wav`](assets/audio/robot_spawn_03.wav) | Robot spawn take 3 |
-| [`assets/audio/robot_spawn_04.wav`](assets/audio/robot_spawn_04.wav) | Robot spawn take 4 |
-| [`assets/audio/robot_spawn_05.wav`](assets/audio/robot_spawn_05.wav) | Robot spawn take 5 |
-| [`assets/audio/robot_spawn_06.wav`](assets/audio/robot_spawn_06.wav) | Robot spawn take 6 |
+| [`assets/audio/demon_spawn_01.wav`](assets/audio/demon_spawn_01.wav) | Demon spawn take 1 |
+| [`assets/audio/demon_spawn_02.wav`](assets/audio/demon_spawn_02.wav) | Demon spawn take 2 |
+| [`assets/audio/demon_spawn_03.wav`](assets/audio/demon_spawn_03.wav) | Demon spawn take 3 |
+| [`assets/audio/demon_spawn_04.wav`](assets/audio/demon_spawn_04.wav) | Demon spawn take 4 |
+
+## Demon fireball sounds
+
+These clips are original recordings by the project owner of the Demon launching a fireball, already trimmed and peak-normalised to -1 dB as 44.1 kHz 16-bit stereo WAV, about 0.55 seconds each. Each gem-turret shot plays one clip at random, avoids repeating the same clip twice in a row, and uses a small pool of players. They use the same Master bus and default volume as the Champion crossbow. The Overlord Fireball ability keeps `power_fire.wav`.
+
+| File | Use |
+| --- | --- |
+| [`assets/audio/demon_fireball_01.wav`](assets/audio/demon_fireball_01.wav) | Demon fireball take 1 |
+| [`assets/audio/demon_fireball_02.wav`](assets/audio/demon_fireball_02.wav) | Demon fireball take 2 |
+| [`assets/audio/demon_fireball_03.wav`](assets/audio/demon_fireball_03.wav) | Demon fireball take 3 |
+| [`assets/audio/demon_fireball_04.wav`](assets/audio/demon_fireball_04.wav) | Demon fireball take 4 |
 
 ## Overlord power sounds
 
@@ -170,7 +185,7 @@ These clips are original voice recordings by the project owner, already trimmed 
 | [`assets/audio/power_fire.wav`](assets/audio/power_fire.wav) | Fireball, LB |
 | [`assets/audio/power_lightning.wav`](assets/audio/power_lightning.wav) | Currently unused. Kept as the owner's Lightning recording. |
 | [`assets/audio/power_horde.wav`](assets/audio/power_horde.wav) | Zombie horde, RB |
-| [`assets/audio/power_barrier.wav`](assets/audio/power_barrier.wav) | Temporary barrier, X button |
+| [`assets/audio/power_barrier.wav`](assets/audio/power_barrier.wav) | Currently unused. Kept as the owner's barrier recording. |
 
 ## Gem collect sounds
 
@@ -198,7 +213,7 @@ These clips are original recordings by the project owner, already trimmed and pe
 
 ## Match music
 
-[`assets/audio/match_music.mp3`](assets/audio/match_music.mp3) is "Four-Square Pulse" by atomicedge, the project owner. It was made with Suno and supplied by the project owner. The file is 173.9 seconds, stereo, 48 kHz. It plays as quiet background during arena play in both five-round and 1v1 mode, looping if play outlasts the track. It starts at `MATCH_MUSIC_DB` in [`scripts/game_config.gd`](scripts/game_config.gd) so Begin and the other sound effects stay clearly audible. A new match starts from the beginning of the track. In five-round mode the next round continues from where the track left off. Round end, the result screen, the between-rounds screen, the maraca dance, and the title screen keep it silent.
+[`assets/audio/match_music.mp3`](assets/audio/match_music.mp3) is "Four-Square Pulse" by atomicedge, the project owner. It was made with Suno and supplied by the project owner. The file is 173.9 seconds, stereo, 48 kHz. It plays as quiet background during arena play in both five-round and 1v1 mode, looping if play outlasts the track. It starts at `MATCH_MUSIC_DB` in [`scripts/game_config.gd`](scripts/game_config.gd) so Begin and the other sound effects stay clearly audible. A new match starts from the beginning of the track. In five-round mode the next round continues from where the track left off. Round end, the result screen, the between-rounds screen, and the title screen keep it silent.
 
 ## Maze of Mayhem introductions
 

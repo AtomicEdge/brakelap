@@ -16,3 +16,8 @@ shape = SubResource("CircleShape2D_tank")
 
 [node name="Sprite" type="Sprite2D" parent="."]
 texture_filter = 2
+
+[node name="HeldGem" type="Sprite2D" parent="."]
+visible = false
+z_index = 1
+texture_filter = 2

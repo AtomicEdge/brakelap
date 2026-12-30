@@ -28,14 +28,14 @@ func _run() -> void:
 	_test_layout_geometry()
 	await _test_corridor_round_and_collision()
 	await _test_enemy_steers_around_walls()
-	await _test_overlord_barrier()
+	await _test_wall_building_removed()
 	await _test_anti_spam_and_horde()
 	await _test_gem_countdown_pressure()
 	await _test_round_pacing()
 	await _test_champion_hurt_clips()
 	await _test_champion_shot_clips()
 	await _test_zombie_spawn_clips()
-	await _test_robot_spawn_clips()
+	await _test_demon_spawn_clips()
 	await _test_overlord_power_clips()
 	await _test_intro_clips()
 	print("=== Results: %d passed, %d failed ===" % [_passed, _failed])
@@ -57,7 +57,7 @@ func _test_layout_geometry() -> void:
 
 func _test_corridor_round_and_collision() -> void:
 	Session.forced_wall_layout = "pillars"
-	Session.forced_floor_kind = "grass"
+	Session.forced_floor_kind = "lava"
 	await _start_standard_round()
 	var arena := _arena()
 	_check(arena.wall_layout == "pillars", "forced pillars layout is used for the round")
@@ -92,30 +92,18 @@ func _test_corridor_round_and_collision() -> void:
 	for node in get_tree().get_nodes_in_group("powerups"):
 		_check(not WallLayout.circle_hits_blocker((node as Node2D).global_position, GameConfig.POWERUP_RADIUS + 4.0, false), "power-up is not trapped in a wall")
 
+	_check(is_equal_approx(GameConfig.GEM_MOVE_CHANCE, 0.0), "moving gems are turned off")
 	arena.force_next_wave_for_test(1, true)
 	var mover: Node2D = null
 	for node in get_tree().get_nodes_in_group("objectives"):
 		if node.has_method("is_moving") and node.is_moving():
 			mover = node
-	_check(mover != null, "a moving gem can spawn for the wall bounce check")
-	if mover != null:
-		mover.global_position = Vector2(pillar.position.x - 20.0, pillar.position.y + pillar.size.y * 0.5)
-		mover.move_velocity = Vector2(GameConfig.GEM_MOVE_SPEED, 0.0)
-		await _wait_seconds(0.28)
-		_check(is_instance_valid(mover) and mover.global_position.x < pillar.end.x, "moving gem bounces instead of entering a wall")
-		_check(not WallLayout.circle_hits_blocker(mover.global_position, GameConfig.OBJECTIVE_RADIUS, false), "moving gem stays outside the wall after the bounce")
+	_check(mover == null, "a forced wave still leaves every gem static")
+	_check(not PickupPlacer.choose_moving_gem(), "the moving-gem roll stays off")
 
 	var director := _director()
 	director.mana = GameConfig.MANA_MAX
 	_check(director.try_spawn("left"), "Zombie can still spawn with walls in the arena")
-	director._refresh_barrier_preview()
-	_check(director.preview_rect.size.x > 4.0, "wall preview uses a real rectangle")
-	var preview_before: Rect2 = director.preview_rect
-	director.mana = GameConfig.MANA_MAX
-	_check(director.try_place_barrier(""), "X builds the previewed wall")
-	var built: Node = get_tree().get_nodes_in_group("overlord_barriers")[0]
-	var built_rect: Rect2 = built.world_rect()
-	_check(built_rect.position.distance_to(preview_before.position) < 1.0 and built_rect.size.distance_to(preview_before.size) < 1.0, "built wall matches the dotted preview rectangle")
 	var spawned := _latest_enemy()
 	_check(spawned != null and not WallLayout.circle_hits_blocker(spawned.global_position, GameConfig.GOBLIN_RADIUS, false), "spawned Zombie is not trapped in a wall")
 
@@ -168,75 +156,27 @@ func _test_enemy_steers_around_walls() -> void:
 	Session.forced_wall_layout = ""
 
 
-func _test_overlord_barrier() -> void:
-	Session.forced_wall_layout = "l_corridors"
+func _test_wall_building_removed() -> void:
 	await _start_standard_round()
 	var director := _director()
-	var player := _player()
 	director.mana = GameConfig.MANA_MAX
-	await _point_overlord(0.0, -1.0)
+	var mana_before: float = director.mana
 	await _tap_joy(DIRECTOR_DEV, JOY_BUTTON_X)
 	await _wait_frames(3)
-	_check(_arena().active_barrier_count() == 1, "X places one Overlord barrier")
-	_check(is_equal_approx(GameConfig.MANA_MAX - director.mana, GameConfig.BARRIER_MANA_COST) or director.mana <= GameConfig.MANA_MAX - GameConfig.BARRIER_MANA_COST + 1.0, "barrier spends its mana cost")
-	var barrier: Node = get_tree().get_nodes_in_group("overlord_barriers")[0]
-	_check(barrier.has_method("remaining_ratio"), "barrier exposes a readable timer")
-	_check(float(barrier.remaining_ratio()) > 0.7, "new barrier starts near full duration")
-	var rect: Rect2 = barrier.world_rect()
-	_check(not WallLayout.circle_hits_rect(player.global_position, GameConfig.PLAYER_RADIUS + 8.0, rect), "barrier does not spawn on top of the Champion")
-
-	player.global_position = Vector2(rect.position.x + rect.size.x * 0.5, rect.end.y + 36.0)
-	await _set_axis(PLAYER_DEV, JOY_AXIS_LEFT_Y, -1.0)
-	await _wait_physics(16)
-	await _set_axis(PLAYER_DEV, JOY_AXIS_LEFT_Y, 0.0)
-	_check(player.global_position.y > rect.position.y + 4.0, "barrier blocks Champion movement")
-
-	_arena().spawn_bullet(Vector2(rect.position.x + rect.size.x * 0.5, rect.end.y + 24.0), Vector2.UP)
-	await _wait_physics(12)
-	var leftover := 0
-	for node in _arena().get_node("Bullets").get_children():
-		if is_instance_valid(node):
-			leftover += 1
-	_check(leftover == 0, "barrier blocks Champion shots")
-
-	director.mana = GameConfig.MANA_MAX
-	await _point_overlord(0.0, 1.0)
-	_check(director.try_place_barrier("bottom"), "second barrier can be placed")
-	_check(_arena().active_barrier_count() == 2, "two barriers can be active together")
-	director.mana = GameConfig.MANA_MAX
-	_check(not director.try_place_barrier("left"), "a third barrier is refused")
-	_check(director.last_fail_reason == "Two barriers already up", "third barrier reports the active cap")
-
-	await _wait_seconds(GameConfig.BARRIER_DURATION - 0.7)
-	if get_tree().get_nodes_in_group("overlord_barriers").size() > 0:
-		var fading: Node = get_tree().get_nodes_in_group("overlord_barriers")[0]
-		_check(float(fading.remaining_ratio()) < 0.35, "barrier timer is visibly near the drop")
-		_check(fading.modulate.a < 0.95, "barrier fades as it is about to drop")
-	await _wait_seconds(1.0)
-	_check(_arena().active_barrier_count() == 0, "barriers drop after their duration")
-
-	await _goto_title()
-	await _tap_key(KEY_1)
-	await _tap_key(KEY_2)
-	await _tap_key(KEY_ENTER)
-	await _wait_frames(6)
-	_director().mana = GameConfig.MANA_MAX
-	await _tap_key(KEY_I)
+	_check(get_tree().get_nodes_in_group("overlord_barriers").is_empty(), "X does not place a wall")
+	_check(is_equal_approx(director.mana, mana_before), "X does not spend mana")
+	_check(not director.try_place_barrier("top"), "wall placement stays disabled")
 	await _tap_key(KEY_X)
-	await _wait_frames(3)
-	_check(_arena().active_barrier_count() == 1, "keyboard X places a barrier as the fallback")
-	Session.forced_wall_layout = ""
+	await _wait_frames(2)
+	_check(get_tree().get_nodes_in_group("overlord_barriers").is_empty(), "keyboard X does not place a wall")
 
 
 func _test_anti_spam_and_horde() -> void:
 	_check(is_equal_approx(GameConfig.GOBLIN_MANA_COST, 1.0), "a Zombie cluster costs 1 mana block")
 	_check(is_equal_approx(GameConfig.TANK_MANA_COST, 3.0), "a Robot costs 3 mana blocks")
-	_check(is_equal_approx(GameConfig.BARRIER_MANA_COST, 2.0), "a wall costs 2 mana blocks")
 	_check(is_equal_approx(GameConfig.MANA_START, 2.0), "Overlord starts with 2 mana blocks")
 	_check(is_equal_approx(GameConfig.MANA_RECHARGE_PER_SEC, 0.5), "mana refills about one block every 2 seconds")
 	_check(GameConfig.MANA_BLOCKS == 5, "mana is shown as 5 discrete blocks")
-	_check(is_equal_approx(GameConfig.BARRIER_MANA_COST, 2.0), "wall cost stays easy to change from 2 blocks")
-	_check(GameConfig.BARRIER_DURATION >= 4.0 and GameConfig.BARRIER_DURATION <= 5.0, "barrier lasts 4-5 seconds")
 
 	await _start_standard_round()
 	var director := _director()
@@ -310,8 +250,8 @@ func _test_round_pacing() -> void:
 	await _goto_title()
 	var title := Session.current_screen()
 	_check(title.get_node("PlayerCard/MoveHint").text.contains("7"), "title Champion hint asks for 7 pickups")
-	_check(title.get_node("DirectorCard/SpawnHint").text.contains("X Barrier") or title.get_node("DirectorCard/SpawnHint").text.contains("Wall"), "title Overlord hint shows the wall control")
-	_check(title.get_node("KeyboardHint").text.contains("X Wall") or title.get_node("KeyboardHint").text.contains("X Barrier"), "title keyboard hint includes the wall fallback")
+	_check(not title.get_node("DirectorCard/SpawnHint").text.contains("X Wall") and not title.get_node("DirectorCard/SpawnHint").text.contains("X Barrier"), "title Overlord hint no longer shows wall building")
+	_check(not title.get_node("KeyboardHint").text.contains("X Wall") and not title.get_node("KeyboardHint").text.contains("X Barrier"), "title keyboard hint no longer includes wall building")
 
 	await _start_standard_round()
 	_check(_player().lives == 5, "live round starts the Champion on 5 hearts")
@@ -345,7 +285,8 @@ func _test_champion_hurt_clips() -> void:
 
 
 func _test_champion_shot_clips() -> void:
-	_check(GameConfig.CHAMPION_SHOT_CLIPS.size() == 8, "there are eight Champion shot clips")
+	_check(GameConfig.CHAMPION_SHOT_CLIPS.size() == 4, "there are four Champion crossbow shot clips")
+	_check(not ResourceLoader.exists("res://assets/audio/champion_shot_01.wav"), "old Champion shot clip is gone")
 	for path in GameConfig.CHAMPION_SHOT_CLIPS:
 		_check(ResourceLoader.exists(path), "%s exists" % path)
 		var stream: AudioStream = load(path)
@@ -359,7 +300,7 @@ func _test_champion_shot_clips() -> void:
 	await _wait_physics(8)
 	await _set_axis(PLAYER_DEV, JOY_AXIS_RIGHT_X, 0.0)
 	_check(player.last_shot_clip_path in GameConfig.CHAMPION_SHOT_CLIPS, "firing selects a clip from the shot pool")
-	_check(player.last_shot_clip_index >= 0 and player.last_shot_clip_index < 8, "shot clip index stays inside the pool")
+	_check(player.last_shot_clip_index >= 0 and player.last_shot_clip_index < 4, "shot clip index stays inside the pool")
 	var first_index: int = player.last_shot_clip_index
 	await _wait_seconds(0.28)
 	await _set_axis(PLAYER_DEV, JOY_AXIS_RIGHT_X, 1.0)
@@ -407,39 +348,40 @@ func _test_zombie_spawn_clips() -> void:
 	_check(get_tree().get_nodes_in_group("enemies").size() >= 10, "horde still drops the full Zombie burst")
 
 
-func _test_robot_spawn_clips() -> void:
-	_check(GameConfig.ROBOT_SPAWN_CLIPS.size() == 6, "there are six Robot spawn clips")
-	for path in GameConfig.ROBOT_SPAWN_CLIPS:
+func _test_demon_spawn_clips() -> void:
+	_check(GameConfig.DEMON_SPAWN_CLIPS.size() == 4, "there are four Demon spawn clips")
+	_check(not ResourceLoader.exists("res://assets/audio/robot_spawn_01.wav"), "old Robot spawn clip is gone")
+	for path in GameConfig.DEMON_SPAWN_CLIPS:
 		_check(ResourceLoader.exists(path), "%s exists" % path)
 		var stream: AudioStream = load(path)
 		_check(stream != null, "%s loads as audio" % path)
 
 	await _start_standard_round()
 	var director := _director()
-	_check(director.get_node_or_null("RobotSpawnPlayer0") != null, "Overlord has a pool of Robot spawn audio players")
-	_check(director.get_node_or_null("RobotSpawnPlayer2") != null, "Robot spawn pool has three overlapping players")
+	_check(director.get_node_or_null("DemonSpawnPlayer0") != null, "Overlord has a pool of Demon spawn audio players")
+	_check(director.get_node_or_null("DemonSpawnPlayer2") != null, "Demon spawn pool has three overlapping players")
 	director.mana = GameConfig.MANA_MAX
-	_check(director.try_spawn_type("right", 1), "Robot spawn succeeds for the audio check")
-	_check(director.last_robot_spawn_clip_path in GameConfig.ROBOT_SPAWN_CLIPS, "spawning a Robot selects a clip from the pool")
-	_check(director.last_robot_spawn_clip_index >= 0 and director.last_robot_spawn_clip_index < 6, "Robot spawn clip index stays inside the pool")
-	var first_index: int = director.last_robot_spawn_clip_index
+	_check(director.try_spawn_type("right", 1), "Demon spawn succeeds for the audio check")
+	_check(director.last_demon_spawn_clip_path in GameConfig.DEMON_SPAWN_CLIPS, "spawning a Demon selects a clip from the pool")
+	_check(director.last_demon_spawn_clip_index >= 0 and director.last_demon_spawn_clip_index < 4, "Demon spawn clip index stays inside the pool")
+	var first_index: int = director.last_demon_spawn_clip_index
 	director.mana = GameConfig.MANA_MAX
-	_check(director.try_spawn_type("left", 1), "second Robot spawn succeeds for the audio check")
-	_check(director.last_robot_spawn_clip_index != first_index, "the same Robot spawn clip is not played twice in a row")
+	_check(director.try_spawn_type("left", 1), "second Demon spawn succeeds for the audio check")
+	_check(director.last_demon_spawn_clip_index != first_index, "the same Demon spawn clip is not played twice in a row")
 	var zombie_plays_before: int = director.zombie_spawn_sfx_plays
 	director.mana = GameConfig.MANA_MAX
-	_check(director.try_spawn_type("top", 0), "Zombie spawn still works after Robot audio")
+	_check(director.try_spawn_type("top", 0), "Zombie spawn still works after Demon audio")
 	_check(director.zombie_spawn_sfx_plays == zombie_plays_before + 1, "Zombie spawn still plays its own clip")
-	_check(director.robot_spawn_sfx_plays == 2, "Robot spawn audio played once per Robot")
+	_check(director.demon_spawn_sfx_plays == 2, "Demon spawn audio played once per Demon")
 
 
 func _test_overlord_power_clips() -> void:
 	_check(ResourceLoader.exists("res://assets/audio/power_freeze.wav"), "unused freeze voice stays in the repo")
 	_check(ResourceLoader.exists("res://assets/audio/power_lightning.wav"), "unused lightning voice stays in the repo")
+	_check(ResourceLoader.exists(GameConfig.POWER_BARRIER_SFX), "unused barrier voice stays in the repo")
 	var clips := {
 		"fire": GameConfig.POWER_FIRE_SFX,
 		"horde": GameConfig.POWER_HORDE_SFX,
-		"barrier": GameConfig.POWER_BARRIER_SFX,
 	}
 	for key in clips.keys():
 		var path: String = clips[key]
@@ -458,10 +400,6 @@ func _test_overlord_power_clips() -> void:
 	abilities.fill_ultimate()
 	_check(abilities.try_use("horde"), "Horde can be triggered for the power-audio check")
 	_check(abilities.last_power_sfx_path == GameConfig.POWER_HORDE_SFX, "Horde maps to power_horde.wav")
-
-	director.mana = GameConfig.MANA_MAX
-	_check(director.try_place_barrier("top"), "Barrier can be placed for the power-audio check")
-	_check(director.last_barrier_sfx_path == GameConfig.POWER_BARRIER_SFX, "Barrier maps to power_barrier.wav")
 
 
 func _test_intro_clips() -> void:

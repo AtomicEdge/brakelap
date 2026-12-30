@@ -51,7 +51,7 @@ func _test_title_mode_selection() -> void:
 	await _wait_frames(2)
 	_check(Session.is_five_round(), "keyboard 3 toggles back to 5-round play")
 	_check(title.get_node("DirectorCard/SpawnHint").text.contains("A Zombie"), "title Overlord hint shows A for Zombies")
-	_check(title.get_node("DirectorCard/SpawnHint").text.contains("B Robot"), "title Overlord hint shows B for Robot")
+	_check(title.get_node("DirectorCard/SpawnHint").text.contains("B Demon"), "title Overlord hint shows B for Demon")
 	_check(title.get_node("DirectorCard/SpawnHint").text.contains("LB Fireball"), "title Overlord hint shows LB Fireball")
 	_check(not title.get_node("DirectorCard/SpawnHint").text.contains("LB cycle"), "title Overlord hint no longer mentions LB cycling")
 	_check(not _arena_hud_has_lb(), "title has no leftover LB cycle prompt")
@@ -182,8 +182,8 @@ func _test_eight_way_overlord_spawns() -> void:
 	_check(director.pointed_dir == "top_left", "neutral stick remembers the last pointed direction")
 	_check(_director().get("aim_position") != null, "the Overlord aim marker is present")
 	var hud_enemy: Label = _arena().get_node("HUD/Root/Enemy")
-	_check(hud_enemy.text.contains("A Zombie") and hud_enemy.text.contains("B Robot"), "HUD shows A/B spawn costs")
-	_check(hud_enemy.text.contains("X Wall") or hud_enemy.text.contains("X Barrier"), "HUD shows the X wall cost")
+	_check(hud_enemy.text.contains("A Zombie") and hud_enemy.text.contains("B Demon"), "HUD shows A/B spawn costs")
+	_check(not hud_enemy.text.contains("X Wall") and not hud_enemy.text.contains("X Barrier"), "HUD no longer shows a wall-building cost")
 	_check(_arena().get_node_or_null("HUD/Root/LbIcon") == null, "HUD no longer shows the LB cycle prompt")
 
 
@@ -210,16 +210,11 @@ func _test_gem_waves_gap_and_variety() -> void:
 
 	arena.force_next_wave_for_test(1, true)
 	var moving := false
-	var mover: Node2D = null
 	for node in get_tree().get_nodes_in_group("objectives"):
 		if node.has_method("is_moving") and node.is_moving():
 			moving = true
-			mover = node
-	_check(moving, "sometimes a gem travels around the arena")
-	if mover != null:
-		var start := mover.global_position
-		await _wait_seconds(0.35)
-		_check(is_instance_valid(mover) and mover.global_position.distance_to(start) > 8.0, "a moving gem changes position")
+	_check(not moving, "gems stay static even when a wave asks for a moving gem")
+	_check(is_equal_approx(GameConfig.GEM_MOVE_CHANCE, 0.0), "the moving-gem chance is zero")
 
 	var positions := {}
 	for i in range(8):
@@ -247,6 +242,9 @@ func _test_robot_gem_turret() -> void:
 	await _wait_physics(2)
 	_check(robot.is_overlapping_gem(), "Robot overlapping a gem is on the pickup")
 	_check(robot.shots_fired >= 1, "Robot on a gem fires toward the Champion")
+	_check(GameConfig.DEMON_FIREBALL_CLIPS.size() == 4, "there are four Demon fireball clips")
+	_check(robot.last_fireball_clip_path in GameConfig.DEMON_FIREBALL_CLIPS, "a gem turret shot plays a Demon fireball clip")
+	_check(robot.fireball_sfx_plays >= 1, "the gem turret fireball sound plays once per shot")
 	_check(get_tree().get_nodes_in_group("robot_shots").size() >= 1, "Robot shot exists as a projectile")
 	var shot: Node2D = get_tree().get_nodes_in_group("robot_shots")[0] as Node2D
 	var to_player: Vector2 = (player.global_position - robot.global_position).normalized()

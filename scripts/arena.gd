@@ -6,7 +6,7 @@ var round_over := false
 var powerup_respawn_left := 0.0
 var round_layout: Dictionary = {}
 var _powerup_spawn_count := 0
-var floor_kind: String = "grass"
+var floor_kind: String = "lava"
 var wall_layout: String = "pillars"
 var _end_hold_left: float = 0.0
 var _pending_winner: String = ""
@@ -23,7 +23,6 @@ var moving_gems_spawned: int = 0
 @onready var pause_layer: CanvasLayer = $PauseLayer
 @onready var pickups_root: Node2D = $Pickups
 @onready var bullets_root: Node2D = $Bullets
-@onready var maraca_party: Node = $MaracaParty
 @onready var splat_layer: Node2D = $SplatLayer
 
 var role_banner: Label = null
@@ -35,6 +34,8 @@ func _ready() -> void:
 	pause_layer.follow_viewport_enabled = true
 	_apply_floor()
 	_apply_walls()
+	_apply_modulate()
+	GlowFx.attach(self, "AimGlow")
 	objectives_total = GameConfig.OBJECTIVE_COUNT
 	round_layout = PickupPlacer.generate_round_layout()
 	_spawn_gem_wave()
@@ -56,11 +57,6 @@ func _ready() -> void:
 	_on_disconnect_pause_changed(Session.disconnect_paused)
 	_ensure_gem_ping_players()
 	_start_round_voice_when_clear()
-	if maraca_party != null:
-		if maraca_party.has_signal("dance_started") and not maraca_party.dance_started.is_connected(_on_match_dance_started):
-			maraca_party.dance_started.connect(_on_match_dance_started)
-		if maraca_party.has_signal("dance_ended") and not maraca_party.dance_ended.is_connected(_on_match_dance_ended):
-			maraca_party.dance_ended.connect(_on_match_dance_ended)
 	MatchMusic.start_round()
 	queue_redraw()
 
@@ -93,10 +89,11 @@ func _process(delta: float) -> void:
 		if powerup_respawn_left <= 0.0 and get_tree().get_nodes_in_group("powerups").is_empty():
 			_spawn_powerup()
 
-	hud.set_powerup(player.powerup_left, maraca_party.dance_left if maraca_party != null else 0.0)
+	hud.set_powerup(player.powerup_left)
 	hud.set_overlord_spawns(director.mana)
 	if Session.is_five_round() and hud.has_method("set_match_score"):
 		hud.set_match_score(Session.match_round, Session.player1_wins, Session.player2_wins)
+	_update_aim_glow()
 	queue_redraw()
 
 
@@ -208,14 +205,7 @@ func on_objective_collected() -> void:
 func on_powerup_collected() -> void:
 	player.apply_powerup()
 	powerup_respawn_left = GameConfig.POWERUP_RESPAWN
-	hud.set_powerup(player.powerup_left, maraca_party.dance_left if maraca_party != null else 0.0)
-
-
-func on_maraca_collected() -> void:
-	if maraca_party != null and maraca_party.has_method("start_dance"):
-		maraca_party.start_dance()
-	powerup_respawn_left = GameConfig.POWERUP_RESPAWN
-	hud.set_powerup(player.powerup_left, maraca_party.dance_left if maraca_party != null else 0.0)
+	hud.set_powerup(player.powerup_left)
 
 
 func leave_kill_splat(character_kind: String, world_pos: Vector2) -> void:
@@ -262,7 +252,7 @@ func _spawn_gem_wave(forced_count: int = -1, forced_moving: bool = false) -> voi
 		pickup.global_position = PickupPlacer.place_objective(_occupied_pickup_points(), player.global_position if player != null else GameConfig.PLAYER_SPAWN)
 		if pickup.has_method("start_countdown"):
 			pickup.start_countdown()
-		var moving := forced_moving or (forced_count < 0 and PickupPlacer.choose_moving_gem())
+		var moving := GameConfig.GEM_MOVE_CHANCE > 0.0 and (forced_moving or (forced_count < 0 and PickupPlacer.choose_moving_gem()))
 		if moving and pickup.has_method("start_moving"):
 			pickup.start_moving()
 			moving_gems_spawned += 1
@@ -284,7 +274,7 @@ func _spawn_powerup() -> void:
 	if not get_tree().get_nodes_in_group("powerups").is_empty():
 		return
 	var kind := PickupPlacer.choose_powerup_kind()
-	var packed: PackedScene = load("res://scenes/maraca.tscn" if kind == "maraca" else "res://scenes/powerup.tscn")
+	var packed: PackedScene = load("res://scenes/powerup.tscn")
 	var pickup: Area2D = packed.instantiate()
 	add_child(pickup)
 	var occupied := _occupied_pickup_points()
@@ -308,8 +298,6 @@ func _begin_end_hold(winner: String) -> void:
 	_pending_winner = winner
 	_end_hold_left = GameConfig.ROUND_END_HOLD
 	MatchMusic.fade_out_for_round_end()
-	if maraca_party != null and maraca_party.has_method("stop_all"):
-		maraca_party.stop_all()
 	if abilities != null and abilities.has_method("clear_effects"):
 		abilities.clear_effects()
 	_clear_barriers()
@@ -341,14 +329,6 @@ func _on_popup_changed(is_visible: bool) -> void:
 
 func _on_ability_refused(reason: String) -> void:
 	hud.flash_ability(reason)
-
-
-func _on_match_dance_started() -> void:
-	MatchMusic.on_dance_started()
-
-
-func _on_match_dance_ended() -> void:
-	MatchMusic.on_dance_ended()
 
 
 func _on_disconnect_pause_changed(paused: bool) -> void:
@@ -416,6 +396,7 @@ func _apply_walls() -> void:
 		root.add_child(wall)
 		wall.setup(rect, GameConfig.WALL_FILL, GameConfig.WALL_BORDER_COLOR, false)
 		wall.add_to_group("arena_walls")
+	_ensure_wall_art()
 
 
 func spawn_barrier(rect: Rect2) -> Node:
@@ -436,18 +417,37 @@ func _clear_barriers() -> void:
 	WallLayout.clear_barriers()
 
 
+func _apply_modulate() -> void:
+	var modulate_node := get_node_or_null("ArenaModulate") as CanvasModulate
+	if modulate_node == null:
+		modulate_node = CanvasModulate.new()
+		modulate_node.name = "ArenaModulate"
+		add_child(modulate_node)
+	modulate_node.color = GameConfig.ARENA_MODULATE
+
+
+func _ensure_wall_art() -> void:
+	var art := get_node_or_null("WallArt")
+	if art == null:
+		art = load("res://scripts/wall_layer.gd").new()
+		art.name = "WallArt"
+		add_child(art)
+	if art.has_method("set_area"):
+		art.set_area(floor_kind)
+	elif art.has_method("rebuild"):
+		art.rebuild()
+
+
 func _apply_floor() -> void:
 	floor_kind = Session.pick_floor_kind()
 	var sprite := Sprite2D.new()
 	sprite.name = "Floor"
 	sprite.centered = false
-	sprite.texture = load("res://assets/floors/%s.png" % floor_kind)
+	sprite.texture = load("res://assets/areas/%s/floor_tile.png" % floor_kind)
 	sprite.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-	if sprite.texture != null:
-		sprite.scale = Vector2(
-			GameConfig.ARENA_SIZE.x / float(sprite.texture.get_width()),
-			GameConfig.ARENA_SIZE.y / float(sprite.texture.get_height())
-		)
+	sprite.texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
+	sprite.region_enabled = true
+	sprite.region_rect = Rect2(Vector2.ZERO, GameConfig.ARENA_SIZE)
 	sprite.z_index = -20
 	add_child(sprite)
 	move_child(sprite, 0)
@@ -461,12 +461,7 @@ func _draw() -> void:
 	draw_rect(Rect2(0, size.y - 2, size.x, 2), edge, true)
 	draw_rect(Rect2(0, 0, 2, size.y), edge, true)
 	draw_rect(Rect2(size.x - 2, 0, 2, size.y), edge, true)
-	if maraca_party != null and maraca_party.cue_active:
-		var cue := Color(0.95, 0.78, 0.22, 0.55)
-		draw_rect(Rect2(0, GameConfig.HUD_TOP, size.x, 6.0), cue, true)
-		draw_rect(Rect2(0, size.y - 6.0, size.x, 6.0), cue, true)
 	_draw_aim_marker()
-	_draw_barrier_preview()
 
 
 func _draw_aim_marker() -> void:
@@ -478,38 +473,16 @@ func _draw_aim_marker() -> void:
 	draw_circle(pos, 4.0, Color(1.0, 0.92, 0.72, 1.0))
 
 
-func _draw_barrier_preview() -> void:
-	if director == null or director.get("preview_rect") == null:
+func _update_aim_glow() -> void:
+	var glow := get_node_or_null("AimGlow") as Sprite2D
+	if glow == null:
+		glow = GlowFx.attach(self, "AimGlow")
+	if director == null or director.get("aim_position") == null:
+		GlowFx.apply(glow, GameConfig.GLOW_AIM_COLOR, GameConfig.GLOW_AIM_RADIUS, 0.0)
 		return
-	var rect: Rect2 = director.preview_rect
-	if rect.size.x < 4.0 or rect.size.y < 4.0:
-		return
-	var available := bool(director.get("preview_available"))
-	var colour := Color(0.98, 0.82, 0.32, 0.95) if available else Color(0.72, 0.38, 0.38, 0.8)
-	_draw_dotted_rect(rect, colour)
-
-
-func _draw_dotted_rect(rect: Rect2, colour: Color) -> void:
-	var dash := 8.0
-	var gap := 6.0
-	_draw_dotted_line(rect.position, Vector2(rect.end.x, rect.position.y), colour, dash, gap)
-	_draw_dotted_line(Vector2(rect.end.x, rect.position.y), rect.end, colour, dash, gap)
-	_draw_dotted_line(rect.end, Vector2(rect.position.x, rect.end.y), colour, dash, gap)
-	_draw_dotted_line(Vector2(rect.position.x, rect.end.y), rect.position, colour, dash, gap)
-
-
-func _draw_dotted_line(from: Vector2, to: Vector2, colour: Color, dash: float, gap: float) -> void:
-	var delta := to - from
-	var length := delta.length()
-	if length < 0.5:
-		return
-	var dir := delta / length
-	var travelled := 0.0
-	while travelled < length:
-		var start := from + dir * travelled
-		var end := from + dir * minf(travelled + dash, length)
-		draw_line(start, end, colour, 3.0)
-		travelled += dash + gap
+	glow.position = director.aim_position
+	glow.z_index = 6
+	GlowFx.apply(glow, GameConfig.GLOW_AIM_COLOR, GameConfig.GLOW_AIM_RADIUS, GameConfig.GLOW_AIM_ENERGY)
 
 
 var last_gem_ping_index: int = -1

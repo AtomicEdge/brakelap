@@ -1,6 +1,6 @@
 extends "res://scripts/enemy.gd"
 
-## Slow blocker. Shown as the Robot. Sits on an uncollected objective when one
+## Slow blocker. Shown as the Demon. Sits on an uncollected objective when one
 ## exists, otherwise cuts off the Player's path. Always shootable.
 
 
@@ -9,6 +9,11 @@ var _shot_cooldown: float = 0.0
 var shots_fired: int = 0
 var armour: int = 0
 var max_armour: int = 0
+var last_fireball_clip_index: int = -1
+var last_fireball_clip_path: String = ""
+var fireball_sfx_plays: int = 0
+var _fireball_players: Array[AudioStreamPlayer] = []
+var _fireball_player_index: int = 0
 
 
 func _ready() -> void:
@@ -19,9 +24,11 @@ func _ready() -> void:
 	move_speed = GameConfig.TANK_SPEED
 	body_radius = GameConfig.TANK_RADIUS
 	character_kind = "robot"
-	draw_scale = GameConfig.ROBOT_DRAW_SCALE
+	draw_scale = GameConfig.DEMON_DRAW_SCALE
 	move_fps = GameConfig.ROBOT_MOVE_FPS
 	super._ready()
+	_ensure_held_gem()
+	_ensure_fireball_players()
 
 
 func _physics_process(delta: float) -> void:
@@ -73,17 +80,82 @@ func is_overlapping_gem() -> bool:
 	return gem != null
 
 
+func is_holding_gem(gem: Node) -> bool:
+	if defeated or gem == null or not is_instance_valid(gem):
+		return false
+	return _overlapping_gem() == gem
+
+
 func is_sitting_on_pickup() -> bool:
-	if defeated or _maraca_dancing():
+	if defeated:
 		return false
 	return _sit_target != null and is_instance_valid(_sit_target) \
 		and global_position.distance_to(_sit_target.global_position) <= GameConfig.TANK_SIT_DISTANCE + 6.0
 
 
-func _locomotion_pose() -> Dictionary:
-	if is_sitting_on_pickup():
-		return {"pose": "duck", "flip": false}
-	return super._locomotion_pose()
+func _update_sprite() -> void:
+	var sprite := _sprite()
+	if sprite == null:
+		return
+	var dancing := false
+	var holding := is_overlapping_gem() and not defeated
+	var moving := velocity.length() > 6.0 and not defeated
+	var frame := ToonAnim.frame_index(walk_phase, moving, GameConfig.DEMON_FRAME_COUNT)
+	var path := ToonAnim.demon_hold_path(moving, frame) if holding else ToonAnim.demon_walk_path(facing, frame)
+	var pose := ToonAnim.demon_pose_name(facing, frame, holding, moving)
+	ToonAnim.apply_sheet(sprite, path, draw_scale, body_radius, GameConfig.DEMON_CANVAS)
+	sprite.set_meta("pose", pose)
+	sprite.rotation = 0.0
+	sprite.position = Vector2.ZERO
+	if defeated:
+		sprite.modulate = Color(0.45, 0.38, 0.38, 0.55)
+	elif hit_flash > 0.0:
+		sprite.modulate = Color(1.45, 1.45, 1.45, 1.0)
+	else:
+		sprite.modulate = Color.WHITE
+	_update_held_gem(holding, moving, frame, dancing)
+	_update_glow()
+	var held_glow := get_node_or_null("HeldGemGlow") as Sprite2D
+	if holding and not dancing and not defeated:
+		if held_glow == null:
+			held_glow = GlowFx.attach(self, "HeldGemGlow")
+		var gem := get_node_or_null("HeldGem") as Sprite2D
+		GlowFx.apply(held_glow, GameConfig.GLOW_GEM_COLOR, GameConfig.GLOW_GEM_RADIUS, GameConfig.GLOW_GEM_ENERGY)
+		if held_glow != null and gem != null:
+			held_glow.position = gem.position
+	elif held_glow != null:
+		held_glow.visible = false
+
+
+func _ensure_held_gem() -> void:
+	if get_node_or_null("HeldGem") != null:
+		return
+	var gem := Sprite2D.new()
+	gem.name = "HeldGem"
+	gem.centered = true
+	gem.z_index = 1
+	gem.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	gem.visible = false
+	add_child(gem)
+
+
+func _update_held_gem(holding: bool, moving: bool, frame: int, dancing: bool) -> void:
+	_ensure_held_gem()
+	var gem := get_node_or_null("HeldGem") as Sprite2D
+	if gem == null:
+		return
+	gem.visible = holding and not dancing and not defeated
+	if not gem.visible:
+		return
+	gem.texture = load(GameConfig.GEM_TEXTURE)
+	gem.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	var gap := ToonAnim.demon_hold_gap(frame, moving)
+	gem.position = ToonAnim.sheet_point_to_local(gap, draw_scale, body_radius, GameConfig.DEMON_CANVAS)
+	var gem_scale := GameConfig.HELD_GEM_DRAW_HEIGHT / GameConfig.GEM_SOURCE_SIZE
+	if gem.texture != null and gem.texture.get_height() > 0:
+		gem_scale = GameConfig.HELD_GEM_DRAW_HEIGHT / float(gem.texture.get_height())
+	gem.scale = Vector2(gem_scale, gem_scale)
+	gem.rotation = 0.0
 
 
 func _choose_target() -> Vector2:
@@ -134,8 +206,6 @@ func _overlapping_gem() -> Node2D:
 
 
 func _try_gem_turret() -> void:
-	if _maraca_dancing():
-		return
 	if _shot_cooldown > 0.0:
 		return
 	if not is_overlapping_gem():
@@ -153,6 +223,45 @@ func _try_gem_turret() -> void:
 		shots_fired += 1
 		_shot_cooldown = GameConfig.ROBOT_SHOT_INTERVAL
 		contact_pose_left = 0.18
+		_play_fireball_sound()
+
+
+func _ensure_fireball_players() -> void:
+	if _fireball_players.size() == GameConfig.DEMON_FIREBALL_PLAYER_COUNT:
+		var ready := true
+		for fireball_player in _fireball_players:
+			if fireball_player == null or not is_instance_valid(fireball_player):
+				ready = false
+				break
+		if ready:
+			return
+	_fireball_players.clear()
+	for i in range(GameConfig.DEMON_FIREBALL_PLAYER_COUNT):
+		var fireball_player := AudioStreamPlayer.new()
+		fireball_player.name = "FireballPlayer%d" % i
+		fireball_player.bus = "Master"
+		add_child(fireball_player)
+		_fireball_players.append(fireball_player)
+
+
+func _play_fireball_sound() -> void:
+	_ensure_fireball_players()
+	var clips := GameConfig.DEMON_FIREBALL_CLIPS
+	if clips.is_empty() or _fireball_players.is_empty():
+		return
+	var index := randi() % clips.size()
+	if clips.size() > 1 and index == last_fireball_clip_index:
+		index = (index + 1 + randi() % (clips.size() - 1)) % clips.size()
+	last_fireball_clip_index = index
+	last_fireball_clip_path = clips[index]
+	var stream: AudioStream = load(last_fireball_clip_path)
+	if stream == null:
+		return
+	var fireball_player := _fireball_players[_fireball_player_index]
+	_fireball_player_index = (_fireball_player_index + 1) % _fireball_players.size()
+	fireball_player.stream = stream
+	fireball_player.play()
+	fireball_sfx_plays += 1
 
 
 func _draw() -> void:
@@ -164,7 +273,7 @@ func _draw() -> void:
 	var gap := 2.0
 	var health_w := float(max_health) * pip_w + float(max_health - 1) * gap
 	var armour_w := float(max_armour) * pip_w + float(maxi(max_armour - 1, 0)) * gap
-	var head_y := GameConfig.TANK_RADIUS - 182.0 * GameConfig.ROBOT_DRAW_SCALE - 10.0
+	var head_y := GameConfig.TANK_RADIUS - 111.0 * GameConfig.DEMON_DRAW_SCALE - 12.0
 	var armour_y := head_y - 9.0
 	var armour_start := -armour_w * 0.5
 	var armour_alpha := 0.38 if is_overlapping_gem() else 1.0

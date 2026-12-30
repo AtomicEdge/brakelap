@@ -14,10 +14,10 @@ func types() -> Array[Dictionary]:
 		},
 		{
 			"id": "tank",
-			"display_name": "Robot",
+			"display_name": "Demon",
 			"scene_path": "res://scenes/tank.tscn",
 			"mana_cost": GameConfig.TANK_MANA_COST,
-			"blurb": "Slow and tough. Blocks paths and sits on pickups.",
+			"blurb": "Slow and tough. Blocks paths and holds gems.",
 		},
 	]
 

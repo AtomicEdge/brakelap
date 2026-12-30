@@ -1,6 +1,6 @@
 extends Area2D
 
-enum Kind { OBJECTIVE, POWERUP, MARACA }
+enum Kind { OBJECTIVE, POWERUP }
 
 @export var kind: Kind = Kind.OBJECTIVE
 
@@ -18,8 +18,6 @@ func _ready() -> void:
 		add_to_group("objectives")
 	else:
 		add_to_group("powerups")
-		if kind == Kind.MARACA:
-			add_to_group("maracas")
 	body_entered.connect(_on_body_entered)
 	monitoring = true
 	monitorable = true
@@ -29,6 +27,8 @@ func _ready() -> void:
 	if shape != null:
 		shape.radius = GameConfig.OBJECTIVE_RADIUS if kind == Kind.OBJECTIVE else GameConfig.POWERUP_RADIUS
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	if kind == Kind.OBJECTIVE or kind == Kind.POWERUP:
+		GlowFx.attach(self)
 	_update_sprite()
 
 
@@ -56,7 +56,7 @@ func relocate_after_timeout(pos: Vector2) -> void:
 
 
 func start_moving(direction: Vector2 = Vector2.ZERO) -> void:
-	if kind != Kind.OBJECTIVE:
+	if kind != Kind.OBJECTIVE or GameConfig.GEM_MOVE_CHANCE <= 0.0:
 		return
 	moving = true
 	if direction.length() < 0.1:
@@ -125,11 +125,6 @@ func collect() -> void:
 			arena.play_gem_ping()
 		if arena != null and arena.has_method("on_objective_collected"):
 			arena.on_objective_collected()
-	elif kind == Kind.MARACA:
-		var arena := get_tree().get_first_node_in_group("arena")
-		if arena != null and arena.has_method("on_maraca_collected"):
-			arena.on_maraca_collected()
-		call_deferred("queue_free")
 	else:
 		var arena := get_tree().get_first_node_in_group("arena")
 		if arena != null and arena.has_method("on_powerup_collected"):
@@ -148,25 +143,47 @@ func _update_sprite() -> void:
 	var sprite := get_node_or_null("Sprite") as Sprite2D
 	if sprite == null:
 		return
-	sprite.visible = not collected
+	sprite.visible = not collected and not _held_by_demon()
 	sprite.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	var bob := 1.0 + 0.06 * sin(pulse)
 	if kind == Kind.OBJECTIVE:
-		sprite.texture = load("res://assets/pickups/objective.png")
-		sprite.scale = Vector2(GameConfig.PICKUP_DRAW_SCALE, GameConfig.PICKUP_DRAW_SCALE) * bob
-	elif kind == Kind.MARACA:
-		sprite.texture = load("res://assets/sprites/maraca.png")
-		var maraca_scale := GameConfig.draw_scale_for_texture(sprite.texture, GameConfig.MARACA_DRAW_SCALE, GameConfig.MARACA_SOURCE_SIZE)
-		sprite.scale = Vector2(maraca_scale, maraca_scale) * bob
+		sprite.texture = load(GameConfig.GEM_TEXTURE)
+		var gem_scale := GameConfig.PICKUP_DRAW_SCALE
+		if sprite.texture != null and sprite.texture.get_height() > 0:
+			gem_scale = GameConfig.PICKUP_DRAW_SCALE * GameConfig.GEM_SOURCE_SIZE / float(sprite.texture.get_height())
+		sprite.scale = Vector2(gem_scale, gem_scale) * bob
 	else:
 		sprite.texture = load("res://assets/sprites/powerup.png")
 		var draw_scale := GameConfig.draw_scale_for_texture(sprite.texture, GameConfig.POWERUP_DRAW_SCALE, GameConfig.POWERUP_SOURCE_SIZE)
 		sprite.scale = Vector2(draw_scale, draw_scale) * bob
 	sprite.position.y = -2.0 * sin(pulse)
+	var glow := get_node_or_null("Glow") as Sprite2D
+	if kind == Kind.OBJECTIVE:
+		var show_glow := not collected and not _held_by_demon()
+		GlowFx.apply(glow, GameConfig.GLOW_GEM_COLOR, GameConfig.GLOW_GEM_RADIUS, GameConfig.GLOW_GEM_ENERGY if show_glow else 0.0)
+	elif kind == Kind.POWERUP:
+		GlowFx.apply(glow, GameConfig.GLOW_ORB_COLOR, GameConfig.GLOW_ORB_RADIUS, 0.0 if collected else GameConfig.GLOW_ORB_ENERGY)
+
+
+func _held_by_demon() -> bool:
+	if kind != Kind.OBJECTIVE or collected:
+		return false
+	for enemy in get_tree().get_nodes_in_group("enemies"):
+		if enemy == null or not is_instance_valid(enemy):
+			continue
+		if not enemy.has_method("is_overlapping_gem") or not enemy.is_overlapping_gem():
+			continue
+		if enemy.has_method("is_holding_gem") and enemy.is_holding_gem(self):
+			return true
+	return false
 
 
 func _draw() -> void:
 	if collected:
+		return
+	if _held_by_demon():
+		if kind == Kind.OBJECTIVE and countdown_active:
+			_draw_countdown_ring()
 		return
 	draw_set_transform(Vector2(0.0, 12.0), 0.0, Vector2(1.0, 0.4))
 	draw_circle(Vector2.ZERO, 11.0, Color(0.05, 0.05, 0.04, 0.28))

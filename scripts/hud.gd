@@ -87,11 +87,10 @@ func set_enemy_selection(_display_name: String, _cost: float, affordable: bool) 
 func set_overlord_spawns(mana: float) -> void:
 	var zombie_ok := mana + 0.001 >= GameConfig.GOBLIN_MANA_COST
 	var robot_ok := mana + 0.001 >= GameConfig.TANK_MANA_COST
-	var barrier_ok := mana + 0.001 >= GameConfig.BARRIER_MANA_COST
-	enemy_label.text = "A Zombies  %d   B Robot  %d   X Wall  %d" % [
-		int(GameConfig.GOBLIN_MANA_COST), int(GameConfig.TANK_MANA_COST), int(GameConfig.BARRIER_MANA_COST)
+	enemy_label.text = "A Zombies  %d   B Demon  %d" % [
+		int(GameConfig.GOBLIN_MANA_COST), int(GameConfig.TANK_MANA_COST)
 	]
-	if zombie_ok or robot_ok or barrier_ok:
+	if zombie_ok or robot_ok:
 		enemy_label.modulate = Color(0.95, 0.95, 0.92, 1.0)
 	else:
 		enemy_label.modulate = Color(1.0, 0.45, 0.4, 1.0)
@@ -106,22 +105,17 @@ func set_match_score(round_number: int, player1_wins: int, player2_wins: int) ->
 	match_label.text = "Round %d/%d   P1 %d  P2 %d" % [round_number, GameConfig.MATCH_ROUNDS, player1_wins, player2_wins]
 
 
-func set_powerup(seconds_left: float, maraca_left: float = 0.0) -> void:
-	var parts: PackedStringArray = []
-	if seconds_left > 0.0:
-		parts.append("Rapid fire  %.1fs" % seconds_left)
-	if maraca_left > 0.0:
-		parts.append("Maraca  %.1fs" % maraca_left)
-	if parts.is_empty():
+func set_powerup(seconds_left: float, _unused: float = 0.0) -> void:
+	if seconds_left <= 0.0:
 		powerup_label.text = "Power-up  none"
 		powerup_label.modulate = Color(0.96, 0.97, 0.98, 1.0)
 		if powerup_back != null:
 			powerup_back.offset_right = 292.0
 	else:
-		powerup_label.text = "Power-up  %s" % "   ".join(parts)
-		powerup_label.modulate = Color(1.0, 0.72, 0.86, 1.0) if maraca_left > 0.0 else Color(0.7, 0.94, 1.0, 1.0)
+		powerup_label.text = "Power-up  Rapid fire  %.1fs" % seconds_left
+		powerup_label.modulate = Color(0.7, 0.94, 1.0, 1.0)
 		if powerup_back != null:
-			powerup_back.offset_right = 430.0 if parts.size() > 1 else 292.0
+			powerup_back.offset_right = 292.0
 
 
 func show_ability_popup() -> void:
