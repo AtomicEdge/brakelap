@@ -32,6 +32,10 @@ var last_ready_clip_index: int = -1
 var last_ready_clip_path: String = ""
 
 
+func horde_active() -> bool:
+	return _horde_left > 0
+
+
 func setup(arena: Node) -> void:
 	_arena = arena
 	ultimate = 0.0

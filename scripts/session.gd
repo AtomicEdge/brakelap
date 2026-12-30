@@ -16,6 +16,11 @@ var player2_device: int = -1
 var last_winner: String = ""
 var round_active: bool = false
 var disconnect_paused: bool = false
+var match_paused: bool = false
+var controls_from_pause: bool = false
+var pause_input_lock: int = 0
+var quit_mock: bool = false
+var quit_requested: bool = false
 var disconnected_device: int = -1
 var disconnected_role: String = ""
 var last_floor_kind: String = ""
@@ -274,8 +279,41 @@ func return_to_title() -> void:
 	last_winner = ""
 	reset_match_progress()
 	_clear_disconnect_pause()
+	match_paused = false
+	controls_from_pause = false
 	get_tree().paused = false
+	_restore_match_audio()
 	_show_title()
+
+
+func request_app_quit() -> void:
+	quit_requested = true
+	if quit_mock:
+		return
+	get_tree().quit()
+
+
+func set_match_paused(paused: bool) -> void:
+	if disconnect_paused:
+		return
+	match_paused = paused
+	get_tree().paused = paused
+	if paused:
+		_duck_match_audio()
+	else:
+		_restore_match_audio()
+
+
+func _duck_match_audio() -> void:
+	AudioServer.set_bus_volume_db(0, -12.0)
+	if MatchMusic.has_method("duck_for_pause"):
+		MatchMusic.duck_for_pause()
+
+
+func _restore_match_audio() -> void:
+	AudioServer.set_bus_volume_db(0, 0.0)
+	if MatchMusic.has_method("restore_from_pause"):
+		MatchMusic.restore_from_pause()
 
 
 func finish_round(winner: String) -> void:

@@ -619,9 +619,9 @@ func _test_role_names_and_win_tokens() -> void:
 	_check(not title.get_node("KeyboardHint").text.contains("Director"), "title keyboard hint does not say Director")
 
 	await _start_standard_round()
-	_check(_arena().get_node("HUD").get_node("Root/ManaLabel").text.contains("Overlord mana"), "HUD names Overlord mana")
+	_check(_arena().get_node("HUD").get_node("Root/ManaLabel").text.contains("OVERLORD MANA"), "HUD names Overlord mana")
 	_check(not _arena().get_node("HUD").get_node("Root/ManaLabel").text.contains("Director"), "HUD mana bar does not say Director")
-	_check(_arena().get_node("HUD").get_node("Root/UltimateLabel").text.contains("Overlord ultimate"), "HUD names the Overlord ultimate bar")
+	_check(_arena().get_node("HUD").get_node("Root/UltimateLabel").text.contains("ULTIMATE"), "HUD names the Overlord ultimate bar")
 	_arena().on_objective_collected()
 	_arena().on_objective_collected()
 	_arena().on_objective_collected()
@@ -939,7 +939,7 @@ func _test_pulse() -> void:
 	var director := _director()
 	var arena := _arena()
 	_check(player.pulse_ready, "a new round starts with the Pulse charged")
-	_check(arena.get_node("HUD").get_node_or_null("Root/PulseIcon") != null, "HUD shows the Pulse prompt")
+	_check(arena.get_node("HUD").get_node_or_null("Root/PulseIcon") == null, "HUD no longer shows the Pulse prompt")
 	_check(player.get_node_or_null("PulseAnkh") != null and player.get_node("PulseAnkh").visible, "Pulse ankh floats above the Champion while charged")
 	_check(player.get_node_or_null("Light") is PointLight2D, "Champion has a wall light")
 	_check(arena.get_node_or_null("AimLight") is PointLight2D, "Overlord aim marker has a wall light")
@@ -984,8 +984,7 @@ func _test_pulse() -> void:
 	_check(arena.get_node_or_null("PulseTint") != null, "Pulse tints the arena only")
 	await _wait_seconds(GameConfig.PULSE_HITSTOP_TIME + 0.04)
 	_check(is_equal_approx(Engine.time_scale, 1.0), "Pulse hit-stop restores normal time")
-	var hud_icon := arena.get_node("HUD").get_node_or_null("Root/PulseIcon") as CanvasItem
-	_check(hud_icon != null and hud_icon.modulate.a < 0.8, "used Pulse charge dims the HUD prompt")
+	_check(arena.get_node("HUD").get_node_or_null("Root/PulseIcon") == null, "spent Pulse still has no HUD prompt")
 	await _wait_seconds(GameConfig.PULSE_ANKH_FADE + 0.05)
 	_check(player.get_node_or_null("PulseAnkh") != null and not player.get_node("PulseAnkh").visible, "Pulse ankh vanishes after the charge is used")
 
@@ -1024,8 +1023,7 @@ func _test_pulse() -> void:
 	await _start_standard_round()
 	_check(_player().pulse_ready, "the next round recharges the Pulse")
 	_check(_player().get_node_or_null("PulseAnkh") != null and _player().get_node("PulseAnkh").visible, "Pulse ankh returns at the start of the next round")
-	var next_icon := _arena().get_node("HUD").get_node_or_null("Root/PulseIcon") as CanvasItem
-	_check(next_icon != null and next_icon.modulate.a > 0.9, "recharged Pulse prompt is bright again")
+	_check(_arena().get_node("HUD").get_node_or_null("Root/PulseIcon") == null, "recharged Pulse still has no HUD prompt")
 
 	Session.set_match_mode(Session.MODE_SINGLE)
 	await _goto_title()

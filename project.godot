@@ -25,6 +25,7 @@ WallLayout="*res://scripts/wall_layout.gd"
 Session="*res://scripts/session.gd"
 PadInput="*res://scripts/pad_input.gd"
 ResolutionSettings="*res://scripts/resolution_settings.gd"
+VideoFilter="*res://scripts/video_filter.gd"
 IntroAudio="*res://scripts/intro_audio.gd"
 MatchMusic="*res://scripts/match_music.gd"
 

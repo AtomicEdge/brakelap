@@ -128,6 +128,8 @@ func stop_presentation() -> void:
 
 
 func announcement_finished() -> bool:
+	if _final_match_round():
+		return slam_settled
 	if announcer_play_count < 1 or _announcer_started_at < 0.0:
 		return false
 	if announcer_player != null and announcer_player.playing:
@@ -138,6 +140,10 @@ func announcement_finished() -> bool:
 	return _elapsed >= _announcer_started_at + maxf(length, 0.05)
 
 
+func _final_match_round() -> bool:
+	return Session.is_five_round() and Session.match_over
+
+
 func _presentation_complete() -> bool:
 	return slam_settled and announcement_finished()
 
@@ -145,7 +151,9 @@ func _presentation_complete() -> bool:
 func _leave_to_between_rounds() -> void:
 	stop_presentation()
 	var root := get_tree().get_first_node_in_group("game_root")
-	if root != null and root.has_method("show_between_rounds"):
+	if Session.is_five_round() and Session.match_over and root != null and root.has_method("show_match_win"):
+		root.show_match_win()
+	elif root != null and root.has_method("show_between_rounds"):
 		root.show_between_rounds()
 	else:
 		Session.play_again()
@@ -216,11 +224,16 @@ func _on_impact() -> void:
 		_audio_started = true
 		thud_player.play()
 		thud_play_count += 1
-		cheer_player.play()
-		cheer_play_count += 1
+		# The final round hands off to the match-winner splash, so the per-round
+		# cheer and announcer stay quiet and cannot overlap that VO.
+		if not _final_match_round():
+			cheer_player.play()
+			cheer_play_count += 1
 
 
 func _update_audio() -> void:
+	if _final_match_round():
+		return
 	if not slam_impacted or announcer_play_count > 0 or _leaving:
 		return
 	if _elapsed >= PRE_SLAM_DELAY + SLAM_TIME + ANNOUNCER_DELAY:

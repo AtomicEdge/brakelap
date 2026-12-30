@@ -90,6 +90,15 @@ const GLOW_ORB_ENERGY := 0.68
 const GLOW_AIM_COLOR := Color(1.0, 0.18, 0.10, 1.0)
 const GLOW_AIM_RADIUS := 36.0
 const GLOW_AIM_ENERGY := 1.16
+const PORTAL_LENGTH := 110.0
+const PORTAL_DEPTH := 52.0
+const PORTAL_TAIL := 78.0
+const PORTAL_PULSE_TIME := 1.2
+const PORTAL_PULSE_AMOUNT := 0.15
+const PORTAL_BURST_TIME := 0.30
+const PORTAL_BURST_GAP := 0.15
+const PORTAL_BURST_ENERGY := 2.0
+const PORTAL_BURST_CAP := 2.15
 
 # PointLight2D sources that brighten floor and wall tiles. Glow sprites stay
 # at the current hotfix look. MIX blend restores brightness under CanvasModulate.
@@ -133,10 +142,66 @@ const PULSE_ANKH_FADE := 0.2
 const PULSE_ANKH_HEAD_Y := -74.0
 const PULSE_ANKH_GLOW_RADIUS := 16.0
 const PULSE_ANKH_GLOW_ENERGY := 0.95
-const HUD_GEM_TEXTURE := "res://assets/sprites/gem_blue.png"
-const HUD_GEM_SLOT := 28.0
-const HUD_GEM_GAP := 8.0
+const HUD_GEM_TEXTURE := "res://assets/ui/topbar/gem_blue_128.png"
+const HUD_GEM_SLOT := 44.0
+const HUD_GEM_GAP := 24.0
 const HUD_GEM_POP := 0.18
+const HUD_BAR_TEXTURE := "res://assets/ui/topbar/topbar_stone_tile.png"
+const HUD_BAR_TEXTURE_2X := "res://assets/ui/topbar/topbar_stone_tile_2x.png"
+const HUD_DIVIDER_LEFT := "res://assets/ui/topbar/topbar_divider_left.png"
+const HUD_DIVIDER_RIGHT := "res://assets/ui/topbar/topbar_divider_right.png"
+const HUD_DIVIDER_LEFT_2X := "res://assets/ui/topbar/topbar_divider_left_2x.png"
+const HUD_DIVIDER_RIGHT_2X := "res://assets/ui/topbar/topbar_divider_right_2x.png"
+const HUD_FONT := "res://assets/fonts/Cinzel.ttf"
+const HUD_MARGIN := 16.0
+const HUD_CENTER_LEFT := 440.0
+const HUD_CENTER_RIGHT := 840.0
+const HUD_SCORE_LEFT := 864.0
+const HUD_SCORE_RIGHT := 1264.0
+const HUD_GEMS_RIGHT := 416.0
+const HUD_PLAYER_BOX := Vector2(92.0, 60.0)
+const HUD_SCORE_PIP := 14.0
+const HUD_SCORE_PIP_GAP := 10.0
+const HUD_P1_COLOR := Color(0.420, 0.780, 1.0, 1.0)
+const HUD_P2_COLOR := Color(1.0, 0.580, 0.322, 1.0)
+const HUD_LEAD_COLOR := Color(1.0, 0.86, 0.38, 1.0)
+const HUD_TIED_COLOR := Color(0.86, 0.90, 0.94, 1.0)
+const HUD_PIP_EMPTY := Color(0.22, 0.25, 0.30, 1.0)
+const MATCH_WIN_P1_TEXTURE := "res://assets/sprites/match_win_p1.png"
+const MATCH_WIN_P2_TEXTURE := "res://assets/sprites/match_win_p2.png"
+const DUNGEON_DIR := "res://assets/ui/dungeon/"
+const DUNGEON_TITLE_BG := "res://assets/ui/dungeon/title_bg.png"
+const DUNGEON_VICTORY_BG := "res://assets/ui/dungeon/victory_bg.png"
+const DUNGEON_FLAME_PREFIX := "torch_flame_"
+const DUNGEON_PLATE_SIZE := Vector2(1920.0, 1080.0)
+const DUNGEON_TORCH_LEFT_PLATE := Vector2(189.0, 431.0)
+const DUNGEON_TORCH_RIGHT_PLATE := Vector2(1729.0, 431.0)
+const DUNGEON_FLAME_FRAME := Vector2(96.0, 168.0)
+const DUNGEON_FLAME_BASE := Vector2(48.0, 162.0)
+const DUNGEON_VICTORY_TABLET_PLATE := Rect2(484.0, 228.0, 956.0, 422.0)
+const DUNGEON_TITLE_TABLET_PLATE := Rect2(500.0, 508.0, 920.0, 365.0)
+const DUNGEON_TABLET_SIDE_PAD := 30.0
+const DUNGEON_LIGHT_ENERGY := 0.78
+const DUNGEON_LIGHT_RADIUS := 168.0
+const DUNGEON_FLAME_FPS := 12.0
+const MATCH_WIN_P1_CLIPS: PackedStringArray = [
+	"res://assets/sfx/match_win_p1_01.wav",
+	"res://assets/sfx/match_win_p1_02.wav",
+]
+const MATCH_WIN_P2_CLIPS: PackedStringArray = [
+	"res://assets/sfx/match_win_p2_01.wav",
+	"res://assets/sfx/match_win_p2_02.wav",
+]
+const MATCH_WIN_STING := "res://assets/sfx/match_win_sting.ogg"
+const TOTAL_VICTORY_CLIPS: PackedStringArray = [
+	"res://assets/sfx/total_victory_01.wav",
+	"res://assets/sfx/total_victory_02.wav",
+]
+const MATCH_WIN_VO_DELAY := 0.3
+const TOTAL_VICTORY_GAP := 0.25
+const MATCH_WIN_STING_FADE := 0.45
+const MATCH_WIN_INTRO := 0.48
+const MATCH_WIN_HOLD := 2.4
 const HEART_SIZE := 9.0
 const HEART_GAP := 2.0
 const HEART_FEET_Y := 22.0

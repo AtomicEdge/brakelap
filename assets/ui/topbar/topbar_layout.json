@@ -1,0 +1,142 @@
+{
+  "selected_option": "A",
+  "reference_size": [
+    1280,
+    720
+  ],
+  "hud_rect": {
+    "x": 0,
+    "y": 0,
+    "width": 1280,
+    "height": 108
+  },
+  "assets": {
+    "topbar_stone_tile.png": {
+      "size": [
+        512,
+        108
+      ],
+      "repeat": "horizontal only",
+      "notes": "Continuous grey stone slab with gold-trimmed bottom edge. No vertical seams."
+    },
+    "topbar_stone_tile_2x.png": {
+      "size": [
+        1024,
+        216
+      ],
+      "repeat": "horizontal only"
+    },
+    "gem_blue_128.png": {
+      "size": [
+        99,
+        128
+      ]
+    }
+  },
+  "dividers": [
+    {
+      "file": "topbar_divider_left.png",
+      "file_2x": "topbar_divider_left_2x.png",
+      "between": "gems and Overlord mana/ultimate",
+      "center_x": 428,
+      "top_left": [
+        422,
+        9
+      ],
+      "size": [
+        12,
+        88
+      ],
+      "center_x_2x": 856,
+      "top_left_2x": [
+        844,
+        18
+      ],
+      "size_2x": [
+        24,
+        176
+      ]
+    },
+    {
+      "file": "topbar_divider_right.png",
+      "file_2x": "topbar_divider_right_2x.png",
+      "between": "Overlord mana/ultimate and scoreboard",
+      "center_x": 852,
+      "top_left": [
+        846,
+        9
+      ],
+      "size": [
+        12,
+        88
+      ],
+      "center_x_2x": 1704,
+      "top_left_2x": [
+        1692,
+        18
+      ],
+      "size_2x": [
+        24,
+        176
+      ]
+    }
+  ],
+  "groups_720p": [
+    {
+      "name": "gems",
+      "x": 16,
+      "y": 0,
+      "width": 400,
+      "height": 108
+    },
+    {
+      "name": "overlord_mana_and_ultimate",
+      "x": 440,
+      "y": 0,
+      "width": 400,
+      "height": 108
+    },
+    {
+      "name": "scoreboard",
+      "x": 864,
+      "y": 0,
+      "width": 400,
+      "height": 108
+    }
+  ],
+  "mana_blocks": 5,
+  "gem_slot_centres_720p": [
+    [
+      80,
+      51
+    ],
+    [
+      148,
+      51
+    ],
+    [
+      216,
+      51
+    ],
+    [
+      284,
+      51
+    ],
+    [
+      352,
+      51
+    ]
+  ],
+  "colors": {
+    "gold": "#FFE099",
+    "ivory": "#E2D5BD",
+    "player_1": "#6BC7FF",
+    "player_2": "#FF9452",
+    "mana": "#4BA9F5",
+    "ultimate": "#E760BE"
+  },
+  "fonts": {
+    "headings_and_scores": "Cinzel Bold",
+    "secondary": "Source Serif Pro Bold"
+  }
+}

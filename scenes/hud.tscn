@@ -11,7 +11,7 @@ corner_radius_bottom_right = 4
 corner_radius_bottom_left = 4
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_mana_fill"]
-bg_color = Color(0.35, 0.72, 0.98, 1)
+bg_color = Color(0.294, 0.663, 0.961, 1)
 corner_radius_top_left = 4
 corner_radius_top_right = 4
 corner_radius_bottom_right = 4
@@ -25,7 +25,7 @@ corner_radius_bottom_right = 4
 corner_radius_bottom_left = 4
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_ult_fill"]
-bg_color = Color(0.92, 0.42, 0.78, 1)
+bg_color = Color(0.906, 0.376, 0.745, 1)
 corner_radius_top_left = 4
 corner_radius_top_right = 4
 corner_radius_bottom_right = 4
@@ -35,80 +35,98 @@ corner_radius_bottom_left = 4
 script = ExtResource("1_hud")
 
 [node name="Root" type="Control" parent="."]
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
+offset_right = 1280.0
+offset_bottom = 720.0
 mouse_filter = 2
 
 [node name="Bar" type="ColorRect" parent="Root"]
 offset_right = 1280.0
 offset_bottom = 108.0
 mouse_filter = 2
-color = Color(0.04, 0.06, 0.09, 0.92)
+color = Color(0.07, 0.06, 0.05, 0.94)
+
+[node name="BarArt" type="Control" parent="Root"]
+visible = false
+offset_right = 1280.0
+offset_bottom = 108.0
+mouse_filter = 2
+clip_contents = true
+
+[node name="DividerLeft" type="TextureRect" parent="Root"]
+offset_left = 422.0
+offset_top = 9.0
+offset_right = 434.0
+offset_bottom = 97.0
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="DividerRight" type="TextureRect" parent="Root"]
+offset_left = 846.0
+offset_top = 9.0
+offset_right = 858.0
+offset_bottom = 97.0
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5
 
 [node name="Gems" type="Label" parent="Root"]
-offset_left = 18.0
-offset_top = 8.0
-offset_right = 90.0
-offset_bottom = 30.0
-theme_override_colors/font_color = Color(0.86, 0.92, 1, 1)
-theme_override_font_sizes/font_size = 16
-text = "Gems"
+offset_left = 16.0
+offset_top = 4.0
+offset_right = 416.0
+offset_bottom = 26.0
+theme_override_colors/font_color = Color(1.0, 0.878, 0.60, 1)
+theme_override_font_sizes/font_size = 15
+text = "GEMS"
+horizontal_alignment = 1
 
 [node name="ManaLabel" type="Label" parent="Root"]
-offset_left = 360.0
-offset_top = 8.0
-offset_right = 760.0
-offset_bottom = 32.0
-theme_override_colors/font_color = Color(0.7, 0.86, 1, 1)
-theme_override_font_sizes/font_size = 16
-text = "Overlord mana  42 / 90"
+offset_left = 440.0
+offset_top = 4.0
+offset_right = 840.0
+offset_bottom = 24.0
+theme_override_colors/font_color = Color(1.0, 0.878, 0.60, 1)
+theme_override_font_sizes/font_size = 14
+text = "OVERLORD MANA"
+horizontal_alignment = 1
 
 [node name="ManaBar" type="ProgressBar" parent="Root"]
-offset_left = 360.0
-offset_top = 36.0
-offset_right = 760.0
-offset_bottom = 58.0
+visible = false
+offset_left = 456.0
+offset_top = 28.0
+offset_right = 824.0
+offset_bottom = 50.0
 max_value = 100.0
 value = 42.0
 show_percentage = false
 theme_override_styles/background = SubResource("StyleBoxFlat_mana_bg")
 theme_override_styles/fill = SubResource("StyleBoxFlat_mana_fill")
 
-[node name="Enemy" type="Label" parent="Root"]
-offset_left = 790.0
-offset_top = 16.0
-offset_right = 1260.0
-offset_bottom = 50.0
-theme_override_colors/font_color = Color(0.95, 0.95, 0.92, 1)
-theme_override_font_sizes/font_size = 16
-text = "A Zombie cost 18   B Demon cost 42"
-
 [node name="MatchScore" type="Label" parent="Root"]
-offset_left = 790.0
-offset_top = 52.0
-offset_right = 1260.0
-offset_bottom = 74.0
-theme_override_colors/font_color = Color(0.95, 0.88, 0.55, 1)
-theme_override_font_sizes/font_size = 15
+offset_left = 864.0
+offset_top = 6.0
+offset_right = 1264.0
+offset_bottom = 26.0
+theme_override_colors/font_color = Color(0.98, 0.88, 0.48, 1)
+theme_override_font_sizes/font_size = 18
+horizontal_alignment = 1
 text = ""
+theme_override_colors/font_color = Color(1.0, 0.878, 0.60, 1)
 
 [node name="UltimateLabel" type="Label" parent="Root"]
-offset_left = 360.0
-offset_top = 64.0
+offset_left = 456.0
+offset_top = 50.0
 offset_right = 760.0
-offset_bottom = 84.0
-theme_override_colors/font_color = Color(0.98, 0.72, 0.9, 1)
-theme_override_font_sizes/font_size = 15
-text = "Overlord ultimate  0 / 100"
+offset_bottom = 68.0
+theme_override_colors/font_color = Color(1.0, 0.878, 0.60, 1)
+theme_override_font_sizes/font_size = 14
+text = "ULTIMATE"
 
 [node name="UltimateBar" type="ProgressBar" parent="Root"]
-offset_left = 360.0
-offset_top = 84.0
-offset_right = 760.0
-offset_bottom = 102.0
+offset_left = 456.0
+offset_top = 70.0
+offset_right = 824.0
+offset_bottom = 88.0
 max_value = 100.0
 value = 0.0
 show_percentage = false
@@ -116,29 +134,31 @@ theme_override_styles/background = SubResource("StyleBoxFlat_ult_bg")
 theme_override_styles/fill = SubResource("StyleBoxFlat_ult_fill")
 
 [node name="PowerupBack" type="ColorRect" parent="Root"]
-offset_left = 12.0
-offset_top = 72.0
-offset_right = 250.0
+visible = false
+offset_left = 18.0
+offset_top = 78.0
+offset_right = 268.0
 offset_bottom = 102.0
 mouse_filter = 2
 color = Color(0.05, 0.07, 0.1, 0.82)
 
 [node name="Powerup" type="Label" parent="Root"]
-offset_left = 18.0
-offset_top = 76.0
-offset_right = 246.0
-offset_bottom = 100.0
+offset_left = 16.0
+offset_top = 78.0
+offset_right = 416.0
+offset_bottom = 102.0
 theme_override_colors/font_color = Color(0.95, 0.96, 0.98, 1)
 theme_override_colors/font_outline_color = Color(0.04, 0.05, 0.07, 1)
 theme_override_constants/outline_size = 6
 theme_override_font_sizes/font_size = 16
-text = "Power-up  none"
+text = "Power-up: none"
+horizontal_alignment = 1
 
 [node name="Feedback" type="Label" parent="Root"]
-offset_left = 790.0
-offset_top = 86.0
-offset_right = 1260.0
-offset_bottom = 106.0
+offset_left = 16.0
+offset_top = 112.0
+offset_right = 420.0
+offset_bottom = 136.0
 theme_override_colors/font_color = Color(1, 0.4, 0.35, 1)
 theme_override_font_sizes/font_size = 16
 text = ""

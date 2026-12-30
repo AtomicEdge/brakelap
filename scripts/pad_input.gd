@@ -248,7 +248,7 @@ func _button_key(device: int, button: JoyButton) -> String:
 
 func _tracked_keys() -> Array[Key]:
 	return [
-		KEY_A, KEY_B, KEY_C, KEY_D, KEY_E, KEY_F, KEY_G, KEY_H, KEY_I, KEY_J, KEY_K, KEY_L, KEY_O, KEY_Q, KEY_S, KEY_T, KEY_U, KEY_W, KEY_X, KEY_Z,
+		KEY_A, KEY_B, KEY_C, KEY_D, KEY_E, KEY_F, KEY_G, KEY_H, KEY_I, KEY_J, KEY_K, KEY_L, KEY_O, KEY_P, KEY_Q, KEY_S, KEY_T, KEY_U, KEY_V, KEY_W, KEY_X, KEY_Z,
 		KEY_1, KEY_2, KEY_3, KEY_ENTER, KEY_ESCAPE, KEY_SPACE, KEY_BACKSPACE,
 		KEY_LEFT, KEY_RIGHT, KEY_UP, KEY_DOWN, KEY_COMMA, KEY_PERIOD,
 	]

@@ -83,13 +83,22 @@ func _try_hit(node: Node) -> void:
 	if node == null or not is_instance_valid(node):
 		return
 	if node is StaticBody2D or node.is_in_group("arena_walls") or node.is_in_group("overlord_barriers"):
+		if hurts_player:
+			_impact_burst(false)
 		queue_free()
 		return
 	if hurts_player:
 		if node.is_in_group("player") and node.has_method("try_hit"):
 			node.try_hit(global_position)
+			_impact_burst(true)
 			queue_free()
 		return
 	if node.is_in_group("enemies") and node.has_method("take_damage"):
 		node.take_damage(damage)
 		queue_free()
+
+
+func _impact_burst(full: bool) -> void:
+	var arena := get_tree().get_first_node_in_group("arena")
+	if arena != null and arena.has_method("fireball_impact"):
+		arena.fireball_impact(global_position, velocity, full)

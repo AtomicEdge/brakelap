@@ -243,6 +243,9 @@ func _spawn_enemy_at(packed: PackedScene, pos: Vector2, fallback_radius: float, 
 		enemy.setup_from_arena(_arena.get_player())
 	_spawn_fx(enemy)
 	enemy_spawned.emit(enemy)
+	if _arena != null and _arena.has_method("portal_spawn_burst"):
+		var demon := String(enemy.get("character_kind")) != "zombie"
+		_arena.portal_spawn_burst(demon)
 	return enemy
 
 
