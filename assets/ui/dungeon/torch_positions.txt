@@ -1,0 +1,24 @@
+{
+  "coordinate_space": "pixels in the 1920x1080 plates, origin top-left",
+  "flame_frames": {
+    "size": [96, 168],
+    "count": 8,
+    "flame_base_in_frame": [48, 162],
+    "placement": "To put the flame base on a torch cup top centre (cx, cy), draw the frame at (cx - 48, cy - 162). The base is anchored, so the spike hole stays aligned with the cup spike.",
+    "suggested_fps": 12,
+    "sheet": "torch_flame_sheet.png is 768x168, 8 frames left to right, frame i at x = i*96"
+  },
+  "victory_bg": {
+    "left_torch_cup_top_centre": [189, 431],
+    "right_torch_cup_top_centre": [1729, 431],
+    "tablet_inner_text_rect": {"x": 484, "y": 228, "width": 956, "height": 422},
+    "note": "The inner corners are cut diagonally, so keep text about 30 px inside the left and right edges."
+  },
+  "title_bg": {
+    "left_torch_cup_top_centre": [189, 431],
+    "right_torch_cup_top_centre": [1729, 431],
+    "tablet_inner_text_rect": {"x": 500, "y": 508, "width": 920, "height": 365},
+    "logo_area": "The space above the tablet, roughly x 510-1410, y 0-500, is left clear for the logo. In the mockup the logo is 900 px wide, centred at x=960, with its top at y=-10, so it overlaps the tablet's top edge slightly, as in T1.",
+    "note": "The title plate uses the same wall and torches as the victory plate."
+  }
+}

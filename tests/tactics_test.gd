@@ -258,7 +258,7 @@ func _test_round_pacing() -> void:
 	_check(_arena().objectives_total == 5, "live round needs 5 gems")
 	_check(_arena().get_node_or_null("HUD/Root/Lives") == null, "HUD no longer shows a Lives label")
 	_check(_arena().get_node_or_null("HUD/Root/Objectives") == null, "HUD no longer shows an Objectives label")
-	_check(_arena().get_node("HUD/Root/Gems").text == "Gems", "HUD shows the Gems label")
+	_check(_arena().get_node("HUD/Root/Gems").text == "GEMS", "HUD shows the Gems label")
 	_check(_arena().get_node_or_null("HUD/Root/GemSlot0") != null, "HUD shows gem slots")
 	_check(_arena().get_node_or_null("HUD/Root/GemSlot4") != null, "HUD shows five gem slots")
 	_check(_player().get_node_or_null("ChampionHearts") != null, "Champion hearts sit under the feet")

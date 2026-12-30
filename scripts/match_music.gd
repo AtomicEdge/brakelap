@@ -84,6 +84,27 @@ func stop_for_title() -> void:
 		_player.volume_db = GameConfig.MATCH_MUSIC_DB
 
 
+var _volume_before_pause := 0.0
+var _ducked_for_pause := false
+
+
+func duck_for_pause() -> void:
+	_ensure_player()
+	if _player == null or _ducked_for_pause:
+		return
+	_volume_before_pause = _player.volume_db
+	_player.volume_db = _volume_before_pause - 10.0
+	_ducked_for_pause = true
+
+
+func restore_from_pause() -> void:
+	if _player == null or not _ducked_for_pause:
+		_ducked_for_pause = false
+		return
+	_player.volume_db = _volume_before_pause
+	_ducked_for_pause = false
+
+
 func is_playing() -> bool:
 	return _player != null and is_instance_valid(_player) and _player.playing and not _player.stream_paused
 

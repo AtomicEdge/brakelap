@@ -64,7 +64,8 @@ func _test_popup_appears_and_hides() -> void:
 	_check(abilities.is_ready(), "filled ultimate is ready")
 	_check(abilities.popup_visible, "LB/RB ready prompt appears when the ultimate is full")
 	_check(_popup().visible, "HUD shows the LB/RB ready prompt")
-	_check(_hud().ultimate_label.text.contains("READY"), "ultimate bar shows an obvious full state")
+	var ult_pct := _arena().get_node_or_null("HUD/Root/UltimatePct") as Label
+	_check(ult_pct != null and ult_pct.text.contains("READY"), "ultimate bar shows an obvious full state")
 	_check(GameConfig.ULTIMATE_READY_CLIPS.size() == 4, "ultimate ready uses four owner takes")
 	_check(not ResourceLoader.exists("res://assets/sfx/ultimate_ready.wav"), "the long ultimate ready clip is gone")
 	_check(abilities.ready_sfx_plays == 1, "ultimate ready plays once when the bar fills")

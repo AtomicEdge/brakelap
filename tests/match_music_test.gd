@@ -221,7 +221,11 @@ func _lose_round_as_champion() -> void:
 
 func _await_between_rounds() -> void:
 	var waited := 0.0
-	while _current_scene_name() != "BetweenRounds" and waited < 6.0:
+	while _current_scene_name() != "BetweenRounds" and waited < 8.0:
+		if _current_scene_name() == "MatchWin":
+			await _wait_seconds(GameConfig.MATCH_WIN_INTRO + 0.05)
+			await _tap_joy(PLAYER_DEV, JOY_BUTTON_A)
+			await _wait_seconds(GameConfig.MATCH_WIN_STING_FADE + 0.08)
 		await _wait_seconds(0.05)
 		waited += 0.05
 

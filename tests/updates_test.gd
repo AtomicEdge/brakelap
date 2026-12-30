@@ -26,7 +26,10 @@ func _run() -> void:
 	print("=== Maze of Mayhem gameplay update tests ===")
 	await _wait_frames(2)
 	await _test_title_mode_selection()
+	await _test_controls_and_quit_confirms()
+	await _test_match_pause()
 	await _test_five_round_roles_and_match_winner()
+	await _test_match_win_splash()
 	await _test_five_round_announcements()
 	await _test_eight_way_overlord_spawns()
 	await _test_gem_waves_gap_and_variety()
@@ -43,6 +46,19 @@ func _test_title_mode_selection() -> void:
 	await _wait_frames(2)
 	var title := Session.current_screen()
 	_check(title.get_node("ModeLabel").text.contains("5-Round"), "title starts on 5-round mode")
+	_check(title.get_node_or_null("DungeonBackdrop") != null, "title uses the dungeon backdrop")
+	_check(title.get_node_or_null("GameTitle") != null, "title keeps the Maze of Mayhem logo")
+	_check(title.get_node("DungeonBackdrop").torch_light_count() == 2, "title lights both wall torches")
+	_check(title.get_node("DungeonBackdrop").spark_count() == 2, "title puts sparks on both torches")
+	_check(title.get_node("FilterLabel").text.contains("Filter:"), "title shows the current video filter")
+	VideoFilter.set_filter("off", false)
+	await _wait_frames(1)
+	var mode_before := Session.is_five_round()
+	await _tap_key(KEY_DOWN)
+	await _wait_frames(2)
+	_check(Session.is_five_round() == mode_before, "down arrow does not change the match mode")
+	_check(VideoFilter.current == "crt" and title.get_node("FilterLabel").text.contains("CRT"), "down arrow cycles the video filter to CRT")
+	VideoFilter.set_filter("off", false)
 	await _tap_key(KEY_3)
 	await _wait_frames(2)
 	_check(not Session.is_five_round(), "keyboard 3 switches to 1v1 mode")
@@ -55,6 +71,74 @@ func _test_title_mode_selection() -> void:
 	_check(title.get_node("DirectorCard/SpawnHint").text.contains("LB Fireball"), "title Overlord hint shows LB Fireball")
 	_check(not title.get_node("DirectorCard/SpawnHint").text.contains("LB cycle"), "title Overlord hint no longer mentions LB cycling")
 	_check(not _arena_hud_has_lb(), "title has no leftover LB cycle prompt")
+
+
+func _test_controls_and_quit_confirms() -> void:
+	await _goto_title()
+	Session.assign_player(PLAYER_DEV)
+	Session.assign_director(DIRECTOR_DEV)
+	await _tap_key(KEY_H)
+	await _wait_frames(3)
+	_check(_current_scene_name() == "Controls", "H opens the controls screen")
+	_check(Session.player1_device == PLAYER_DEV and Session.player2_device == DIRECTOR_DEV, "opening controls keeps the joined players")
+	await _tap_key(KEY_ESCAPE)
+	await _wait_frames(3)
+	_check(_current_scene_name() == "Title", "Esc leaves the controls screen")
+	_check(Session.player1_device == PLAYER_DEV and Session.player2_device == DIRECTOR_DEV, "leaving controls keeps the joined players")
+	Session.quit_mock = true
+	Session.quit_requested = false
+	await _tap_key(KEY_ESCAPE)
+	await _wait_frames(2)
+	var title := Session.current_screen()
+	_check(title.get_node_or_null("QuitConfirm") != null and title.get_node("QuitConfirm").visible, "Esc opens the title quit confirm")
+	await _tap_joy(PLAYER_DEV, JOY_BUTTON_B)
+	await _wait_frames(2)
+	_check(not Session.quit_requested, "No on the title quit confirm does not quit")
+	_check(Session.player1_device == PLAYER_DEV, "No on the title quit confirm keeps the joined Champion")
+	await _tap_key(KEY_ESCAPE)
+	await _wait_frames(2)
+	await _tap_joy(PLAYER_DEV, JOY_BUTTON_A)
+	await _wait_frames(2)
+	_check(Session.quit_requested, "Yes on the title quit confirm requests quit")
+	Session.quit_mock = false
+	Session.quit_requested = false
+	Session.reset_roles()
+
+
+func _test_match_pause() -> void:
+	await _start_standard_round()
+	var arena := Session.current_screen()
+	var before_gap: float = arena.get("_gem_gap_left")
+	var enemies_before := get_tree().get_nodes_in_group("enemies").size()
+	await _tap_key(KEY_P)
+	await _wait_frames(3)
+	_check(Session.match_paused and get_tree().paused, "P pauses the match")
+	await _wait_seconds(0.25)
+	_check(is_equal_approx(float(arena.get("_gem_gap_left")), before_gap), "pause freezes the gem timer")
+	_check(get_tree().get_nodes_in_group("enemies").size() == enemies_before, "pause freezes enemy spawns")
+	await _tap_key(KEY_H)
+	await _wait_frames(3)
+	_check(_current_scene_name() == "Controls", "pause can open the controls screen")
+	await _tap_key(KEY_ESCAPE)
+	await _wait_frames(3)
+	_check(_current_scene_name() == "Arena" and Session.match_paused, "leaving pause controls returns to the paused match")
+	await _tap_key(KEY_V)
+	await _wait_frames(2)
+	await _tap_joy(PLAYER_DEV, JOY_BUTTON_B)
+	await _wait_frames(2)
+	_check(_current_scene_name() == "Arena" and Session.match_paused, "No on quit-to-title keeps the paused match")
+	await _tap_key(KEY_V)
+	await _wait_frames(2)
+	await _tap_joy(PLAYER_DEV, JOY_BUTTON_A)
+	await _wait_frames(3)
+	_check(_current_scene_name() == "Title", "Yes on quit-to-title returns to the title screen")
+	_check(not Session.match_paused and not get_tree().paused, "quitting to title clears the pause")
+	await _start_standard_round()
+	await _tap_key(KEY_P)
+	await _wait_frames(2)
+	await _tap_key(KEY_P)
+	await _wait_frames(2)
+	_check(not Session.match_paused and not get_tree().paused, "P resumes the match")
 
 
 func _test_five_round_roles_and_match_winner() -> void:
@@ -75,7 +159,7 @@ func _test_five_round_roles_and_match_winner() -> void:
 	_check(banner != null and banner.visible, "role banner is shown at the start of the round")
 	_check(banner.text.contains("Player 2 is Champion"), "banner names Player 2 as Champion")
 	_check(banner.text.contains("Player 1 is Overlord"), "banner names Player 1 as Overlord")
-	_check(_hud_match_text().contains("Round 1"), "HUD tracks the 5-round match")
+	_check(_hud_match_text().contains("ROUND 1"), "HUD tracks the 5-round match")
 	await _wait_frames(2)
 	_check(_arena().round_start_sfx_plays == 1, "five-round mode plays exactly one Begin clip on round 1")
 
@@ -116,6 +200,114 @@ func _test_five_round_roles_and_match_winner() -> void:
 	Session.set_match_mode(Session.MODE_SINGLE)
 
 
+func _test_match_win_splash() -> void:
+	await _goto_title()
+	Session.set_match_mode(Session.MODE_FIVE)
+	await _tap_joy(PLAYER_DEV, JOY_BUTTON_A)
+	await _tap_joy(DIRECTOR_DEV, JOY_BUTTON_B)
+	Session.forced_champion_device = PLAYER_DEV
+	await _tap_joy(PLAYER_DEV, JOY_BUTTON_START)
+	await _wait_frames(6)
+	for round_index in range(5):
+		if round_index > 0:
+			await _tap_joy(PLAYER_DEV, JOY_BUTTON_A)
+			await _wait_frames(6)
+		if round_index < 3:
+			await _win_round_as_champion()
+		else:
+			await _lose_round_as_champion()
+		_check(_current_scene_name() == "Result", "round %d still shows the per-round win screen" % (round_index + 1))
+		if round_index == 4:
+			await _wait_seconds(0.75)
+			var final_result := Session.current_screen()
+			_check(_current_scene_name() == "Result", "final round is still on the per-round win screen when audio would start")
+			_check(final_result != null and int(final_result.announcer_play_count) == 0, "final round skips the per-round win VO")
+			_check(final_result != null and int(final_result.cheer_play_count) == 0, "final round skips the per-round cheer sting")
+		if round_index < 4:
+			await _await_between_rounds()
+			_check(_current_scene_name() == "BetweenRounds", "round %d does not open the match-winner splash" % (round_index + 1))
+	_check(Session.match_over, "the splash test finishes the five-round match")
+	_check(Session.player1_wins == 3 and Session.player2_wins == 2, "the splash test ends 3-2 for Player 1")
+	await _await_match_win()
+	_check(_current_scene_name() == "MatchWin", "the final round opens the match-winner splash")
+	var splash := Session.current_screen()
+	_check(splash != null and splash.get_node("Title").text == "PLAYER 1 WINS", "splash says PLAYER 1 WINS")
+	_check(splash != null and splash.get_node("Score").text.contains("3") and splash.get_node("Score").text.contains("2"), "splash shows the final score")
+	_check(splash != null and splash.get_node_or_null("Pip0") == null, "splash has no round pips")
+	_check(splash != null and splash.get_node_or_null("DungeonBackdrop") != null, "splash uses the dungeon backdrop")
+	_check(splash != null and String(splash.wall_texture_path()) == GameConfig.DUNGEON_VICTORY_BG, "splash uses the victory dungeon plate")
+	_check(splash != null and int(splash.get_node("DungeonBackdrop").torch_light_count()) == 2, "splash lights both wall torches")
+	_check(splash != null and int(splash.sting_play_count) == 1 and String(splash.sting_path) == GameConfig.MATCH_WIN_STING, "match-winner splash plays the victory sting")
+	_check(splash != null and int(splash.voice_play_count) == 0, "match-winner VO waits briefly so it does not cut the sting")
+	await _wait_seconds(GameConfig.MATCH_WIN_VO_DELAY + 0.08)
+	splash = Session.current_screen()
+	_check(splash != null and int(splash.voice_play_count) == 1, "match-winner splash plays one VO take")
+	_check(splash != null and String(splash.voice_path) in GameConfig.MATCH_WIN_P1_CLIPS, "Player 1 splash picks a Player 1 VO take")
+	_check(splash != null and splash.get_node("StingPlayer").playing, "victory sting keeps playing under the VO")
+	_check(GameConfig.MATCH_WIN_P1_CLIPS.size() == 2 and GameConfig.MATCH_WIN_P2_CLIPS.size() == 2, "match-win VO lists hold both takes")
+	await _wait_seconds(GameConfig.MATCH_WIN_INTRO + 0.05)
+	await _tap_joy(PLAYER_DEV, JOY_BUTTON_A)
+	await _wait_seconds(GameConfig.MATCH_WIN_STING_FADE + 0.08)
+	_check(_current_scene_name() == "BetweenRounds", "splash continue reaches the existing rematch screen")
+	var between := Session.current_screen()
+	_check(between != null and between.get_node("Prompt").text.contains("play again"), "rematch prompt stays after the splash")
+
+	await _start_standard_round()
+	await _win_round_as_champion()
+	await _wait_seconds(0.4)
+	_check(_current_scene_name() == "Result", "single-round play still ends on the per-round win screen")
+	_check(_current_scene_name() != "MatchWin", "single-round play skips the match-winner splash")
+	await _test_total_victory_headline()
+	Session.forced_champion_device = -1
+	Session.set_match_mode(Session.MODE_SINGLE)
+
+
+func _test_total_victory_headline() -> void:
+	await _goto_title()
+	Session.set_match_mode(Session.MODE_FIVE)
+	Session.player1_wins = 5
+	Session.player2_wins = 0
+	Session.match_winner_player = 1
+	Session.match_over = true
+	var root := get_tree().get_first_node_in_group("game_root")
+	root.show_match_win()
+	await _wait_frames(4)
+	var splash := Session.current_screen()
+	_check(_current_scene_name() == "MatchWin", "a 5-0 match opens the match-winner splash")
+	_check(splash != null and splash.get_node("Title").text == "TOTAL VICTORY", "a 5-0 splash headlines TOTAL VICTORY")
+	_check(splash != null and splash.get_node("Winner").visible and splash.get_node("Winner").text.contains("PLAYER 1"), "a 5-0 splash names the winning player under the headline")
+	_check(splash != null and splash.get_node("Score").text.contains("5") and splash.get_node("Score").text.contains("0"), "a 5-0 splash shows 5-0")
+	_check(GameConfig.TOTAL_VICTORY_CLIPS.size() == 2, "total victory VO lists both takes")
+	_check(splash != null and int(splash.voice_play_count) == 1, "a 5-0 splash starts with the player VO")
+	_check(splash != null and int(splash.sting_play_count) == 0, "a 5-0 splash holds the victory sting until the VO sequence finishes")
+	_check(splash != null and int(splash.total_victory_play_count) == 0, "a 5-0 splash does not start the total victory take over the player VO")
+	_check(splash != null and splash.audio_log == PackedStringArray(["voice"]), "a 5-0 audio sequence begins with the player VO")
+	await _await_splash_flag(splash, "total_victory_play_count", 1, 6.0)
+	splash = Session.current_screen()
+	_check(splash != null and int(splash.total_victory_play_count) == 1, "a 5-0 splash plays one total victory take after the player VO")
+	_check(splash != null and String(splash.total_victory_path) in GameConfig.TOTAL_VICTORY_CLIPS, "a 5-0 splash picks a total victory take")
+	_check(splash != null and int(splash.sting_play_count) == 0, "a 5-0 splash still holds the sting while the total victory take plays")
+	_check(splash != null and splash.audio_log == PackedStringArray(["voice", "total"]), "a 5-0 audio sequence plays the total victory take second")
+	await _await_splash_flag(splash, "sting_play_count", 1, 6.0)
+	splash = Session.current_screen()
+	_check(splash != null and int(splash.sting_play_count) == 1 and String(splash.sting_path) == GameConfig.MATCH_WIN_STING, "a 5-0 splash plays the victory sting after the total victory take")
+	_check(splash != null and splash.audio_log == PackedStringArray(["voice", "total", "sting"]), "a 5-0 audio sequence order is player VO, total victory, then sting")
+	if splash != null and splash.has_method("stop_presentation"):
+		splash.stop_presentation()
+
+
+func _await_splash_flag(splash: Node, property: String, want: int, timeout: float) -> void:
+	var waited := 0.0
+	while waited < timeout:
+		if splash == null or not is_instance_valid(splash):
+			return
+		if int(splash.get(property)) >= want:
+			return
+		await _wait_seconds(0.05)
+		waited += 0.05
+		splash = Session.current_screen()
+
+
 func _test_five_round_announcements() -> void:
 	await _goto_title()
 	Session.set_match_mode(Session.MODE_FIVE)
@@ -137,19 +329,29 @@ func _test_five_round_announcements() -> void:
 		_check(_current_scene_name() == "Result", "round %d shows the slam presentation" % (round_index + 1))
 		var result := Session.current_screen()
 		var waited := 0.0
-		while result != null and int(result.announcer_play_count) < 1 and waited < 2.5:
-			await _wait_seconds(0.05)
-			waited += 0.05
+		if round_index < 4:
+			while result != null and int(result.announcer_play_count) < 1 and waited < 2.5:
+				await _wait_seconds(0.05)
+				waited += 0.05
+				result = Session.current_screen()
+		if round_index < 4:
+			_check(result != null and int(result.announcer_play_count) == 1, "round %d plays the announcement once" % (round_index + 1))
+			if expected[round_index] == "player":
+				_check(result != null and String(result.announcer_path).ends_with("champion_wins.wav"), "round %d plays the Champion announcement" % (round_index + 1))
+			else:
+				_check(result != null and String(result.announcer_path).ends_with("overlord_wins.wav"), "round %d plays the Overlord announcement" % (round_index + 1))
+			_check(result != null and int(result.cheer_play_count) == 1, "round %d plays the crowd cheer" % (round_index + 1))
+		else:
+			await _wait_seconds(0.75)
 			result = Session.current_screen()
-		_check(result != null and int(result.announcer_play_count) == 1, "round %d plays the announcement once" % (round_index + 1))
+			_check(_current_scene_name() == "Result", "final round stays on the slam screen long enough to check audio")
+			_check(result != null and int(result.announcer_play_count) == 0, "final round leaves the per-round announcement silent")
+			_check(result != null and int(result.cheer_play_count) == 0, "final round leaves the crowd cheer silent")
 		if expected[round_index] == "player":
-			_check(result != null and String(result.announcer_path).ends_with("champion_wins.wav"), "round %d plays the Champion announcement" % (round_index + 1))
 			_check(result != null and String(result.winner_token_path()).ends_with("champion_wins.png"), "round %d shows the Champion slam token" % (round_index + 1))
 		else:
-			_check(result != null and String(result.announcer_path).ends_with("overlord_wins.wav"), "round %d plays the Overlord announcement" % (round_index + 1))
 			_check(result != null and String(result.winner_token_path()).ends_with("overlord_wins.png"), "round %d shows the Overlord slam token" % (round_index + 1))
 		_check(result != null and int(result.thud_play_count) == 1, "round %d plays the slam thud" % (round_index + 1))
-		_check(result != null and int(result.cheer_play_count) == 1, "round %d plays the crowd cheer" % (round_index + 1))
 		await _await_between_rounds()
 		_check(_current_scene_name() == "BetweenRounds", "round %d then shows the five-circle screen" % (round_index + 1))
 	_check(Session.match_over, "the announcement match finishes after five rounds")
@@ -181,9 +383,7 @@ func _test_eight_way_overlord_spawns() -> void:
 	await _set_overlord_stick(0.0, 0.0)
 	_check(director.pointed_dir == "top_left", "neutral stick remembers the last pointed direction")
 	_check(_director().get("aim_position") != null, "the Overlord aim marker is present")
-	var hud_enemy: Label = _arena().get_node("HUD/Root/Enemy")
-	_check(hud_enemy.text.contains("A Zombie") and hud_enemy.text.contains("B Demon"), "HUD shows A/B spawn costs")
-	_check(not hud_enemy.text.contains("X Wall") and not hud_enemy.text.contains("X Barrier"), "HUD no longer shows a wall-building cost")
+	_check(_arena().get_node_or_null("HUD/Root/Enemy") == null, "HUD no longer shows the Overlord cost reminder")
 	_check(_arena().get_node_or_null("HUD/Root/LbIcon") == null, "HUD no longer shows the LB cycle prompt")
 
 
@@ -340,9 +540,20 @@ func _lose_round_as_champion() -> void:
 	await _wait_seconds(GameConfig.ROUND_END_HOLD + 0.12)
 
 
+func _await_match_win() -> void:
+	var waited := 0.0
+	while _current_scene_name() != "MatchWin" and waited < 8.0:
+		await _wait_seconds(0.05)
+		waited += 0.05
+
+
 func _await_between_rounds() -> void:
 	var waited := 0.0
-	while _current_scene_name() != "BetweenRounds" and waited < 6.0:
+	while _current_scene_name() != "BetweenRounds" and waited < 8.0:
+		if _current_scene_name() == "MatchWin":
+			await _wait_seconds(GameConfig.MATCH_WIN_INTRO + 0.05)
+			await _tap_joy(PLAYER_DEV, JOY_BUTTON_A)
+			await _wait_seconds(GameConfig.MATCH_WIN_STING_FADE + 0.08)
 		await _wait_seconds(0.05)
 		waited += 0.05
 

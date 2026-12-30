@@ -31,10 +31,71 @@ func show_title() -> void:
 	IntroAudio.play_title_intro()
 
 
+func show_title_keep_audio() -> void:
+	_clear_screens()
+	_swap("res://scenes/title.tscn")
+
+
+func show_controls(from_pause: bool = false) -> void:
+	Session.controls_from_pause = from_pause
+	if from_pause and current_screen != null and is_instance_valid(current_screen) and current_screen.is_in_group("arena"):
+		under_screen = current_screen
+		held_arena = current_screen
+		held_arena.process_mode = Node.PROCESS_MODE_DISABLED
+		current_screen = null
+	elif not from_pause:
+		_clear_screens()
+	_swap("res://scenes/controls.tscn")
+
+
+func return_from_controls() -> void:
+	if Session.controls_from_pause and held_arena != null and is_instance_valid(held_arena):
+		if current_screen != null and is_instance_valid(current_screen):
+			screen_host.remove_child(current_screen)
+			current_screen.queue_free()
+			current_screen = null
+		held_arena.process_mode = Node.PROCESS_MODE_INHERIT
+		if held_arena.get_parent() != screen_host:
+			screen_host.add_child(held_arena)
+		current_screen = held_arena
+		under_screen = null
+		held_arena = null
+		Session.controls_from_pause = false
+		Session.pause_input_lock = 8
+		var pause_menu := current_screen.get_node_or_null("MatchPause")
+		if pause_menu != null and pause_menu.has_method("show_pause_menu"):
+			pause_menu.show_pause_menu()
+		return
+	Session.controls_from_pause = false
+	show_title_keep_audio()
+
+
 func show_arena() -> void:
 	IntroAudio.leave_title()
 	_clear_screens()
 	_swap("res://scenes/arena.tscn")
+
+
+func show_match_win() -> void:
+	IntroAudio.leave_title()
+	MatchMusic.fade_out_for_round_end()
+	if current_screen != null and is_instance_valid(current_screen) and current_screen.is_in_group("arena"):
+		under_screen = current_screen
+		held_arena = current_screen
+		held_arena.process_mode = Node.PROCESS_MODE_DISABLED
+		_hide_arena_hud(held_arena)
+		current_screen = null
+	elif held_arena != null and is_instance_valid(held_arena):
+		if current_screen != null and is_instance_valid(current_screen):
+			if current_screen.has_method("stop_presentation"):
+				current_screen.stop_presentation()
+			screen_host.remove_child(current_screen)
+			current_screen.queue_free()
+			current_screen = null
+		under_screen = held_arena
+	else:
+		_clear_screens()
+	_swap("res://scenes/match_win.tscn")
 
 
 func show_between_rounds() -> void:
@@ -138,6 +199,7 @@ func _setup_display() -> void:
 	screen_host = Node.new()
 	screen_host.name = "ScreenHost"
 	render_viewport.add_child(screen_host)
+	VideoFilter.bind_viewport(render_viewport)
 
 
 func _clear_screens() -> void:

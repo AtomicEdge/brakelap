@@ -41,6 +41,11 @@ func _ready() -> void:
 	_apply_walls()
 	_apply_modulate()
 	GlowFx.attach(self, "AimGlow")
+	_ensure_portal_fx()
+	var pause_menu := CanvasLayer.new()
+	pause_menu.name = "MatchPause"
+	pause_menu.set_script(load("res://scripts/match_pause.gd"))
+	add_child(pause_menu)
 	objectives_total = GameConfig.OBJECTIVE_COUNT
 	round_layout = PickupPlacer.generate_round_layout()
 	_spawn_gem_wave()
@@ -98,12 +103,14 @@ func _process(delta: float) -> void:
 			_spawn_powerup()
 
 	hud.set_powerup(player.powerup_left)
-	if hud.has_method("set_pulse_charge"):
-		hud.set_pulse_charge(player.pulse_ready)
 	hud.set_overlord_spawns(director.mana)
-	if Session.is_five_round() and hud.has_method("set_match_score"):
+	if hud.has_method("refresh_scoreboard"):
+		hud.refresh_scoreboard()
+	elif Session.is_five_round() and hud.has_method("set_match_score"):
 		hud.set_match_score(Session.match_round, Session.player1_wins, Session.player2_wins)
 	_update_aim_glow()
+	_tick_portal(delta)
+	_tick_fireball_impact(delta)
 	_cap_zombie_lights()
 	queue_redraw()
 
@@ -447,7 +454,9 @@ func _refresh_hud() -> void:
 	hud.set_powerup(0.0, 0.0)
 	hud.set_ultimate(0.0, GameConfig.ULTIMATE_MAX, false)
 	hud.hide_ability_popup()
-	if hud.has_method("set_match_score"):
+	if hud.has_method("refresh_scoreboard"):
+		hud.refresh_scoreboard()
+	elif hud.has_method("set_match_score"):
 		if Session.is_five_round():
 			hud.set_match_score(Session.match_round, Session.player1_wins, Session.player2_wins)
 		else:
@@ -583,10 +592,9 @@ func _draw() -> void:
 func _draw_aim_marker() -> void:
 	if director == null or director.get("aim_position") == null:
 		return
-	var pos: Vector2 = director.aim_position
-	draw_circle(pos, GameConfig.SPAWN_MARKER_RADIUS + 3.0, Color(0.08, 0.05, 0.04, 0.55))
-	draw_circle(pos, GameConfig.SPAWN_MARKER_RADIUS, Color(0.95, 0.42, 0.28, 0.95))
-	draw_circle(pos, 4.0, Color(1.0, 0.92, 0.72, 1.0))
+	var origin := _portal_origin()
+	var pulse := _portal_pulse()
+	_draw_portal_glow(origin, pulse)
 
 
 func _cap_zombie_lights() -> void:
@@ -614,16 +622,406 @@ func _cap_zombie_lights() -> void:
 		light.visible = light.enabled
 
 
-func _update_aim_glow() -> void:
-	var glow := get_node_or_null("AimGlow") as Sprite2D
-	if glow == null:
-		glow = GlowFx.attach(self, "AimGlow")
-	if director == null or director.get("aim_position") == null:
-		GlowFx.apply(glow, GameConfig.GLOW_AIM_COLOR, GameConfig.GLOW_AIM_RADIUS, 0.0)
+var _portal_tex: Texture2D = null
+var _portal_light_tex: Texture2D = null
+var _portal_sparks: CPUParticles2D = null
+var _portal_burst_left := 0.0
+var _portal_burst_age := 99.0
+var _portal_burst_scale := 1.0
+var _portal_time := 0.0
+
+
+func portal_spawn_burst(demon: bool) -> void:
+	_ensure_portal_fx()
+	if _portal_burst_age < GameConfig.PORTAL_BURST_GAP:
 		return
-	glow.position = director.aim_position
-	glow.z_index = 6
-	GlowFx.apply(glow, GameConfig.GLOW_AIM_COLOR, GameConfig.GLOW_AIM_RADIUS, GameConfig.GLOW_AIM_ENERGY)
+	_portal_burst_age = 0.0
+	_portal_burst_left = GameConfig.PORTAL_BURST_TIME
+	_portal_burst_scale = 1.22 if demon else 1.0
+	_puff_portal_sparks(demon)
+
+
+func _ensure_portal_fx() -> void:
+	if _portal_tex == null:
+		_portal_tex = _make_portal_texture()
+	if _portal_light_tex == null:
+		_portal_light_tex = _make_portal_light_texture()
+	if _portal_sparks == null or not is_instance_valid(_portal_sparks):
+		_portal_sparks = _make_portal_sparks()
+		add_child(_portal_sparks)
+	var glow := get_node_or_null("AimGlow") as Sprite2D
+	if glow != null:
+		glow.visible = false
+	var light := get_node_or_null("AimLight") as PointLight2D
+	if light != null and _portal_light_tex != null:
+		light.texture = _portal_light_tex
+
+
+func _tick_portal(delta: float) -> void:
+	_portal_time += delta
+	_portal_burst_age += delta
+	_portal_burst_left = maxf(_portal_burst_left - delta, 0.0)
+
+
+func _portal_origin() -> Vector2:
+	if abilities != null and abilities.has_method("horde_active") and abilities.horde_active():
+		return abilities.horde_locked_origin
+	if director != null and director.get("aim_position") != null:
+		return director.aim_position
+	return Vector2(GameConfig.ARENA_SIZE.x * 0.5, GameConfig.SPAWN_MARKER_TOP)
+
+
+func _portal_pulse() -> float:
+	var wave := sin(_portal_time * TAU / GameConfig.PORTAL_PULSE_TIME)
+	var pulse := 1.0 + GameConfig.PORTAL_PULSE_AMOUNT * wave
+	if _portal_burst_left > 0.0:
+		var u := _portal_burst_left / GameConfig.PORTAL_BURST_TIME
+		var flash := lerpf(1.0, GameConfig.PORTAL_BURST_ENERGY, u * u)
+		pulse *= flash
+	return minf(pulse, GameConfig.PORTAL_BURST_CAP)
+
+
+func _update_aim_glow() -> void:
+	_ensure_portal_fx()
+	var glow := get_node_or_null("AimGlow") as Sprite2D
+	if glow != null:
+		glow.visible = false
+	var light := get_node_or_null("AimLight") as PointLight2D
+	if director == null or director.get("aim_position") == null:
+		if light != null:
+			light.enabled = false
+		return
+	var origin := _portal_origin()
+	var wall := _portal_wall_point(origin)
+	var inward := _portal_inward(origin)
+	if light != null:
+		light.enabled = true
+		light.visible = true
+		light.texture = _portal_light_tex
+		light.color = GameConfig.GLOW_AIM_COLOR
+		light.position = wall + inward * 18.0
+		light.rotation = inward.angle() + PI * 0.5
+		var burst_size := 1.0 + 0.18 * (_portal_burst_left / GameConfig.PORTAL_BURST_TIME) * _portal_burst_scale
+		light.texture_scale = 1.15 * burst_size
+		light.energy = GameConfig.GLOW_AIM_ENERGY * GameConfig.LIGHT_ENERGY_MULT * _portal_pulse()
+	if _portal_sparks != null:
+		_portal_sparks.position = wall + inward * 6.0
+		_portal_sparks.direction = inward
+
+
+func _draw_portal_glow(origin: Vector2, pulse: float) -> void:
+	if _portal_tex == null:
+		_portal_tex = _make_portal_texture()
+	var colour := Color(1.0, 0.28, 0.12, clampf(0.55 * pulse, 0.0, 1.0))
+	var depth := GameConfig.PORTAL_TAIL * (1.0 + 0.12 * maxf(_portal_burst_scale - 1.0, 0.0) * (_portal_burst_left / maxf(GameConfig.PORTAL_BURST_TIME, 0.001)))
+	for piece in _portal_pieces(origin):
+		_draw_portal_piece(piece, depth, colour)
+
+
+func _portal_pieces(origin: Vector2) -> Array[Dictionary]:
+	var rect := _inner_arena_rect()
+	var half := GameConfig.PORTAL_LENGTH * 0.5
+	var pieces: Array[Dictionary] = []
+	var edge := _portal_edge(origin)
+	var wall := _portal_wall_point(origin)
+	if edge == "top" or edge == "bottom":
+		var left := wall.x - half
+		var right := wall.x + half
+		if left < rect.position.x:
+			var wrap := rect.position.x - left
+			pieces.append({"edge": "left" if edge == "top" else "left", "from": rect.position.y if edge == "top" else rect.end.y, "to": (rect.position.y + wrap) if edge == "top" else (rect.end.y - wrap), "wall": rect.position.x})
+			left = rect.position.x
+		if right > rect.end.x:
+			var wrap_r := right - rect.end.x
+			pieces.append({"edge": "right", "from": rect.position.y if edge == "top" else rect.end.y, "to": (rect.position.y + wrap_r) if edge == "top" else (rect.end.y - wrap_r), "wall": rect.end.x})
+			right = rect.end.x
+		pieces.append({"edge": edge, "from": left, "to": right, "wall": rect.position.y if edge == "top" else rect.end.y})
+	else:
+		var top := wall.y - half
+		var bot := wall.y + half
+		if top < rect.position.y:
+			var wrap_t := rect.position.y - top
+			pieces.append({"edge": "top", "from": rect.position.x if edge == "left" else rect.end.x, "to": (rect.position.x + wrap_t) if edge == "left" else (rect.end.x - wrap_t), "wall": rect.position.y})
+			top = rect.position.y
+		if bot > rect.end.y:
+			var wrap_b := bot - rect.end.y
+			pieces.append({"edge": "bottom", "from": rect.position.x if edge == "left" else rect.end.x, "to": (rect.position.x + wrap_b) if edge == "left" else (rect.end.x - wrap_b), "wall": rect.end.y})
+			bot = rect.end.y
+		pieces.append({"edge": edge, "from": top, "to": bot, "wall": rect.position.x if edge == "left" else rect.end.x})
+	return pieces
+
+
+func _draw_portal_piece(piece: Dictionary, depth: float, colour: Color) -> void:
+	var edge := String(piece["edge"])
+	var a := float(piece["from"])
+	var b := float(piece["to"])
+	if b < a:
+		var swap := a
+		a = b
+		b = swap
+	var wall := float(piece["wall"])
+	var rect := Rect2()
+	var flip_v := false
+	var rotate := false
+	match edge:
+		"top":
+			rect = Rect2(a, wall, b - a, depth)
+		"bottom":
+			rect = Rect2(a, wall - depth, b - a, depth)
+			flip_v = true
+		"left":
+			rect = Rect2(wall, a, depth, b - a)
+			rotate = true
+		"right":
+			rect = Rect2(wall - depth, a, depth, b - a)
+			rotate = true
+			flip_v = true
+	rect = rect.intersection(_inner_arena_rect())
+	if rect.size.x < 1.0 or rect.size.y < 1.0:
+		return
+	if rotate:
+		# Side strips use the same texture turned so the bright edge hugs the wall.
+		draw_set_transform(rect.position + rect.size * 0.5, PI * 0.5 if edge == "left" else -PI * 0.5, Vector2.ONE)
+		var local := Rect2(-rect.size.y * 0.5, -rect.size.x * 0.5, rect.size.y, rect.size.x)
+		if edge == "right":
+			local.position.y = -local.size.y - local.position.y
+		draw_texture_rect(_portal_tex, local, false, colour)
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	elif flip_v:
+		draw_texture_rect(_portal_tex, Rect2(rect.position.x, rect.end.y, rect.size.x, -rect.size.y), false, colour)
+	else:
+		draw_texture_rect(_portal_tex, rect, false, colour)
+
+
+func _inner_arena_rect() -> Rect2:
+	return Rect2(0.0, GameConfig.HUD_TOP, GameConfig.ARENA_SIZE.x, GameConfig.ARENA_SIZE.y - GameConfig.HUD_TOP)
+
+
+func _portal_edge(origin: Vector2) -> String:
+	var rect: Rect2 = director.aim_perimeter_rect() if director != null and director.has_method("aim_perimeter_rect") else Rect2(34, 124, 1212, 562)
+	var dl := absf(origin.x - rect.position.x)
+	var dr := absf(origin.x - rect.end.x)
+	var dt := absf(origin.y - rect.position.y)
+	var db := absf(origin.y - rect.end.y)
+	var best := minf(minf(dl, dr), minf(dt, db))
+	if is_equal_approx(best, dt):
+		return "top"
+	if is_equal_approx(best, db):
+		return "bottom"
+	if is_equal_approx(best, dl):
+		return "left"
+	return "right"
+
+
+func _portal_wall_point(origin: Vector2) -> Vector2:
+	var rect := _inner_arena_rect()
+	match _portal_edge(origin):
+		"top":
+			return Vector2(clampf(origin.x, rect.position.x, rect.end.x), rect.position.y)
+		"bottom":
+			return Vector2(clampf(origin.x, rect.position.x, rect.end.x), rect.end.y)
+		"left":
+			return Vector2(rect.position.x, clampf(origin.y, rect.position.y, rect.end.y))
+		_:
+			return Vector2(rect.end.x, clampf(origin.y, rect.position.y, rect.end.y))
+
+
+func _portal_inward(origin: Vector2) -> Vector2:
+	match _portal_edge(origin):
+		"top":
+			return Vector2.DOWN
+		"bottom":
+			return Vector2.UP
+		"left":
+			return Vector2.RIGHT
+		_:
+			return Vector2.LEFT
+
+
+func _make_portal_texture() -> Texture2D:
+	var w := 128
+	var h := 64
+	var image := Image.create(w, h, false, Image.FORMAT_RGBA8)
+	for y in range(h):
+		var inward := float(y) / float(h - 1)
+		var core := clampf(1.0 - inward / 0.62, 0.0, 1.0)
+		core = core * core
+		var tail := clampf(1.0 - inward, 0.0, 1.0)
+		tail = tail * tail * 0.45
+		var fall := maxf(core, tail)
+		for x in range(w):
+			var along := float(x) / float(w - 1)
+			var taper := smoothstep(0.0, 0.16, along) * smoothstep(0.0, 0.16, 1.0 - along)
+			var alpha := fall * taper
+			image.set_pixel(x, y, Color(1.0, 0.35, 0.16, alpha))
+	return ImageTexture.create_from_image(image)
+
+
+func _make_portal_light_texture() -> Texture2D:
+	var w := 128
+	var h := 64
+	var image := Image.create(w, h, false, Image.FORMAT_RGBA8)
+	var centre := Vector2(w * 0.5, h * 0.18)
+	for y in range(h):
+		for x in range(w):
+			var d := Vector2((x - centre.x) / (w * 0.48), (y - centre.y) / (h * 0.42)).length()
+			var alpha := clampf(1.0 - d, 0.0, 1.0)
+			image.set_pixel(x, y, Color(1, 1, 1, alpha * alpha))
+	return ImageTexture.create_from_image(image)
+
+
+func _make_portal_sparks() -> CPUParticles2D:
+	var sparks := CPUParticles2D.new()
+	sparks.name = "PortalSparks"
+	sparks.amount = 8
+	sparks.lifetime = 0.32
+	sparks.one_shot = true
+	sparks.explosiveness = 0.9
+	sparks.emitting = false
+	sparks.local_coords = false
+	sparks.direction = Vector2.DOWN
+	sparks.spread = 28.0
+	sparks.initial_velocity_min = 28.0
+	sparks.initial_velocity_max = 62.0
+	sparks.gravity = Vector2(0.0, 30.0)
+	sparks.scale_amount_min = 0.4
+	sparks.scale_amount_max = 0.8
+	sparks.color = Color(1.0, 0.42, 0.16, 0.9)
+	var material := CanvasItemMaterial.new()
+	material.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+	sparks.material = material
+	sparks.z_index = 7
+	return sparks
+
+
+func _puff_portal_sparks(demon: bool) -> void:
+	if _portal_sparks == null:
+		return
+	_portal_sparks.amount = 7 if demon else 4
+	_portal_sparks.initial_velocity_max = 78.0 if demon else 58.0
+	_portal_sparks.restart()
+	_portal_sparks.emitting = true
+
+
+var _impact_light: PointLight2D = null
+var _impact_ring: Sprite2D = null
+var _impact_sparks: CPUParticles2D = null
+var _impact_left := 0.0
+var _impact_duration := 0.30
+var _impact_energy := 0.0
+var _impact_radius := 0.0
+
+
+func fireball_impact(at: Vector2, direction: Vector2, full: bool) -> void:
+	_ensure_impact_fx()
+	var scale := 1.0 if full else 0.55
+	_impact_duration = 0.45
+	_impact_left = _impact_duration
+	_impact_energy = GameConfig.GLOW_DEMON_SHOT_ENERGY * 4.5 * scale
+	_impact_radius = GameConfig.GLOW_DEMON_SHOT_RADIUS * 1.85 * scale
+	_impact_light.position = at
+	_impact_light.enabled = true
+	_impact_light.visible = true
+	_impact_ring.position = at
+	_impact_ring.visible = true
+	_impact_ring.scale = Vector2.ONE * (1.15 * scale)
+	_impact_ring.modulate = Color(1.0, 0.78, 0.32, 1.0)
+	var away := direction.normalized() if direction.length() > 0.1 else Vector2.RIGHT
+	_impact_sparks.position = at
+	_impact_sparks.direction = away
+	_impact_sparks.amount = 10 if full else 6
+	_impact_sparks.lifetime = 0.5
+	_impact_sparks.restart()
+	_impact_sparks.emitting = true
+	_apply_impact_fade(1.0)
+
+
+func _ensure_impact_fx() -> void:
+	if _impact_light == null or not is_instance_valid(_impact_light):
+		_impact_light = PointLight2D.new()
+		_impact_light.name = "FireballImpactLight"
+		_impact_light.texture = GlowFx.light_texture()
+		_impact_light.color = Color(1.0, 0.55, 0.18, 1.0)
+		_impact_light.blend_mode = Light2D.BLEND_MODE_ADD
+		_impact_light.shadow_enabled = false
+		_impact_light.enabled = false
+		add_child(_impact_light)
+	if _impact_ring == null or not is_instance_valid(_impact_ring):
+		_impact_ring = Sprite2D.new()
+		_impact_ring.name = "FireballImpactRing"
+		_impact_ring.texture = _make_impact_ring_texture()
+		_impact_ring.centered = true
+		_impact_ring.z_index = 24
+		var material := CanvasItemMaterial.new()
+		material.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+		_impact_ring.material = material
+		_impact_ring.visible = false
+		add_child(_impact_ring)
+	if _impact_sparks == null or not is_instance_valid(_impact_sparks):
+		_impact_sparks = CPUParticles2D.new()
+		_impact_sparks.name = "FireballImpactSparks"
+		_impact_sparks.amount = 12
+		_impact_sparks.lifetime = 0.5
+		_impact_sparks.one_shot = true
+		_impact_sparks.explosiveness = 0.95
+		_impact_sparks.emitting = false
+		_impact_sparks.spread = 48.0
+		_impact_sparks.initial_velocity_min = 90.0
+		_impact_sparks.initial_velocity_max = 190.0
+		_impact_sparks.damping_min = 40.0
+		_impact_sparks.damping_max = 90.0
+		_impact_sparks.gravity = Vector2.ZERO
+		_impact_sparks.scale_amount_min = 1.1
+		_impact_sparks.scale_amount_max = 2.0
+		_impact_sparks.color = Color(1.0, 0.62, 0.22, 1.0)
+		var spark_mat := CanvasItemMaterial.new()
+		spark_mat.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+		_impact_sparks.material = spark_mat
+		_impact_sparks.z_index = 24
+		add_child(_impact_sparks)
+
+
+func _tick_fireball_impact(delta: float) -> void:
+	if _impact_left <= 0.0:
+		return
+	_impact_left = maxf(_impact_left - delta, 0.0)
+	var u := _impact_left / maxf(_impact_duration, 0.001)
+	_apply_impact_fade(u)
+	if _impact_ring != null:
+		var grow := lerpf(2.4, 1.15, u)
+		_impact_ring.scale = Vector2.ONE * grow
+	if _impact_left <= 0.0:
+		if _impact_light != null:
+			_impact_light.enabled = false
+		if _impact_ring != null:
+			_impact_ring.visible = false
+
+
+func _apply_impact_fade(u: float) -> void:
+	if _impact_light == null:
+		return
+	var ease := u * u
+	_impact_light.energy = _impact_energy * ease * GameConfig.LIGHT_ENERGY_MULT
+	var tex_size := float(GameConfig.LIGHT_TEXTURE_SIZE)
+	var radius := _impact_radius * lerpf(0.85, 1.15, ease)
+	_impact_light.texture_scale = (radius * 2.0 * GameConfig.LIGHT_RANGE_MULT) / tex_size
+	if _impact_ring != null:
+		_impact_ring.modulate.a = 0.95 * ease
+
+
+func _make_impact_ring_texture() -> Texture2D:
+	var size := 128
+	var image := Image.create(size, size, false, Image.FORMAT_RGBA8)
+	var centre := Vector2(size * 0.5, size * 0.5)
+	for y in range(size):
+		for x in range(size):
+			var d := Vector2(x + 0.5, y + 0.5).distance_to(centre) / (size * 0.5)
+			var ring := clampf(1.0 - absf(d - 0.62) / 0.22, 0.0, 1.0)
+			var core := clampf(1.0 - d / 0.35, 0.0, 1.0)
+			var alpha := maxf(ring * ring, core * 0.85)
+			image.set_pixel(x, y, Color(1.0, 0.78, 0.32, alpha))
+	return ImageTexture.create_from_image(image)
+
 
 
 var last_gem_ping_index: int = -1

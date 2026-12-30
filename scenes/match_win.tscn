@@ -1,0 +1,81 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/match_win.gd" id="1_win"]
+[ext_resource type="PackedScene" path="res://scenes/dungeon_backdrop.tscn" id="2_dungeon"]
+
+[node name="MatchWin" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_win")
+
+[node name="DungeonBackdrop" parent="." instance=ExtResource("2_dungeon")]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+plate_kind = "victory"
+
+[node name="Title" type="Label" parent="."]
+layout_mode = 0
+offset_left = 280.0
+offset_top = 230.0
+offset_right = 1000.0
+offset_bottom = 330.0
+theme_override_colors/font_color = Color(1.0, 0.86, 0.42, 1)
+theme_override_colors/font_outline_color = Color(0.10, 0.05, 0.02, 1)
+theme_override_constants/outline_size = 8
+theme_override_font_sizes/font_size = 56
+text = "PLAYER 1 WINS"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Winner" type="Label" parent="."]
+visible = false
+layout_mode = 0
+offset_left = 280.0
+offset_top = 332.0
+offset_right = 1000.0
+offset_bottom = 376.0
+theme_override_colors/font_color = Color(1.0, 0.86, 0.42, 1)
+theme_override_font_sizes/font_size = 28
+text = ""
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Score" type="Label" parent="."]
+layout_mode = 0
+offset_left = 280.0
+offset_top = 384.0
+offset_right = 1000.0
+offset_bottom = 444.0
+theme_override_colors/font_color = Color(1.0, 0.86, 0.42, 1)
+theme_override_colors/font_outline_color = Color(0.10, 0.05, 0.02, 1)
+theme_override_constants/outline_size = 6
+theme_override_font_sizes/font_size = 34
+text = "0 – 0"
+horizontal_alignment = 1
+
+[node name="Prompt" type="Label" parent="."]
+layout_mode = 0
+offset_left = 80.0
+offset_top = 620.0
+offset_right = 1200.0
+offset_bottom = 668.0
+theme_override_colors/font_color = Color(0.95, 0.90, 0.55, 1)
+theme_override_colors/font_outline_color = Color(0.05, 0.03, 0.02, 1)
+theme_override_constants/outline_size = 6
+theme_override_font_sizes/font_size = 22
+text = "A  continue          B  continue"
+horizontal_alignment = 1
+
+[node name="VoicePlayer" type="AudioStreamPlayer" parent="."]
+
+[node name="TotalVictoryPlayer" type="AudioStreamPlayer" parent="."]
+
+[node name="StingPlayer" type="AudioStreamPlayer" parent="."]
