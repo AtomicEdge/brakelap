@@ -85,18 +85,22 @@ func _place_wall_stamps(area: String, rng: RandomNumberGenerator) -> void:
 	host.name = "WallDecor"
 	host.z_index = GameConfig.DECOR_WALL_Z
 	add_child(host)
+	var slots := _stamp_slots(rects, rng)
 	var used: Array[Vector2] = []
-	var attempts := 0
-	while wall_stamps.size() < want and attempts < want * 12:
-		attempts += 1
-		if rects.is_empty():
+	var piece_counts: Dictionary = {}
+	for rect in slots:
+		if wall_stamps.size() >= want:
 			break
-		var rect: Rect2 = rects[rng.randi_range(0, rects.size() - 1)]
+		var key := _rect_key(rect)
+		var tiles := _tile_count(rect)
+		var cap := _stamp_cap(tiles)
+		if int(piece_counts.get(key, 0)) >= cap:
+			continue
 		var path := paths[rng.randi_range(0, paths.size() - 1)]
 		var texture: Texture2D = load(path)
 		if texture == null:
 			continue
-		var stamp := _fit_stamp(rect, texture, rng)
+		var stamp := _fit_stamp(rect, texture, rng, path)
 		if stamp.is_empty():
 			continue
 		var pos: Vector2 = stamp["pos"]
@@ -118,7 +122,14 @@ func _place_wall_stamps(area: String, rng: RandomNumberGenerator) -> void:
 		sprite.modulate = Color(1, 1, 1, GameConfig.DECOR_WALL_STAMP_OPACITY)
 		host.add_child(sprite)
 		used.append(pos)
-		wall_stamps.append({"path": path, "pos": pos, "rect": rect})
+		piece_counts[key] = int(piece_counts.get(key, 0)) + 1
+		wall_stamps.append({
+			"path": path,
+			"pos": pos,
+			"rect": rect,
+			"size": stamp["size"],
+			"tiles": tiles,
+		})
 
 
 func _pick_floor_pos(rng: RandomNumberGenerator, size_px: float, placed: Array[Vector2], occupied: Array[Vector2]) -> Vector2:
@@ -163,7 +174,38 @@ func _near_perimeter(pos: Vector2, radius: float) -> bool:
 	return false
 
 
-func _fit_stamp(rect: Rect2, texture: Texture2D, rng: RandomNumberGenerator) -> Dictionary:
+func _stamp_slots(rects: Array[Rect2], rng: RandomNumberGenerator) -> Array[Rect2]:
+	var slots: Array[Rect2] = []
+	for rect in rects:
+		var tiles := _tile_count(rect)
+		if tiles <= 1 and rng.randf() >= GameConfig.DECOR_WALL_SINGLE_TILE_CHANCE:
+			continue
+		var cap := _stamp_cap(tiles)
+		for _i in range(cap):
+			slots.append(rect)
+	for i in range(slots.size() - 1, 0, -1):
+		var j := rng.randi_range(0, i)
+		var swap := slots[i]
+		slots[i] = slots[j]
+		slots[j] = swap
+	return slots
+
+
+func _stamp_cap(tiles: int) -> int:
+	if tiles <= GameConfig.DECOR_WALL_SMALL_PIECE_TILES:
+		return GameConfig.DECOR_WALL_SMALL_PIECE_MAX
+	return maxi(1, int(round(float(tiles) / GameConfig.DECOR_WALL_TILES_PER_STAMP)))
+
+
+func _rect_key(rect: Rect2) -> String:
+	return "%d:%d:%d:%d" % [int(round(rect.position.x)), int(round(rect.position.y)), int(round(rect.size.x)), int(round(rect.size.y))]
+
+
+func _is_patch_stamp(path: String) -> bool:
+	return path in GameConfig.DECOR_WALL_PATCH_STAMPS
+
+
+func _fit_stamp(rect: Rect2, texture: Texture2D, rng: RandomNumberGenerator, path: String = "") -> Dictionary:
 	var pad := 2.0
 	var inner := Rect2(rect.position + Vector2(pad, pad), rect.size - Vector2(pad * 2.0, pad * 2.0))
 	if inner.size.x < 8.0 or inner.size.y < 8.0:
@@ -179,7 +221,9 @@ func _fit_stamp(rect: Rect2, texture: Texture2D, rng: RandomNumberGenerator) -> 
 	var draw_w := tex_h if absf(rotation) > 0.1 else tex_w
 	var draw_h := tex_w if absf(rotation) > 0.1 else tex_h
 	var fit := minf(inner.size.x / maxf(draw_w, 1.0), inner.size.y / maxf(draw_h, 1.0))
-	var target := rng.randf_range(GameConfig.DECOR_WALL_STAMP_SIZE_MIN, GameConfig.DECOR_WALL_STAMP_SIZE_MAX)
+	var size_min := GameConfig.DECOR_WALL_PATCH_SIZE_MIN if _is_patch_stamp(path) else GameConfig.DECOR_WALL_STAMP_SIZE_MIN
+	var size_max := GameConfig.DECOR_WALL_PATCH_SIZE_MAX if _is_patch_stamp(path) else GameConfig.DECOR_WALL_STAMP_SIZE_MAX
+	var target := rng.randf_range(size_min, size_max)
 	var longest := maxf(draw_w, draw_h)
 	var scale := minf(fit, target / maxf(longest, 1.0))
 	if scale <= 0.02:
@@ -195,6 +239,7 @@ func _fit_stamp(rect: Rect2, texture: Texture2D, rng: RandomNumberGenerator) -> 
 		"pos": pos,
 		"scale": Vector2(scale, scale),
 		"rotation": rotation,
+		"size": maxf(half.x, half.y) * 2.0,
 	}
 
 

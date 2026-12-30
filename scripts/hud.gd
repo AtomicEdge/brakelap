@@ -1,7 +1,6 @@
 extends CanvasLayer
 
-@onready var lives_label: Label = $Root/Lives
-@onready var objectives_label: Label = $Root/Objectives
+@onready var gems_label: Label = $Root/Gems
 @onready var mana_label: Label = $Root/ManaLabel
 @onready var mana_bar: ProgressBar = $Root/ManaBar
 var _mana_blocks: Array[ColorRect] = []
@@ -16,6 +15,10 @@ var _mana_fills: Array[ColorRect] = []
 @onready var ability_popup: Control = $Root/AbilityPopup
 var _pulse_icon: TextureRect = null
 var _pulse_label: Label = null
+var _gem_slots: Array[Control] = []
+var _gem_collected: int = 0
+var _gem_pop_left: float = 0.0
+var _gem_pop_index: int = -1
 
 var _feedback_left := 0.0
 var _ultimate_ready := false
@@ -32,7 +35,9 @@ func _ready() -> void:
 	hide_ability_popup()
 	set_match_score(0, 0, 0)
 	_ensure_pulse_indicator()
+	_ensure_gem_slots()
 	set_pulse_charge(true)
+	set_objectives(0, GameConfig.OBJECTIVE_COUNT)
 
 
 func _process(delta: float) -> void:
@@ -45,17 +50,23 @@ func _process(delta: float) -> void:
 		var pulse := 0.82 + 0.18 * sin(Time.get_ticks_msec() / 140.0)
 		ultimate_bar.modulate = Color(1.0, pulse, 1.0, 1.0)
 		ultimate_label.modulate = Color(1.0, 0.92, 0.55, 1.0)
+	_update_gem_pop(delta)
 
 
-func set_lives(lives: int) -> void:
-	var hearts := ""
-	for i in range(GameConfig.PLAYER_LIVES):
-		hearts += "♥ " if i < lives else "♡ "
-	lives_label.text = "Lives  %s" % hearts.strip_edges()
+func set_lives(_lives: int) -> void:
+	pass
 
 
 func set_objectives(collected: int, total: int) -> void:
-	objectives_label.text = "Objectives  %d / %d" % [collected, total]
+	_ensure_gem_slots()
+	if gems_label != null:
+		gems_label.text = "Gems"
+	var next := clampi(collected, 0, maxi(total, GameConfig.OBJECTIVE_COUNT))
+	if next > _gem_collected:
+		_gem_pop_index = next - 1
+		_gem_pop_left = GameConfig.HUD_GEM_POP
+	_gem_collected = next
+	_refresh_gem_slots()
 
 
 func set_mana(mana: float, mana_max: float) -> void:
@@ -177,19 +188,107 @@ func _ensure_pulse_indicator() -> void:
 		return
 	_pulse_icon = TextureRect.new()
 	_pulse_icon.name = "PulseIcon"
-	_pulse_icon.position = Vector2(248.0, 38.0)
-	_pulse_icon.size = Vector2(24.0, 24.0)
+	_pulse_icon.position = Vector2(214.0, 36.0)
+	_pulse_icon.size = Vector2(22.0, 22.0)
 	_pulse_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_pulse_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	_pulse_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(_pulse_icon)
 	_pulse_label = Label.new()
 	_pulse_label.name = "PulseLabel"
-	_pulse_label.position = Vector2(274.0, 40.0)
+	_pulse_label.position = Vector2(238.0, 37.0)
 	_pulse_label.size = Vector2(52.0, 22.0)
 	_pulse_label.add_theme_font_size_override("font_size", 15)
 	_pulse_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(_pulse_label)
+
+
+func _ensure_gem_slots() -> void:
+	if not _gem_slots.is_empty():
+		return
+	var root := get_node_or_null("Root")
+	if root == null:
+		return
+	var texture: Texture2D = load(GameConfig.HUD_GEM_TEXTURE)
+	for i in range(GameConfig.OBJECTIVE_COUNT):
+		var slot := Control.new()
+		slot.name = "GemSlot%d" % i
+		slot.position = Vector2(18.0 + float(i) * (GameConfig.HUD_GEM_SLOT + GameConfig.HUD_GEM_GAP), 34.0)
+		slot.size = Vector2(GameConfig.HUD_GEM_SLOT, GameConfig.HUD_GEM_SLOT)
+		slot.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		slot.pivot_offset = slot.size * 0.5
+		slot.clip_contents = true
+		root.add_child(slot)
+		var ring := Panel.new()
+		ring.name = "Ring"
+		ring.position = Vector2.ZERO
+		ring.size = slot.size
+		ring.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var ring_style := StyleBoxFlat.new()
+		ring_style.bg_color = Color(0.10, 0.12, 0.16, 0.95)
+		ring_style.border_color = Color(0.28, 0.32, 0.38, 0.9)
+		ring_style.set_border_width_all(1)
+		ring_style.set_corner_radius_all(int(GameConfig.HUD_GEM_SLOT * 0.5))
+		ring.add_theme_stylebox_override("panel", ring_style)
+		slot.add_child(ring)
+		var ghost := _gem_icon(texture, Vector2(4.0, 4.0), GameConfig.HUD_GEM_SLOT - 8.0)
+		ghost.name = "Ghost"
+		ghost.modulate = Color(0.62, 0.64, 0.68, 0.28)
+		slot.add_child(ghost)
+		var gem := _gem_icon(texture, Vector2(3.0, 3.0), GameConfig.HUD_GEM_SLOT - 6.0)
+		gem.name = "Gem"
+		gem.visible = false
+		slot.add_child(gem)
+		var glow := _gem_icon(texture, Vector2(1.0, 1.0), GameConfig.HUD_GEM_SLOT - 2.0)
+		glow.name = "Glow"
+		glow.modulate = Color(0.45, 0.78, 1.0, 0.38)
+		glow.visible = false
+		slot.add_child(glow)
+		slot.move_child(glow, 1)
+		_gem_slots.append(slot)
+	_refresh_gem_slots()
+
+
+func _gem_icon(texture: Texture2D, pos: Vector2, side: float) -> TextureRect:
+	var icon := TextureRect.new()
+	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	icon.texture = texture
+	icon.position = pos
+	icon.size = Vector2(side, side)
+	icon.custom_minimum_size = Vector2(side, side)
+	icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return icon
+
+
+func _refresh_gem_slots() -> void:
+	for i in range(_gem_slots.size()):
+		var slot := _gem_slots[i]
+		var filled := i < _gem_collected
+		var ghost := slot.get_node_or_null("Ghost") as CanvasItem
+		var gem := slot.get_node_or_null("Gem") as CanvasItem
+		var glow := slot.get_node_or_null("Glow") as CanvasItem
+		if ghost != null:
+			ghost.visible = not filled
+		if gem != null:
+			gem.visible = filled
+		if glow != null:
+			glow.visible = filled
+		if i != _gem_pop_index or _gem_pop_left <= 0.0:
+			slot.scale = Vector2.ONE
+
+
+func _update_gem_pop(delta: float) -> void:
+	if _gem_pop_left <= 0.0 or _gem_pop_index < 0 or _gem_pop_index >= _gem_slots.size():
+		return
+	_gem_pop_left = maxf(_gem_pop_left - delta, 0.0)
+	var slot := _gem_slots[_gem_pop_index]
+	var u := 1.0 - (_gem_pop_left / maxf(GameConfig.HUD_GEM_POP, 0.001))
+	var pop := 1.0 + 0.28 * sin(clampf(u, 0.0, 1.0) * PI)
+	slot.scale = Vector2(pop, pop)
+	if _gem_pop_left <= 0.0:
+		slot.scale = Vector2.ONE
+		_gem_pop_index = -1
 
 
 func _ensure_mana_blocks() -> void:

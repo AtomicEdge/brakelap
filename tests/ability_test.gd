@@ -65,12 +65,25 @@ func _test_popup_appears_and_hides() -> void:
 	_check(abilities.popup_visible, "LB/RB ready prompt appears when the ultimate is full")
 	_check(_popup().visible, "HUD shows the LB/RB ready prompt")
 	_check(_hud().ultimate_label.text.contains("READY"), "ultimate bar shows an obvious full state")
+	_check(GameConfig.ULTIMATE_READY_CLIPS.size() == 4, "ultimate ready uses four owner takes")
+	_check(not ResourceLoader.exists("res://assets/sfx/ultimate_ready.wav"), "the long ultimate ready clip is gone")
+	_check(abilities.ready_sfx_plays == 1, "ultimate ready plays once when the bar fills")
+	_check(abilities.last_ready_clip_path in GameConfig.ULTIMATE_READY_CLIPS, "ultimate ready picks one of the four takes")
+	_check(abilities.ready_sfx_playing(), "the ready take starts playing")
+	var first_ready: int = abilities.last_ready_clip_index
+	abilities.fill_ultimate()
+	_check(abilities.ready_sfx_plays == 1, "a still-full ultimate does not replay the ready take")
 
 	await _tap_joy(DIRECTOR_DEV, JOY_BUTTON_LEFT_SHOULDER)
 	await _wait_frames(3)
+	_check(abilities.ready_sfx_playing(), "Fireball does not cut off the ready take")
 	_check(abilities.ultimate < 1.0 and not abilities.is_ready(), "using an ability empties the ultimate bar")
 	_check(not abilities.popup_visible, "pop-up hides after an ability is used")
 	_check(not _popup().visible, "HUD hides the LB/RB ready prompt after use")
+	abilities.fill_ultimate()
+	await _wait_frames(2)
+	_check(abilities.ready_sfx_plays == 2, "the next fill plays the ready sound again")
+	_check(abilities.last_ready_clip_index != first_ready, "the same ready take is not played twice in a row")
 
 
 func _test_mana_independent_of_ultimate() -> void:
@@ -122,7 +135,7 @@ func _test_keyboard_fallback() -> void:
 	await _wait_frames(2)
 	await _tap_key(KEY_F)
 	await _wait_frames(2)
-	_check(get_tree().get_nodes_in_group("flame_patches").size() == GameConfig.FLAME_STRIP_COUNT, "keyboard F triggers Fireball")
+	_check(get_tree().get_nodes_in_group("flame_patches").size() == 1, "keyboard F triggers the meteor Fire")
 	_check(abilities.ultimate < 1.0 and not abilities.is_ready(), "keyboard ability spends the ultimate")
 
 
@@ -150,13 +163,17 @@ func _test_flame_warning_burn_and_expiry() -> void:
 	await _tap_joy(DIRECTOR_DEV, JOY_BUTTON_LEFT_SHOULDER)
 	await _wait_frames(3)
 	var patches := get_tree().get_nodes_in_group("flame_patches")
-	_check(patches.size() == GameConfig.FLAME_STRIP_COUNT, "flames drop a strip of existing blobs")
-	_check(get_tree().get_nodes_in_group("fireball_fx").size() >= 1, "Fireball shows the flying fireball sprite")
+	_check(patches.size() == 1, "Fire drops one meteor target")
 	var patch: Node2D = patches[0]
 	_check(abilities.flame_position_is_fair(patch.global_position), "flame stays fully inside the arena")
-	_check(_flame_strip_is_lined_up(patches), "flame blobs sit in a line")
 	_check(not patch.is_burning(), "flame starts with a warning marker")
-	_check(is_equal_approx(GameConfig.flame_radius() * 2.0, GameConfig.CHAMPION_DRAWN_SIZE * GameConfig.FLAME_SIZE_MULT), "flame is about 4.5 Champion widths across")
+	_check(is_equal_approx(GameConfig.FLAME_ULT_DIAMETER, 230.0), "meteor fire diameter is about 230 px")
+	_check(is_equal_approx(GameConfig.FLAME_ULT_WARNING, 2.0), "meteor warning lasts 2 seconds")
+	_check(patch.has_method("meteor_comes_from_left"), "meteor records its approach corner")
+	var left_target := Vector2(220, 360)
+	var right_target := Vector2(1060, 360)
+	_check(patch.meteor_comes_from_left() == (patch.global_position.distance_to(Vector2(0, GameConfig.HUD_TOP)) <= patch.global_position.distance_to(Vector2(GameConfig.ARENA_SIZE.x, GameConfig.HUD_TOP))), "meteor picks the closer top corner")
+	_check(left_target.x < right_target.x, "corner choice uses the target position")
 
 	player.global_position = patch.global_position
 	player.invuln_left = 0.0
@@ -164,11 +181,17 @@ func _test_flame_warning_burn_and_expiry() -> void:
 	await _wait_seconds(0.35)
 	_check(player.lives == lives_before, "warning marker does not hurt the Champion")
 
-	await _wait_seconds(GameConfig.FLAME_WARNING_TIME)
+	await _wait_seconds(GameConfig.FLAME_ULT_WARNING)
 	_check(is_instance_valid(patch) and patch.is_burning(), "warning becomes a burning area")
 	_check(player.lives == lives_before - 1, "touching flames costs a heart")
 	player.try_hit(patch.global_position)
 	_check(player.lives == lives_before - 1, "flame hits use the normal invulnerability")
+	player.invuln_left = 0.0
+	player.global_position = patch.global_position + Vector2(GameConfig.flame_ult_radius() + GameConfig.PLAYER_RADIUS + 10.0, 0)
+	var lives_outside: int = player.lives
+	await _wait_seconds(0.2)
+	_check(player.lives == lives_outside, "the burning circle does not hurt the Champion outside its radius")
+	player.global_position = patch.global_position
 
 	var director := _director()
 	director.mana = GameConfig.MANA_MAX
@@ -181,7 +204,7 @@ func _test_flame_warning_burn_and_expiry() -> void:
 		await _wait_seconds(0.25)
 		_check(is_instance_valid(zombie) and zombie.health == hp, "flames do not hurt enemies")
 
-	await _wait_seconds(GameConfig.FLAME_BURN_TIME + 0.15)
+	await _wait_seconds(GameConfig.FLAME_BURN_TIME + GameConfig.FLAME_ULT_FADE + 0.15)
 	_check(get_tree().get_nodes_in_group("flame_patches").is_empty(), "burning area expires")
 
 
@@ -285,7 +308,7 @@ func _test_pause_and_round_reset() -> void:
 	abilities.fill_ultimate()
 	await _tap_joy(DIRECTOR_DEV, JOY_BUTTON_LEFT_SHOULDER)
 	await _wait_frames(2)
-	_check(get_tree().get_nodes_in_group("flame_patches").size() == GameConfig.FLAME_STRIP_COUNT, "flame strip is active before the round ends")
+	_check(get_tree().get_nodes_in_group("flame_patches").size() == 1, "meteor fire is active before the round ends")
 	_arena().on_objective_collected()
 	_arena().on_objective_collected()
 	_arena().on_objective_collected()
@@ -328,11 +351,11 @@ func _test_flame_and_frozen_hits_leave_splats() -> void:
 	await _tap_joy(DIRECTOR_DEV, JOY_BUTTON_LEFT_SHOULDER)
 	await _wait_frames(3)
 	var patches := get_tree().get_nodes_in_group("flame_patches")
-	_check(patches.size() == GameConfig.FLAME_STRIP_COUNT, "flame splat check starts with a strip of blobs")
+	_check(patches.size() == 1, "flame splat check starts with one meteor target")
 	var patch: Node2D = patches[0]
 	player.global_position = patch.global_position
 	player.invuln_left = 0.0
-	await _wait_seconds(GameConfig.FLAME_WARNING_TIME + 0.12)
+	await _wait_seconds(GameConfig.FLAME_ULT_WARNING + 0.12)
 	_check(player.lives == GameConfig.PLAYER_LIVES - 1, "flames cost a heart before the splat check")
 	_check(arena.splat_layer.splats_of_kind("player_hit").size() == 1, "a heart lost to flames leaves a red hit splat")
 	_check(arena.splat_layer.splats_of_kind("player_death").is_empty(), "a flame hit that leaves a heart does not make a death pool")
@@ -368,12 +391,12 @@ func _test_flame_and_frozen_hits_leave_splats() -> void:
 	await _tap_joy(DIRECTOR_DEV, JOY_BUTTON_LEFT_SHOULDER)
 	await _wait_frames(3)
 	patches = get_tree().get_nodes_in_group("flame_patches")
-	_check(patches.size() == GameConfig.FLAME_STRIP_COUNT, "flame death check starts with a strip of blobs")
+	_check(patches.size() == 1, "flame death check starts with one meteor target")
 	if patches.size() >= 1:
 		patch = patches[0]
 		player.global_position = patch.global_position
 		player.invuln_left = 0.0
-		await _wait_seconds(GameConfig.FLAME_WARNING_TIME + 0.12)
+		await _wait_seconds(GameConfig.FLAME_ULT_WARNING + 0.12)
 		_check(player.lives <= 0, "flames can take the last heart")
 		var death_splats: Array = arena.splat_layer.splats_of_kind("player_death")
 		_check(death_splats.size() == 1, "a death from flames leaves the big death pool")

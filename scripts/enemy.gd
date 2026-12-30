@@ -16,6 +16,7 @@ var walk_phase: float = 0.0
 var character_kind := "zombie"
 var draw_scale := GameConfig.ZOMBIE_DRAW_SCALE
 var move_fps := GameConfig.ZOMBIE_MOVE_FPS
+var pulse_flash_until_ms: int = 0
 var _steer_sign: float = 1.0
 var _steer_hold: float = 0.0
 var _stuck_time: float = 0.0
@@ -26,15 +27,25 @@ func _ready() -> void:
 	add_to_group("enemies")
 	motion_mode = CharacterBody2D.MOTION_MODE_FLOATING
 	collision_layer = 2
-	collision_mask = 1 + 2 + 16
+	# Walls and the Champion only. Crowd spacing uses cheap separation, not zombie-zombie physics.
+	collision_mask = 1 + 16
 	_resolve_player()
 	GlowFx.attach(self)
 	var shape_node := get_node_or_null("CollisionShape2D") as CollisionShape2D
 	if shape_node != null and shape_node.shape is CircleShape2D:
 		(shape_node.shape as CircleShape2D).radius = body_radius
+	queue_redraw()
 
 
 func _physics_process(delta: float) -> void:
+	if pulse_flash_until_ms > 0 and not defeated:
+		velocity = Vector2.ZERO
+		_update_sprite()
+		queue_redraw()
+		if Time.get_ticks_msec() >= pulse_flash_until_ms:
+			pulse_flash_until_ms = 0
+			_begin_defeat()
+		return
 	if defeated:
 		defeat_left = maxf(defeat_left - delta, 0.0)
 		velocity = Vector2.ZERO
@@ -59,6 +70,7 @@ func _physics_process(delta: float) -> void:
 			_steer_sign *= -1.0
 	move_and_slide()
 	_slide_off_corners()
+	_separate_from_crowd()
 	_recover_if_stuck(delta)
 	_clamp_to_arena()
 	_try_contact_player()
@@ -68,7 +80,6 @@ func _physics_process(delta: float) -> void:
 	else:
 		walk_phase = 0.0
 	_update_sprite()
-	queue_redraw()
 
 
 func setup_from_arena(player_node: Node2D) -> void:
@@ -80,11 +91,29 @@ func current_move_speed() -> float:
 
 
 func is_living() -> bool:
-	return not defeated and health > 0
+	return not defeated and health > 0 and pulse_flash_until_ms <= 0
+
+
+func begin_pulse_kill() -> void:
+	if defeated or pulse_flash_until_ms > 0:
+		return
+	health = 0
+	pulse_flash_until_ms = Time.get_ticks_msec() + int(round(GameConfig.PULSE_ZOMBIE_FLASH * 1000.0))
+	collision_layer = 0
+	collision_mask = 0
+	var shape := get_node_or_null("CollisionShape2D") as CollisionShape2D
+	if shape != null:
+		shape.set_deferred("disabled", true)
+	_update_sprite()
+	queue_redraw()
+
+
+func is_pulse_flashing() -> bool:
+	return pulse_flash_until_ms > 0 and not defeated
 
 
 func take_damage(amount: int) -> void:
-	if defeated:
+	if defeated or pulse_flash_until_ms > 0:
 		return
 	health -= amount
 	hit_flash = GameConfig.ENEMY_HIT_FLASH
@@ -147,6 +176,28 @@ func _recover_if_stuck(delta: float) -> void:
 		side = Vector2.UP
 	global_position += side * 8.0
 	_last_progress_pos = global_position
+
+
+func _separate_from_crowd() -> void:
+	if character_kind != "zombie" or defeated:
+		return
+	var others: Array = []
+	var arena := get_tree().get_first_node_in_group("arena")
+	if arena != null and arena.has_method("living_enemies"):
+		others = arena.living_enemies()
+	else:
+		others = get_tree().get_nodes_in_group("enemies")
+	for other in others:
+		if other == self:
+			continue
+		var other_body := other as Node2D
+		var offset := global_position - other_body.global_position
+		var dist_sq := offset.length_squared()
+		var min_dist := body_radius + float(other_body.get("body_radius"))
+		if dist_sq >= min_dist * min_dist or dist_sq < 0.0001:
+			continue
+		var dist := sqrt(dist_sq)
+		global_position += offset / dist * (min_dist - dist) * 0.5
 
 
 func _slide_off_corners() -> void:
@@ -225,6 +276,8 @@ func _update_zombie_sprite(sprite: Sprite2D, dancing: bool) -> void:
 	sprite.position = Vector2.ZERO
 	if defeated:
 		sprite.modulate = Color(0.55, 0.62, 0.50, 0.55)
+	elif pulse_flash_until_ms > 0:
+		sprite.modulate = GameConfig.PULSE_ZOMBIE_FLASH_COLOR
 	elif hit_flash > 0.0:
 		sprite.modulate = Color(1.45, 1.45, 1.45, 1.0)
 	else:
@@ -249,7 +302,7 @@ func _update_glow() -> void:
 	if character_kind == "zombie":
 		if glow != null:
 			glow.position = Vector2(0.0, -body_radius - GameConfig.ZOMBIE_EYE_GLOW_LIFT)
-		GlowFx.apply(glow, GameConfig.GLOW_ZOMBIE_COLOR, GameConfig.GLOW_ZOMBIE_RADIUS, 0.0 if defeated else GameConfig.GLOW_ZOMBIE_ENERGY)
+		GlowFx.apply(glow, GameConfig.GLOW_ZOMBIE_COLOR, GameConfig.GLOW_ZOMBIE_RADIUS, 0.0 if defeated or pulse_flash_until_ms > 0 else GameConfig.GLOW_ZOMBIE_ENERGY)
 	else:
 		if glow != null:
 			glow.position = Vector2(0.0, -8.0)

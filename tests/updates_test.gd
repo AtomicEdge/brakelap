@@ -192,7 +192,7 @@ func _test_gem_waves_gap_and_variety() -> void:
 	var arena := _arena()
 	var opening: int = arena.living_objective_count()
 	_check(opening >= 1 and opening <= 2, "gems usually spawn one at a time, sometimes two")
-	_check(arena.objectives_total == 7, "the round still needs 7 collected gems")
+	_check(arena.objectives_total == 5, "the round still needs 5 collected gems")
 	var first: Node2D = _nearest_objective(_player().global_position)
 	_player().global_position = first.global_position
 	await _wait_physics(8)
@@ -284,12 +284,11 @@ func _test_popup_and_fire_strip() -> void:
 	await _tap_joy(DIRECTOR_DEV, JOY_BUTTON_LEFT_SHOULDER)
 	await _wait_frames(3)
 	var patches := get_tree().get_nodes_in_group("flame_patches")
-	_check(patches.size() == GameConfig.FLAME_STRIP_COUNT, "fire power lays existing flame blobs in a strip")
-	_check(_flame_strip_is_lined_up(patches), "fire strip blobs share a row or column")
-	var blob: Texture2D = load("res://assets/abilities/flame_blob.png")
-	_check(blob != null, "existing flame blob art is still used")
+	_check(patches.size() == 1, "fire power lays one meteor target")
+	var ring: Texture2D = load("res://assets/abilities/ult_target_ring.png")
+	_check(ring != null, "meteor fire uses the rune ring art")
 	var warning: Node = patches[0]
-	_check(not warning.is_burning(), "fire strip still starts with a warning")
+	_check(not warning.is_burning(), "meteor fire still starts with a warning")
 
 
 func _test_champion_win_invulnerability() -> void:

@@ -26,6 +26,10 @@ var _horde_index: int = 0
 var horde_locked_origin := Vector2.ZERO
 var _horde_locked_angle: float = -PI * 0.5
 var _sfx: AudioStreamPlayer = null
+var _ready_sfx: AudioStreamPlayer = null
+var ready_sfx_plays: int = 0
+var last_ready_clip_index: int = -1
+var last_ready_clip_path: String = ""
 
 
 func setup(arena: Node) -> void:
@@ -108,7 +112,7 @@ func clear_effects() -> void:
 
 
 func flame_position_is_fair(center: Vector2) -> bool:
-	var radius := GameConfig.flame_radius()
+	var radius := GameConfig.flame_ult_radius()
 	var size := GameConfig.ARENA_SIZE
 	var pad := GameConfig.FLAME_EDGE_PAD
 	if center.x - radius < pad or center.x + radius > size.x - pad:
@@ -116,6 +120,10 @@ func flame_position_is_fair(center: Vector2) -> bool:
 	if center.y - radius < GameConfig.HUD_TOP + pad or center.y + radius > size.y - pad:
 		return false
 	return true
+
+
+func flame_circle_clear_of_walls(center: Vector2) -> bool:
+	return not WallLayout.circle_hits_blocker(center, GameConfig.flame_ult_radius() * 0.55, false)
 
 
 func flame_strip_spacing() -> float:
@@ -152,7 +160,22 @@ func flame_strip_is_fair(center: Vector2, horizontal: bool) -> bool:
 
 
 func pick_flame_position(rng: RandomNumberGenerator = null) -> Vector2:
-	return pick_flame_strip(rng)["center"]
+	var radius := GameConfig.flame_ult_radius()
+	var size := GameConfig.ARENA_SIZE
+	var pad := GameConfig.FLAME_EDGE_PAD
+	var roller := rng if rng != null else _default_rng()
+	var min_x := radius + pad
+	var max_x := size.x - radius - pad
+	var min_y := GameConfig.HUD_TOP + radius + pad
+	var max_y := size.y - radius - pad
+	for _i in range(36):
+		var pos := Vector2(roller.randf_range(min_x, max_x), roller.randf_range(min_y, max_y))
+		if flame_position_is_fair(pos) and flame_circle_clear_of_walls(pos):
+			return pos
+	var fallback := Vector2(size.x * 0.5, (GameConfig.HUD_TOP + size.y) * 0.5)
+	if not flame_position_is_fair(fallback) or not flame_circle_clear_of_walls(fallback):
+		fallback = WallLayout.nudge_clear(fallback, radius * 0.4, false)
+	return fallback
 
 
 func pick_flame_strip(rng: RandomNumberGenerator = null) -> Dictionary:
@@ -216,7 +239,7 @@ func _on_became_ready() -> void:
 	ultimate = GameConfig.ULTIMATE_MAX
 	if not _ready_announced:
 		_ready_announced = true
-		_play_sfx("res://assets/sfx/ultimate_ready.wav")
+		_play_ready_sfx()
 	_show_popup()
 	ultimate_changed.emit(ultimate, GameConfig.ULTIMATE_MAX, true)
 
@@ -237,14 +260,10 @@ func _cast_flame() -> bool:
 	var packed: PackedScene = load("res://scenes/flame_patch.tscn")
 	if packed == null:
 		return false
-	var strip: Dictionary = pick_flame_strip()
-	var center: Vector2 = strip["center"]
-	var horizontal: bool = strip["horizontal"]
-	for pos in flame_strip_positions(center, horizontal):
-		var patch: Node2D = packed.instantiate()
-		_arena.add_child(patch)
-		patch.global_position = pos
-	_spawn_fireball_fx(center)
+	var center := pick_flame_position()
+	var patch: Node2D = packed.instantiate()
+	_arena.add_child(patch)
+	patch.global_position = center
 	_play_sfx(GameConfig.POWER_FIRE_SFX)
 	return true
 
@@ -365,6 +384,36 @@ func _play_sfx(path: String) -> void:
 	_sfx.stream = stream
 	_sfx.play()
 	last_power_sfx_path = path
+
+
+func _ensure_ready_sfx() -> void:
+	if _ready_sfx != null and is_instance_valid(_ready_sfx):
+		return
+	_ready_sfx = AudioStreamPlayer.new()
+	_ready_sfx.name = "UltimateReadySfx"
+	add_child(_ready_sfx)
+
+
+func _play_ready_sfx() -> void:
+	_ensure_ready_sfx()
+	var clips := GameConfig.ULTIMATE_READY_CLIPS
+	if clips.is_empty():
+		return
+	var index := randi() % clips.size()
+	if clips.size() > 1 and index == last_ready_clip_index:
+		index = (index + 1 + randi() % (clips.size() - 1)) % clips.size()
+	last_ready_clip_index = index
+	last_ready_clip_path = clips[index]
+	var stream: AudioStream = load(last_ready_clip_path)
+	if stream == null:
+		return
+	_ready_sfx.stream = stream
+	_ready_sfx.play()
+	ready_sfx_plays += 1
+
+
+func ready_sfx_playing() -> bool:
+	return _ready_sfx != null and is_instance_valid(_ready_sfx) and _ready_sfx.playing
 
 
 func _default_rng() -> RandomNumberGenerator:

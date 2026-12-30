@@ -42,7 +42,7 @@ func _ready() -> void:
 	if Session.last_winner == "player":
 		winner_role = "player"
 		title_label.text = "Champion wins"
-		detail_label.text = "All seven objectives were collected."
+		detail_label.text = "All five objectives were collected."
 		token.texture = load("res://assets/logos/champion_wins.png")
 		announcer_path = "res://assets/audio/champion_wins.wav"
 	else:

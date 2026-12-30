@@ -144,7 +144,7 @@ offset_bottom = 294.0
 theme_override_colors/font_color = Color(0.7, 0.76, 0.8, 1)
 theme_override_font_sizes/font_size = 15
 text = "Left stick moves    ·    Right stick aims and fires
-Collect all 7 objective pickups"
+Collect all 5 objective pickups"
 autowrap_mode = 3
 
 [node name="DirectorCard" type="ColorRect" parent="."]

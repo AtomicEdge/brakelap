@@ -1,8 +1,7 @@
 extends Node2D
 
-## Persistent round marks. Visual only: no collision, slip, or slow.
-## Lasting marks are baked into one texture at the current output resolution,
-## so hundreds of splats stay a single draw and remain sharp at 720p, 1080p, and 4K.
+## Ground marks that fade away. Visual only: no collision, slip, or slow.
+## Each splat stays at the shared layer opacity, then fades and returns to a pool.
 
 const KIND_PLAYER_HIT := "player_hit"
 const KIND_PLAYER_DEATH := "player_death"
@@ -10,11 +9,8 @@ const KIND_ZOMBIE := "zombie"
 const KIND_ROBOT := "robot"
 
 var _textures: Dictionary = {}
-var _bake: SubViewport = null
-var _bake_root: Node2D = null
-var _bake_camera: Camera2D = null
-var _display: Sprite2D = null
-var _dirty := true
+var _live: Array[Dictionary] = []
+var _pool: Array[Sprite2D] = []
 var _spreads: Array[Dictionary] = []
 
 
@@ -23,21 +19,17 @@ func _ready() -> void:
 	z_as_relative = true
 	y_sort_enabled = false
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-	# Apply once on the layer so overlapping marks and droplets share one opacity.
 	modulate = Color(1.0, 1.0, 1.0, GameConfig.SPLAT_OPACITY)
 	add_to_group("splat_layer")
 	_load_textures()
-	_setup_bake()
-	if not ResolutionSettings.resolution_changed.is_connected(_on_resolution_changed):
-		ResolutionSettings.resolution_changed.connect(_on_resolution_changed)
+	set_process(false)
 
 
 func _process(delta: float) -> void:
-	if not _spreads.is_empty():
-		_advance_spreads(delta)
-		_dirty = true
-	if _dirty:
-		_refresh_bake()
+	_advance_spreads(delta)
+	_advance_fades(delta)
+	if _live.is_empty() and _spreads.is_empty():
+		set_process(false)
 
 
 func add_splat(kind: String, world_pos: Vector2) -> Node2D:
@@ -54,53 +46,62 @@ func add_splat(kind: String, world_pos: Vector2) -> Node2D:
 	mark.set_meta("splat_radius", world_size * 0.5)
 	add_child(mark)
 	mark.global_position = world_pos
-	if texture != null and _bake_root != null:
-		var stamp := Sprite2D.new()
-		stamp.centered = true
-		stamp.texture = texture
-		stamp.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-		stamp.rotation = rotation
+	var stamp := _take_stamp()
+	stamp.texture = texture
+	stamp.rotation = rotation
+	stamp.position = world_pos
+	stamp.modulate = Color.WHITE
+	stamp.visible = texture != null
+	var full_scale := Vector2.ONE
+	if texture != null:
 		var tex_size := float(texture.get_width())
 		var fill := 1.0 if kind == KIND_PLAYER_DEATH else GameConfig.SPLAT_VISIBLE_FILL
-		var full_scale := Vector2.ONE * (world_size * fill / maxf(tex_size, 1.0))
-		stamp.scale = full_scale
-		stamp.position = world_pos
-		_bake_root.add_child(stamp)
-		if kind == KIND_PLAYER_DEATH:
-			stamp.scale = full_scale * GameConfig.SPLAT_DEATH_SPREAD_START
-			_spreads.append({
-				"stamp": stamp,
-				"full": full_scale,
-				"elapsed": 0.0,
-			})
-			mark.set_meta("splat_spread", GameConfig.SPLAT_DEATH_SPREAD_START)
-	_dirty = true
+		full_scale = Vector2.ONE * (world_size * fill / maxf(tex_size, 1.0))
+	stamp.scale = full_scale
+	if kind == KIND_PLAYER_DEATH:
+		stamp.scale = full_scale * GameConfig.SPLAT_DEATH_SPREAD_START
+		_spreads.append({
+			"stamp": stamp,
+			"mark": mark,
+			"full": full_scale,
+			"elapsed": 0.0,
+		})
+		mark.set_meta("splat_spread", GameConfig.SPLAT_DEATH_SPREAD_START)
+	_live.append({
+		"mark": mark,
+		"stamp": stamp,
+		"age": 0.0,
+	})
+	set_process(true)
 	_spawn_splash(kind, world_pos)
 	return mark
 
 
 func splat_count() -> int:
-	return get_tree().get_nodes_in_group("ground_splats").size()
+	return _live.size()
 
 
 func splats_of_kind(kind: String) -> Array:
 	var found: Array = []
-	for node in get_tree().get_nodes_in_group("ground_splats"):
-		if String(node.get_meta("splat_kind", "")) == kind:
-			found.append(node)
+	for item in _live:
+		var mark: Node2D = item["mark"]
+		if mark != null and is_instance_valid(mark) and String(mark.get_meta("splat_kind", "")) == kind:
+			found.append(mark)
 	return found
 
 
 func clear_splats() -> void:
 	_spreads.clear()
-	if _bake_root != null:
-		for child in _bake_root.get_children():
-			child.queue_free()
+	for item in _live:
+		_retire(item)
+	_live.clear()
 	for child in get_children():
-		if child == _bake or child == _display:
+		if child is Sprite2D and _pool.has(child):
+			continue
+		if child is Sprite2D:
 			continue
 		child.queue_free()
-	_dirty = true
+	set_process(false)
 
 
 func death_spread_finished() -> bool:
@@ -119,65 +120,58 @@ func _advance_spreads(delta: float) -> void:
 		var eased := 1.0 - pow(1.0 - u, 3.0)
 		var amount := lerpf(GameConfig.SPLAT_DEATH_SPREAD_START, 1.0, eased)
 		stamp.scale = item["full"] * amount
+		var mark: Node2D = item["mark"]
+		if mark != null and is_instance_valid(mark):
+			mark.set_meta("splat_spread", amount)
 		if u < 1.0:
 			remain.append(item)
 	_spreads = remain
 
 
-func _setup_bake() -> void:
-	_bake = SubViewport.new()
-	_bake.name = "SplatBake"
-	_bake.disable_3d = true
-	_bake.transparent_bg = true
-	_bake.handle_input_locally = false
-	_bake.render_target_update_mode = SubViewport.UPDATE_DISABLED
-	add_child(_bake)
-
-	_bake_camera = Camera2D.new()
-	_bake_camera.name = "BakeCamera"
-	_bake_camera.enabled = true
-	_bake.add_child(_bake_camera)
-
-	_bake_root = Node2D.new()
-	_bake_root.name = "BakeRoot"
-	_bake.add_child(_bake_root)
-
-	_display = Sprite2D.new()
-	_display.name = "SplatSurface"
-	_display.centered = false
-	_display.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
-	add_child(_display)
-	_sync_bake_size()
+func _advance_fades(delta: float) -> void:
+	var remain: Array[Dictionary] = []
+	for item in _live:
+		var mark: Node2D = item["mark"]
+		var stamp: Sprite2D = item["stamp"]
+		if mark == null or not is_instance_valid(mark):
+			continue
+		var age := float(item["age"]) + delta
+		item["age"] = age
+		if age <= GameConfig.SPLAT_LIFETIME:
+			remain.append(item)
+			continue
+		var fade_u := (age - GameConfig.SPLAT_LIFETIME) / maxf(GameConfig.SPLAT_FADE_TIME, 0.001)
+		if fade_u >= 1.0:
+			_retire(item)
+			continue
+		if stamp != null and is_instance_valid(stamp):
+			stamp.modulate.a = 1.0 - fade_u
+		remain.append(item)
+	_live = remain
 
 
-func _on_resolution_changed(_size: Vector2i) -> void:
-	_dirty = true
+func _take_stamp() -> Sprite2D:
+	var stamp: Sprite2D = null
+	if not _pool.is_empty():
+		stamp = _pool.pop_back()
+	else:
+		stamp = Sprite2D.new()
+		stamp.centered = true
+		stamp.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		add_child(stamp)
+	stamp.visible = true
+	return stamp
 
 
-func _sync_bake_size() -> void:
-	if _bake == null or _display == null or _bake_camera == null:
-		return
-	var size := ResolutionSettings.current_size
-	if size.x < 2 or size.y < 2:
-		size = ResolutionSettings.DESIGN_SIZE
-	_bake.size = size
-	var zoom := float(size.x) / float(ResolutionSettings.DESIGN_SIZE.x)
-	_bake_camera.zoom = Vector2(zoom, zoom)
-	_bake_camera.position = Vector2(ResolutionSettings.DESIGN_SIZE) * 0.5
-	_bake_camera.enabled = true
-	_bake_camera.make_current()
-	_display.texture = _bake.get_texture()
-	_display.scale = Vector2(
-		float(ResolutionSettings.DESIGN_SIZE.x) / float(size.x),
-		float(ResolutionSettings.DESIGN_SIZE.y) / float(size.y)
-	)
-
-
-func _refresh_bake() -> void:
-	_sync_bake_size()
-	if _bake != null:
-		_bake.render_target_update_mode = SubViewport.UPDATE_ONCE
-	_dirty = false
+func _retire(item: Dictionary) -> void:
+	var mark: Node2D = item.get("mark")
+	var stamp: Sprite2D = item.get("stamp")
+	if mark != null and is_instance_valid(mark):
+		mark.queue_free()
+	if stamp != null and is_instance_valid(stamp):
+		stamp.visible = false
+		stamp.texture = null
+		_pool.append(stamp)
 
 
 func _base_size(kind: String) -> float:
@@ -198,7 +192,6 @@ func _pick_texture(kind: String) -> Texture2D:
 	if kind == KIND_ZOMBIE:
 		key = "green"
 	elif kind == KIND_ROBOT:
-		# Internal key stays "oil"; the files are now demon blood.
 		key = "oil"
 	elif kind == KIND_PLAYER_DEATH:
 		death = true

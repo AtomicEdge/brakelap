@@ -368,7 +368,7 @@ func _test_collect_all_objectives_and_win() -> void:
 		player.global_position = live.global_position
 		await _wait_physics(6)
 	await _wait_seconds(GameConfig.ROUND_END_HOLD + 0.12)
-	_check(_current_scene_name() == "Result", "collecting all 7 objectives ends the round")
+	_check(_current_scene_name() == "Result", "collecting all 5 objectives ends the round")
 	_check(Session.last_winner == "player", "Player wins after collecting all objectives")
 	var result := Session.current_screen()
 	_check(result != null and result.get_node("Title").text.contains("Champion"), "win screen names the Champion as winner")
@@ -804,7 +804,7 @@ func _test_ground_splats() -> void:
 
 	var persisted: int = arena.splat_count()
 	await _wait_seconds(0.7)
-	_check(arena.splat_count() == persisted, "splats stay on the ground for the rest of the round")
+	_check(arena.splat_count() == persisted, "splats stay on the ground through their lifetime")
 	_check(persisted >= 3, "kill and hit marks remain together during the round")
 
 	player.invuln_left = 0.0
@@ -824,14 +824,15 @@ func _test_ground_splats() -> void:
 	_check(is_equal_approx(GameConfig.SPLAT_OIL_SIZE, 82.0), "robot oil keeps its previous size")
 	_check(is_equal_approx(GameConfig.SPLAT_OPACITY, 0.7), "splat opacity is 70 percent of the previous value")
 	_check(is_equal_approx(arena.splat_layer.modulate.a, GameConfig.SPLAT_OPACITY), "the splat layer applies the shared opacity once")
-	var splat_surface := arena.splat_layer.get_node_or_null("SplatSurface") as Sprite2D
-	_check(splat_surface != null and is_equal_approx(splat_surface.modulate.a, 1.0), "the baked splat surface does not apply opacity a second time")
+	_check(is_equal_approx(GameConfig.SPLAT_LIFETIME, 3.0), "splats stay fully visible for 3 seconds")
+	_check(is_equal_approx(GameConfig.SPLAT_FADE_TIME, 0.6), "splats fade out over 0.6 seconds")
+	_check(arena.splat_layer.get_node_or_null("SplatSurface") == null, "splats no longer bake into one lasting texture")
 	var death_tex: Texture2D = load("res://assets/splats/splat_red_death_0.png")
 	_check(death_tex != null and death_tex.get_width() >= 256, "the death pool art is present")
 
 	await _wait_seconds(GameConfig.SPLAT_DEATH_SPREAD_TIME + 0.06)
 	_check(arena.splat_layer.death_spread_finished(), "the death pool finishes spreading before the result screen")
-	_check(arena.splat_layer.splats_of_kind("player_death").size() == 1, "the spread death pool stays for the rest of the round")
+	_check(arena.splat_layer.splats_of_kind("player_death").size() == 1, "the spread death pool stays through its lifetime")
 
 	await _wait_seconds(GameConfig.ROUND_END_HOLD + 0.12)
 	_check(_current_scene_name() == "Result", "death still reaches the result screen")
@@ -846,13 +847,12 @@ func _test_ground_splats() -> void:
 	_check(_current_scene_name() == "Arena", "A starts a new round after the death result")
 	_check(_arena().splat_count() == 0, "a new round clears every splat")
 
-	# Hundreds of lasting marks should stay in the tree; old ones are not culled.
+	_check(is_equal_approx(GameConfig.SPLAT_LIFETIME, 3.0) and is_equal_approx(GameConfig.SPLAT_FADE_TIME, 0.6), "splat lifetime and fade are the configured values")
 	var layer: Node = _arena().splat_layer
-	for i in range(240):
-		layer.add_splat("zombie", Vector2(80.0 + float(i % 20) * 50.0, 140.0 + float(i / 20) * 40.0))
-	_check(_arena().splat_count() == 240, "a long round can keep hundreds of splats without removing old ones")
-	await _wait_seconds(0.35)
-	_check(_arena().splat_count() == 240, "old splats are still present after waiting")
+	layer.add_splat("zombie", Vector2(220, 260))
+	_check(_arena().splat_count() == 1, "a fresh splat is counted while it is visible")
+	await _wait_seconds(GameConfig.SPLAT_LIFETIME + GameConfig.SPLAT_FADE_TIME + 0.08)
+	_check(_arena().splat_count() == 0, "a splat fades out and is freed after its lifetime")
 
 	# Output resolution must not move a mark in the 1280x720 design space.
 	var placed := Vector2(412, 318)
@@ -921,9 +921,15 @@ func _test_gem_ping_clips() -> void:
 
 
 func _test_pulse() -> void:
-	_check(is_equal_approx(GameConfig.PULSE_RADIUS, 130.0), "Pulse radius is 130 px")
-	_check(is_equal_approx(GameConfig.PULSE_DURATION, 0.46), "Pulse visual lasts about 0.46 seconds")
-	_check(GameConfig.PULSE_LIGHT_ENERGY >= 4.0, "Pulse light energy spikes high enough to light the arena")
+	_check(is_equal_approx(GameConfig.PULSE_RADIUS, 200.0), "Pulse radius is 200 px")
+	_check(is_equal_approx(GameConfig.PULSE_DURATION, 0.60), "Pulse visual lasts about 0.60 seconds")
+	_check(GameConfig.PULSE_VISUAL_RADIUS >= GameConfig.PULSE_RADIUS, "Pulse ring reaches the kill edge")
+	_check(GameConfig.PULSE_LIGHT_RADIUS >= GameConfig.PULSE_RADIUS, "Pulse light floods the kill radius")
+	_check(GameConfig.PULSE_LIGHT_ENERGY >= 8.0, "Pulse light energy spikes high enough to flood the arena")
+	_check(GameConfig.PULSE_SPARK_COUNT >= 20 and GameConfig.PULSE_SPARK_COUNT <= 30, "Pulse throws 20-30 golden sparks")
+	_check(is_equal_approx(GameConfig.PULSE_TINT_COLOR.a, 0.35), "Pulse arena flash peaks at about 0.35 alpha")
+	_check(is_equal_approx(GameConfig.PULSE_TINT_TIME, 0.15), "Pulse arena flash lasts about 0.15 seconds")
+	_check(GameConfig.PULSE_HITSTOP_TIME >= 0.06 and GameConfig.PULSE_HITSTOP_TIME <= 0.08, "Pulse hit-stop lasts about 60-80 ms")
 	_check(is_equal_approx(GameConfig.PICKUP_INSET, 100.0), "pickup inset is 100 px")
 	_check(is_equal_approx(GameConfig.PICKUP_EDGE_CHANCE, 0.30), "pickup edge chance is 0.30")
 	_check(GameConfig.LIGHT_ZOMBIE_MAX == 12, "zombie eye lights are capped for horde rounds")
@@ -966,6 +972,7 @@ func _test_pulse() -> void:
 	var enemies_before := _enemy_count()
 
 	await _tap_joy(PLAYER_DEV, JOY_BUTTON_B)
+	_check(near_zombie != null and is_instance_valid(near_zombie) and near_zombie.has_method("is_pulse_flashing") and near_zombie.is_pulse_flashing(), "killed Zombies flash gold before the death splat")
 	await _wait_physics(2)
 	_check(not player.pulse_ready, "Champion B spends the one Pulse charge")
 	_check(near_zombie != null and (not is_instance_valid(near_zombie) or not near_zombie.is_living()), "Pulse kills a Zombie inside the radius")
@@ -973,6 +980,10 @@ func _test_pulse() -> void:
 	_check(demon != null and is_instance_valid(demon) and demon.is_living() and int(demon.health) == demon_health, "Pulse does not hurt a Demon")
 	_check(_enemy_count() == enemies_before, "killed Zombies stay for the normal death hold")
 	_check(arena.get_node_or_null("PulseRing") != null, "Pulse shows the expanding ring")
+	_check(arena.get_node_or_null("PulseRing/PulseLight") is PointLight2D, "Pulse uses a real light flash")
+	_check(arena.get_node_or_null("PulseTint") != null, "Pulse tints the arena only")
+	await _wait_seconds(GameConfig.PULSE_HITSTOP_TIME + 0.04)
+	_check(is_equal_approx(Engine.time_scale, 1.0), "Pulse hit-stop restores normal time")
 	var hud_icon := arena.get_node("HUD").get_node_or_null("Root/PulseIcon") as CanvasItem
 	_check(hud_icon != null and hud_icon.modulate.a < 0.8, "used Pulse charge dims the HUD prompt")
 	await _wait_seconds(GameConfig.PULSE_ANKH_FADE + 0.05)
@@ -1032,6 +1043,10 @@ func _test_pulse() -> void:
 func _test_arena_decor() -> void:
 	_check(GameConfig.DECOR_FLOOR_COUNT_MIN == 4 and GameConfig.DECOR_FLOOR_COUNT_MAX == 7, "floor decor count stays in the 4-7 range")
 	_check(is_equal_approx(GameConfig.DECOR_WALL_STAMP_OPACITY, 0.85), "wall stamps draw at 0.85 opacity")
+	_check(is_equal_approx(GameConfig.DECOR_WALL_TILES_PER_STAMP, 7.0), "wall stamp density is about half the old rate")
+	_check(GameConfig.DECOR_WALL_STAMP_MAX == 6, "wall stamp cap is halved")
+	_check(is_equal_approx(GameConfig.DECOR_WALL_SINGLE_TILE_CHANCE, 0.15), "single-tile pillars have a 15 percent stamp chance")
+	_check(GameConfig.DECOR_WALL_PATCH_SIZE_MAX < GameConfig.DECOR_WALL_STAMP_SIZE_MAX, "patchy wall stamps draw smaller than the linear stamps")
 	Session.forced_decor_seed = 424242
 	for area in GameConfig.AREA_KINDS:
 		Session.forced_floor_kind = area
@@ -1046,6 +1061,15 @@ func _test_arena_decor() -> void:
 		_check(floor_count >= GameConfig.DECOR_FLOOR_COUNT_MIN and floor_count <= GameConfig.DECOR_FLOOR_COUNT_MAX, "%s round scatters 4-7 floor props" % area)
 		_check(decor.wall_stamps.size() > 0, "%s round stamps wall decor" % area)
 		_check(decor.wall_stamps.size() <= GameConfig.DECOR_WALL_STAMP_MAX, "%s wall stamps stay under the cap" % area)
+		var stamps_on_piece: Dictionary = {}
+		for stamp in decor.wall_stamps:
+			var rect: Rect2 = stamp["rect"]
+			var key := "%d:%d:%d:%d" % [int(round(rect.position.x)), int(round(rect.position.y)), int(round(rect.size.x)), int(round(rect.size.y))]
+			stamps_on_piece[key] = int(stamps_on_piece.get(key, 0)) + 1
+			if int(stamp.get("tiles", 99)) <= GameConfig.DECOR_WALL_SMALL_PIECE_TILES:
+				_check(int(stamps_on_piece[key]) <= GameConfig.DECOR_WALL_SMALL_PIECE_MAX, "%s small wall piece keeps at most one stamp" % area)
+			if String(stamp["path"]) in GameConfig.DECOR_WALL_PATCH_STAMPS:
+				_check(float(stamp.get("size", 0.0)) <= GameConfig.DECOR_WALL_PATCH_SIZE_MAX + 0.5, "%s patchy stamp stays in the smaller size range" % area)
 		var first_floor: String = decor.floor_signature()
 		var first_walls: String = decor.wall_signature()
 		for prop in decor.floor_props:
@@ -1063,9 +1087,34 @@ func _test_arena_decor() -> void:
 			arena._apply_decor()
 		_check(decor.floor_signature() == first_floor, "%s floor decor is deterministic for the seed" % area)
 		_check(decor.wall_signature() == first_walls, "%s wall decor is deterministic for the seed" % area)
+	await _test_single_tile_stamp_chance()
 	Session.forced_floor_kind = ""
 	Session.forced_wall_layout = ""
 	Session.forced_decor_seed = 0
+
+
+func _test_single_tile_stamp_chance() -> void:
+	var previous_rects: Array[Rect2] = WallLayout.wall_rects.duplicate()
+	var previous_kind: String = WallLayout.current_kind
+	var pillars: Array[Rect2] = []
+	for i in range(40):
+		pillars.append(Rect2(Vector2(80.0 + float(i % 8) * 40.0, 160.0 + float(i / 8) * 40.0), Vector2(32.0, 32.0)))
+	WallLayout.wall_rects = pillars
+	WallLayout.barrier_rects.clear()
+	var stamped := 0
+	var trials := 80
+	for seed_value in range(1, trials + 1):
+		var decor: Node2D = load("res://scripts/arena_decor.gd").new()
+		add_child(decor)
+		var occupied: Array[Vector2] = []
+		decor.build("cave", seed_value, occupied)
+		stamped += decor.wall_stamps.size()
+		decor.queue_free()
+	await get_tree().process_frame
+	var rate := float(stamped) / float(pillars.size() * trials)
+	_check(rate > 0.05 and rate < 0.28, "single-tile pillars stamp at about 15 percent")
+	WallLayout.set_layout(previous_kind)
+	WallLayout.wall_rects = previous_rects
 
 
 func _goto_title() -> void:

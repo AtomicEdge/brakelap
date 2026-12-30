@@ -11,9 +11,9 @@ const HUD_TOP := 112.0
 const ABILITY_POPUP_RECT := Rect2(1048.0, 628.0, 216.0, 80.0)
 
 # --- Pickup placement ---
-# Each round, 7 objectives and the fire-rate power-up are placed at random.
+# Each round, 5 objectives and the fire-rate power-up are placed at random.
 # New gems prefer the far side of the arena, or a spot across a wall from the Champion.
-const OBJECTIVE_COUNT := 7
+const OBJECTIVE_COUNT := 5
 const OBJECTIVE_RADIUS := 14.0
 const OBJECTIVE_COLLECT_RADIUS := 22.0
 const POWERUP_RADIUS := 14.0
@@ -100,21 +100,31 @@ const LIGHT_TEXTURE_SIZE := 128
 const LIGHT_ZOMBIE_MAX := 12
 
 # Champion Pulse. One charge per round. Keyboard fallback is Q.
-const PULSE_RADIUS := 130.0
-## Visual ring and light fade. The kill itself is instant.
-const PULSE_DURATION := 0.46
+const PULSE_RADIUS := 200.0
+## Visual blast length. The kill itself is instant.
+const PULSE_DURATION := 0.60
 const PULSE_COLOR := Color(1.0, 0.86, 0.38, 1.0)
-const PULSE_FLASH_ENERGY := 4.6
-const PULSE_FLASH_RADIUS := 168.0
-const PULSE_RING_WIDTH := 9.0
-const PULSE_VISUAL_RADIUS := 156.0
-const PULSE_LIGHT_ENERGY := 5.4
-const PULSE_LIGHT_RADIUS := 188.0
-const PULSE_TINT_COLOR := Color(1.0, 0.82, 0.32, 0.22)
-const PULSE_TINT_TIME := 0.18
-const PULSE_SPARK_COUNT := 10
-const PULSE_SPARK_TIME := 0.32
-const PULSE_SPARK_SPEED := 210.0
+const PULSE_FLASH_ENERGY := 8.4
+const PULSE_FLASH_RADIUS := 236.0
+const PULSE_RING_WIDTH := 16.0
+## Ring reaches the kill edge and a little beyond.
+const PULSE_VISUAL_RADIUS := 224.0
+const PULSE_TRAIL_WIDTH := 9.0
+const PULSE_TRAIL_DELAY := 0.08
+const PULSE_TRAIL_TIME := 0.46
+const PULSE_LIGHT_ENERGY := 11.5
+const PULSE_LIGHT_RADIUS := 268.0
+const PULSE_TINT_COLOR := Color(1.0, 0.82, 0.32, 0.35)
+const PULSE_TINT_TIME := 0.15
+const PULSE_SPARK_COUNT := 24
+const PULSE_SPARK_TIME := 0.42
+const PULSE_SPARK_SPEED := 460.0
+const PULSE_SHAKE_TIME := 0.20
+const PULSE_SHAKE_AMP := 5.5
+const PULSE_HITSTOP_TIME := 0.07
+const PULSE_HITSTOP_SCALE := 0.08
+const PULSE_ZOMBIE_FLASH := 0.20
+const PULSE_ZOMBIE_FLASH_COLOR := Color(1.55, 1.28, 0.38, 1.0)
 const PULSE_ANKH_TEXTURE := "res://assets/sprites/pulse_ankh.png"
 const PULSE_ANKH_HEIGHT := 18.0
 const PULSE_ANKH_BOB := 2.0
@@ -123,6 +133,17 @@ const PULSE_ANKH_FADE := 0.2
 const PULSE_ANKH_HEAD_Y := -74.0
 const PULSE_ANKH_GLOW_RADIUS := 16.0
 const PULSE_ANKH_GLOW_ENERGY := 0.95
+const HUD_GEM_TEXTURE := "res://assets/sprites/gem_blue.png"
+const HUD_GEM_SLOT := 28.0
+const HUD_GEM_GAP := 8.0
+const HUD_GEM_POP := 0.18
+const HEART_SIZE := 9.0
+const HEART_GAP := 2.0
+const HEART_FEET_Y := 22.0
+const HEART_FLASH := 0.22
+const HEART_FILL := Color(0.92, 0.18, 0.22, 1.0)
+const HEART_EMPTY := Color(0.28, 0.16, 0.18, 0.55)
+const HEART_OUTLINE := Color(0.06, 0.04, 0.05, 0.92)
 
 # Arena decorations. Visual only: no collision, seeded per round.
 const DECOR_FLOOR_COUNT_MIN := 4
@@ -135,13 +156,27 @@ const DECOR_FLOOR_SEPARATION := 56.0
 const DECOR_FLOOR_EDGE_INSET := 48.0
 const DECOR_FLOOR_ROTATION_MAX := 0.32
 const DECOR_FLOOR_Z := -16
-const DECOR_WALL_TILES_PER_STAMP := 3.5
-const DECOR_WALL_STAMP_MAX := 12
+const DECOR_WALL_TILES_PER_STAMP := 7.0
+const DECOR_WALL_STAMP_MAX := 6
 const DECOR_WALL_STAMP_SIZE_MIN := 40.0
 const DECOR_WALL_STAMP_SIZE_MAX := 72.0
+const DECOR_WALL_PATCH_SIZE_MIN := 28.0
+const DECOR_WALL_PATCH_SIZE_MAX := 50.0
 const DECOR_WALL_STAMP_OPACITY := 0.85
 const DECOR_WALL_Z := -3
 const DECOR_WALL_TILE := 32.0
+const DECOR_WALL_SINGLE_TILE_CHANCE := 0.15
+const DECOR_WALL_SMALL_PIECE_TILES := 3
+const DECOR_WALL_SMALL_PIECE_MAX := 1
+## Moss, soot, and lichen patches draw smaller than the linear stamps.
+const DECOR_WALL_PATCH_STAMPS: PackedStringArray = [
+	"res://assets/decor/wall/wall_lava_1.png",
+	"res://assets/decor/wall/wall_lava_2.png",
+	"res://assets/decor/wall/wall_cave_1.png",
+	"res://assets/decor/wall/wall_cave_3.png",
+	"res://assets/decor/wall/wall_cathedral_2.png",
+	"res://assets/decor/wall/wall_cathedral_3.png",
+]
 
 # --- Character drawing and animation ---
 # Champion, Zombie, and Demon frames are 128x128. Champion keeps the old 76.8 px
@@ -203,6 +238,8 @@ const SPLAT_DEATH_SPLASH_TIME := 0.34
 const SPLAT_LAYER_Z := -10
 ## Whole splat layer, including droplets, draws at 70% of the previous opacity.
 const SPLAT_OPACITY := 0.7
+const SPLAT_LIFETIME := 3.0
+const SPLAT_FADE_TIME := 0.6
 ## New splat art fills its canvas. This keeps the visible mark near the old padded size.
 const SPLAT_VISIBLE_FILL := 0.58
 const SPLAT_DROPLET_FILL := 0.61
@@ -312,6 +349,21 @@ const FLAME_BURN_TIME := 6.0
 const FLAME_EDGE_PAD := 8.0
 const FLAME_STRIP_COUNT := 5
 const FLAME_STRIP_SPACING_MULT := 0.50
+## Meteor ultimate. One circle replaces the old five-patch strip.
+const FLAME_ULT_DIAMETER := 230.0
+const FLAME_ULT_WARNING := 2.0
+const FLAME_ULT_METEOR_TIME := 0.45
+const FLAME_ULT_FADE := 0.5
+const FLAME_ULT_RING_TEXTURE := "res://assets/abilities/ult_target_ring.png"
+const FLAME_ULT_METEOR_TEXTURE := "res://assets/abilities/ult_meteor.png"
+const FLAME_ULT_FIRE_TEXTURE := "res://assets/abilities/ult_ground_fire.png"
+const FLAME_ULT_METEOR_SIZE := 108.0
+const FLAME_ULT_LIGHT_RADIUS_MULT := 1.9
+const FLAME_ULT_LIGHT_ENERGY := 3.4
+const FLAME_ULT_WARN_LIGHT_ENERGY := 0.85
+const FLAME_ULT_SHAKE_TIME := 0.18
+const FLAME_ULT_SHAKE_AMP := 4.5
+const FLAME_ULT_EMBER_COUNT := 14
 
 # Horde (RB): exactly this many small Zombies from the aim marker, spread and staggered.
 const HORDE_COUNT := 30
@@ -335,10 +387,20 @@ const CHAMPION_HURT_CLIPS: PackedStringArray = [
 	"res://assets/audio/champion_hurt_04.wav",
 	"res://assets/audio/champion_hurt_05.wav",
 ]
-# Champion shots stay silent until a new clip is added here. The unused
-# crossbow_01..04.wav files remain in assets/audio/.
-const CHAMPION_SHOT_CLIPS: PackedStringArray = []
-const CHAMPION_SHOT_PLAYER_COUNT := 4
+# Champion crossbow takes. One plays at random, never twice in a row.
+const CHAMPION_SHOT_CLIPS: PackedStringArray = [
+	"res://assets/audio/crossbow_01.wav",
+	"res://assets/audio/crossbow_02.wav",
+	"res://assets/audio/crossbow_03.wav",
+	"res://assets/audio/crossbow_04.wav",
+	"res://assets/audio/crossbow_05.wav",
+	"res://assets/audio/crossbow_06.wav",
+	"res://assets/audio/crossbow_07.wav",
+]
+const CHAMPION_SHOT_PLAYER_COUNT := 2
+const CHAMPION_SHOT_DB := -8.0
+const CHAMPION_SHOT_PITCH := 0.04
+const CHAMPION_SHOT_COOLDOWN := 0.08
 
 # Zombie spawn voice clips. A regular spawn plays one voice. Horde bursts play
 # 5 or 6 staggered voices, chosen at random each use. The player pool is large
@@ -378,6 +440,13 @@ const DEMON_FIREBALL_PLAYER_COUNT := 3
 const POWER_FIRE_SFX := "res://assets/audio/power_fire.wav"
 const POWER_HORDE_SFX := "res://assets/audio/power_horde.wav"
 const POWER_BARRIER_SFX := "res://assets/audio/power_barrier.wav"
+## Owner-recorded ultimate-ready takes. One plays at random, never twice in a row.
+const ULTIMATE_READY_CLIPS: PackedStringArray = [
+	"res://assets/sfx/ultimate_ready_01.wav",
+	"res://assets/sfx/ultimate_ready_02.wav",
+	"res://assets/sfx/ultimate_ready_03.wav",
+	"res://assets/sfx/ultimate_ready_04.wav",
+]
 ## Owner-recorded gem collect clips. One plays at random, never twice in a row.
 const GEM_PING_CLIPS: PackedStringArray = [
 	"res://assets/audio/gem_ping_01.wav",
@@ -404,6 +473,10 @@ const AIM_DPAD_STEP := 0.0
 
 static func flame_radius() -> float:
 	return CHAMPION_DRAWN_SIZE * FLAME_SIZE_MULT * 0.5
+
+
+static func flame_ult_radius() -> float:
+	return FLAME_ULT_DIAMETER * 0.5
 
 
 static func ultimate_fill_per_sec() -> float:
