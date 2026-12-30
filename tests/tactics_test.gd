@@ -285,29 +285,42 @@ func _test_champion_hurt_clips() -> void:
 
 
 func _test_champion_shot_clips() -> void:
-	_check(GameConfig.CHAMPION_SHOT_CLIPS.size() == 4, "there are four Champion crossbow shot clips")
+	_check(GameConfig.CHAMPION_SHOT_CLIPS.is_empty(), "Champion shots stay silent until a new clip is supplied")
 	_check(not ResourceLoader.exists("res://assets/audio/champion_shot_01.wav"), "old Champion shot clip is gone")
-	for path in GameConfig.CHAMPION_SHOT_CLIPS:
-		_check(ResourceLoader.exists(path), "%s exists" % path)
+	for path in [
+		"res://assets/audio/crossbow_01.wav",
+		"res://assets/audio/crossbow_02.wav",
+		"res://assets/audio/crossbow_03.wav",
+		"res://assets/audio/crossbow_04.wav",
+	]:
+		_check(ResourceLoader.exists(path), "%s stays in the repo unused" % path)
 		var stream: AudioStream = load(path)
 		_check(stream != null, "%s loads as audio" % path)
 
 	await _start_standard_round()
 	var player := _player()
-	_check(player.get_node_or_null("ShotPlayer0") != null, "Champion has a pool of shot audio players")
-	_check(player.get_node_or_null("ShotPlayer3") != null, "Champion shot pool has four overlapping players")
+	_check(player.get_node_or_null("ShotPlayer0") != null, "Champion keeps the shot-sound hook for a later clip")
+	_check(player.get_node_or_null("ShotPlayer3") != null, "Champion shot pool still has overlapping players")
 	await _set_axis(PLAYER_DEV, JOY_AXIS_RIGHT_X, 1.0)
-	await _wait_physics(8)
+	await _wait_physics(2)
 	await _set_axis(PLAYER_DEV, JOY_AXIS_RIGHT_X, 0.0)
-	_check(player.last_shot_clip_path in GameConfig.CHAMPION_SHOT_CLIPS, "firing selects a clip from the shot pool")
-	_check(player.last_shot_clip_index >= 0 and player.last_shot_clip_index < 4, "shot clip index stays inside the pool")
-	var first_index: int = player.last_shot_clip_index
-	await _wait_seconds(0.28)
-	await _set_axis(PLAYER_DEV, JOY_AXIS_RIGHT_X, 1.0)
-	await _wait_physics(8)
-	await _set_axis(PLAYER_DEV, JOY_AXIS_RIGHT_X, 0.0)
-	_check(player.last_shot_clip_path in GameConfig.CHAMPION_SHOT_CLIPS, "a later shot still selects a pool clip")
-	_check(player.last_shot_clip_index != first_index, "the same shot clip is not played twice in a row")
+	_check(player.last_shot_clip_path == "", "firing does not select a shot clip")
+	_check(player.last_shot_clip_index < 0, "firing leaves the shot clip index unset")
+	var shot_playing := false
+	for child in player.get_children():
+		if child is AudioStreamPlayer and String(child.name).begins_with("ShotPlayer") and (child as AudioStreamPlayer).playing:
+			shot_playing = true
+	_check(not shot_playing, "Champion shots play no sound")
+	var arena := Session.current_screen()
+	var bullets: Array = []
+	if arena != null and arena.has_node("Bullets"):
+		bullets = arena.get_node("Bullets").get_children()
+	_check(bullets.size() > 0, "a silent shot still spawns a bolt")
+	if bullets.size() > 0:
+		var bolt := bullets[0] as Node2D
+		# Two physics frames of travel stay well under the old muzzle offset.
+		_check(bolt.global_position.distance_to(player.global_position) < 28.0, "bolts spawn from the Champion centre")
+		_check(absf(bolt.rotation - Vector2.RIGHT.angle()) < 0.05, "bolts stay rotated to their travel direction")
 
 
 func _test_zombie_spawn_clips() -> void:

@@ -202,16 +202,16 @@ func _test_mana_spend_recharge_and_refusal() -> void:
 func _test_small_zombie_group_spawn() -> void:
 	await _start_standard_round()
 	var director := _director()
-	_check(is_equal_approx(GameConfig.ZOMBIE_SIZE_SCALE, 1.0 / 3.0), "Zombie size scale is one third")
-	_check(is_equal_approx(GameConfig.ZOMBIE_DRAW_SCALE, GameConfig.PLAYER_DRAW_SCALE / 3.0), "Zombie draw scale is one third of the Champion canvas")
-	_check(is_equal_approx(GameConfig.GOBLIN_RADIUS, 16.0 / 3.0), "Zombie collision radius is one third of the original")
+	_check(is_equal_approx(GameConfig.ZOMBIE_SIZE_SCALE, 0.5), "Zombie size scale is half the Champion canvas")
+	_check(is_equal_approx(GameConfig.ZOMBIE_DRAW_SCALE, GameConfig.PLAYER_DRAW_SCALE * 0.5), "Zombie draw scale is half of the Champion canvas")
+	_check(is_equal_approx(GameConfig.GOBLIN_RADIUS, 8.0), "Zombie collision radius is half of the original")
 	_check(GameConfig.ZOMBIE_GROUP_COUNT == 3, "a regular Zombie press creates three Zombies")
 	_check(GameConfig.MANA_BLOCKS == 5, "mana uses 5 discrete blocks")
 	_check(is_equal_approx(GameConfig.MANA_START, 2.0), "the Overlord starts with 2 mana blocks")
 	_check(GameConfig.ROUND_START_CLIPS.size() == 3, "there are three round-start Begin clips")
 	_check(GameConfig.GEM_PING_CLIPS.size() == 3, "there are three gem ping clips")
 	_check(is_equal_approx(GameConfig.GEM_PING_PITCH, 1.0), "gem ping pitch defaults to 1.0")
-	_check(is_equal_approx(GameConfig.GOBLIN_SPEED, 198.0), "small Zombies keep the original speed")
+	_check(is_equal_approx(GameConfig.GOBLIN_SPEED, 158.4), "Zombies move at 80 percent of the previous speed")
 	_check(GameConfig.GOBLIN_HEALTH == 1, "small Zombies keep the original health")
 	_check(is_equal_approx(GameConfig.GOBLIN_MANA_COST, 1.0), "a Zombie group costs 1 mana block")
 
@@ -231,7 +231,9 @@ func _test_small_zombie_group_spawn() -> void:
 		var shape := zombie.get_node("CollisionShape2D").shape as CircleShape2D
 		_check(shape != null and is_equal_approx(shape.radius, GameConfig.GOBLIN_RADIUS), "regular Zombie collision uses the small radius")
 		var sprite := zombie.get_node_or_null("Sprite") as Sprite2D
-		_check(sprite != null and is_equal_approx(sprite.scale.x, GameConfig.ZOMBIE_DRAW_SCALE), "regular Zombie sprite is drawn at one third size")
+		_check(sprite != null and is_equal_approx(sprite.scale.x, GameConfig.ZOMBIE_DRAW_SCALE), "regular Zombie sprite is drawn at the current size")
+		var glow := zombie.get_node_or_null("Glow") as Sprite2D
+		_check(glow != null and is_equal_approx(glow.position.y, -GameConfig.GOBLIN_RADIUS - GameConfig.ZOMBIE_EYE_GLOW_LIFT), "Zombie eye glow stays on the eyes at the new size")
 		_check(not WallLayout.circle_hits_blocker(zombie.global_position, GameConfig.GOBLIN_RADIUS, false), "grouped Zombie is clear of walls")
 		_check(zombie.global_position.x < 180.0, "grouped Zombie stays at the chosen left spawn")
 	for i in range(zombies.size()):
@@ -442,6 +444,25 @@ func _test_floors_load_and_do_not_repeat() -> void:
 		_check(_arena().get_node_or_null("WallArt") != null and _arena().get_node("WallArt").has_method("uses_tiles") and _arena().get_node("WallArt").uses_tiles(), "%s walls are built from tiles" % kind)
 		_check(_arena().get_node_or_null("ArenaModulate") != null, "%s round darkens the arena for the glows" % kind)
 		_check(_arena().get_node_or_null("AimGlow") != null, "%s round shows the aim marker glow" % kind)
+
+	_check(is_equal_approx(GameConfig.GLOW_CHAMPION_ENERGY, 0.84), "Champion glow energy is doubled")
+	_check(is_equal_approx(GameConfig.GLOW_BOLT_ENERGY, 1.10), "bolt glow energy is doubled")
+	_check(is_equal_approx(GameConfig.GLOW_ZOMBIE_ENERGY, 0.96), "Zombie eye glow energy is doubled")
+	_check(is_equal_approx(GameConfig.GLOW_DEMON_ENERGY, 0.80), "Demon glow energy is doubled")
+	_check(is_equal_approx(GameConfig.GLOW_DEMON_SHOT_ENERGY, 1.24), "Demon fireball glow energy is doubled")
+	_check(is_equal_approx(GameConfig.GLOW_OVERLORD_FIRE_ENERGY, 1.16), "Overlord fireball glow energy is doubled")
+	_check(is_equal_approx(GameConfig.GLOW_FLAME_PATCH_ENERGY, 0.56), "flame patch glow energy is doubled")
+	_check(is_equal_approx(GameConfig.GLOW_GEM_ENERGY, 1.24), "gem glow energy is doubled")
+	_check(is_equal_approx(GameConfig.GLOW_ORB_ENERGY, 0.68), "orb glow energy is doubled")
+	_check(is_equal_approx(GameConfig.GLOW_AIM_ENERGY, 1.16), "aim marker glow energy is doubled")
+	_check(is_equal_approx(GameConfig.GLOW_CHAMPION_RADIUS, 69.0), "Champion glow radius is about 1.5 times the previous size")
+	_check(is_equal_approx(GameConfig.GLOW_BOLT_RADIUS, 24.0), "bolt glow radius is about 1.5 times the previous size")
+	_check(is_equal_approx(GameConfig.GLOW_ZOMBIE_RADIUS, 21.0), "Zombie eye glow radius is about 1.5 times the previous size")
+	_check(is_equal_approx(GameConfig.GLOW_DEMON_RADIUS, 57.0), "Demon glow radius is about 1.5 times the previous size")
+	_check(is_equal_approx(GameConfig.GLOW_GEM_RADIUS, 42.0), "gem glow radius is about 1.5 times the previous size")
+	_check(is_equal_approx(GameConfig.GLOW_ORB_RADIUS, 39.0), "orb glow radius is about 1.5 times the previous size")
+	_check(is_equal_approx(GameConfig.GLOW_AIM_RADIUS, 36.0), "aim marker glow radius is about 1.5 times the previous size")
+	_check(is_equal_approx(GameConfig.ARENA_MODULATE.r, 0.70), "arena lighting stays at the previous overall brightness")
 
 	Session.forced_floor_kind = ""
 	Session.last_floor_kind = ""
