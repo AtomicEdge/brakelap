@@ -226,6 +226,19 @@ These clips are original voice recordings by the project owner, already trimmed 
 | [`assets/audio/intro_03.wav`](assets/audio/intro_03.wav) | Maze of Mayhem introduction take 3 |
 | [`assets/audio/intro_04.wav`](assets/audio/intro_04.wav) | Maze of Mayhem introduction take 4 |
 
+## Pulse ankh
+
+[`assets/sprites/pulse_ankh.png`](assets/sprites/pulse_ankh.png) is the gold ankh shown above the Champion while the Pulse is charged. The preview sheet from the pack is not committed.
+
+## Arena decorations
+
+Approved floor props and wall stamps supplied by the project owner. They are visual only. Preview sheets from the pack are not committed.
+
+| Folder | Contents |
+| --- | --- |
+| [`assets/decor/floor/`](assets/decor/floor/) | Three floor props per arena: `floor_<lava\|cave\|cathedral>_<0-2>.png` |
+| [`assets/decor/wall/`](assets/decor/wall/) | Wall stamps: lava 3, cave 4, cathedral 4 |
+
 ## Original ability art and sounds
 
 The flame blob and warning ring are original smooth cartoon drawings in [`assets/abilities/`](assets/abilities/). Rebuild them with [`tools/generate_ability_art.py`](tools/generate_ability_art.py).

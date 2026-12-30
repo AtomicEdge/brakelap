@@ -91,6 +91,58 @@ const GLOW_AIM_COLOR := Color(1.0, 0.18, 0.10, 1.0)
 const GLOW_AIM_RADIUS := 36.0
 const GLOW_AIM_ENERGY := 1.16
 
+# PointLight2D sources that brighten floor and wall tiles. Glow sprites stay
+# at the current hotfix look. MIX blend restores brightness under CanvasModulate.
+const LIGHT_RANGE_MULT := 2.15
+const LIGHT_ENERGY_MULT := 0.92
+const LIGHT_TEXTURE_SIZE := 128
+## Horde rounds can field 30+ zombies. Only the nearest eye lights stay on.
+const LIGHT_ZOMBIE_MAX := 12
+
+# Champion Pulse. One charge per round. Keyboard fallback is Q.
+const PULSE_RADIUS := 130.0
+## Visual ring and light fade. The kill itself is instant.
+const PULSE_DURATION := 0.46
+const PULSE_COLOR := Color(1.0, 0.86, 0.38, 1.0)
+const PULSE_FLASH_ENERGY := 4.6
+const PULSE_FLASH_RADIUS := 168.0
+const PULSE_RING_WIDTH := 9.0
+const PULSE_VISUAL_RADIUS := 156.0
+const PULSE_LIGHT_ENERGY := 5.4
+const PULSE_LIGHT_RADIUS := 188.0
+const PULSE_TINT_COLOR := Color(1.0, 0.82, 0.32, 0.22)
+const PULSE_TINT_TIME := 0.18
+const PULSE_SPARK_COUNT := 10
+const PULSE_SPARK_TIME := 0.32
+const PULSE_SPARK_SPEED := 210.0
+const PULSE_ANKH_TEXTURE := "res://assets/sprites/pulse_ankh.png"
+const PULSE_ANKH_HEIGHT := 18.0
+const PULSE_ANKH_BOB := 2.0
+const PULSE_ANKH_FADE := 0.2
+## Local Y of the ankh centre, just above the Champion head.
+const PULSE_ANKH_HEAD_Y := -74.0
+const PULSE_ANKH_GLOW_RADIUS := 16.0
+const PULSE_ANKH_GLOW_ENERGY := 0.95
+
+# Arena decorations. Visual only: no collision, seeded per round.
+const DECOR_FLOOR_COUNT_MIN := 4
+const DECOR_FLOOR_COUNT_MAX := 7
+const DECOR_FLOOR_SIZE_MIN := 48.0
+const DECOR_FLOOR_SIZE_MAX := 64.0
+const DECOR_FLOOR_WALL_CLEARANCE := 20.0
+const DECOR_FLOOR_SPAWN_CLEARANCE := 64.0
+const DECOR_FLOOR_SEPARATION := 56.0
+const DECOR_FLOOR_EDGE_INSET := 48.0
+const DECOR_FLOOR_ROTATION_MAX := 0.32
+const DECOR_FLOOR_Z := -16
+const DECOR_WALL_TILES_PER_STAMP := 3.5
+const DECOR_WALL_STAMP_MAX := 12
+const DECOR_WALL_STAMP_SIZE_MIN := 40.0
+const DECOR_WALL_STAMP_SIZE_MAX := 72.0
+const DECOR_WALL_STAMP_OPACITY := 0.85
+const DECOR_WALL_Z := -3
+const DECOR_WALL_TILE := 32.0
+
 # --- Character drawing and animation ---
 # Champion, Zombie, and Demon frames are 128x128. Champion keeps the old 76.8 px
 # canvas height. Zombies are 1.5x the previous one-third size. Demon is 1.3x the Champion.
@@ -165,9 +217,12 @@ static func draw_scale_for_texture(texture: Texture2D, base_scale: float, source
 const POWERUP_DURATION := 8.0
 const POWERUP_RESPAWN := 9.0
 
-const PICKUP_EDGE_CHANCE := 0.55
-const PICKUP_EDGE_BAND := 108.0
-const PICKUP_INSET := 54.0
+const PICKUP_EDGE_CHANCE := 0.30
+## Edge samples are measured from the playable rect, so this band still sits
+## inside the larger inset. Scaled down from 108 so the strip stays a rim band
+## after the inset grew from 54 to 100.
+const PICKUP_EDGE_BAND := 80.0
+const PICKUP_INSET := 100.0
 const PICKUP_MIN_SEPARATION := 118.0
 const PICKUP_PLAYER_CLEARANCE := 92.0
 const PICKUP_PLACE_ATTEMPTS := 80

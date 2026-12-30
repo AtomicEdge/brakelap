@@ -247,13 +247,13 @@ func _draw() -> void:
 func _update_glow() -> void:
 	var glow := get_node_or_null("Glow") as Sprite2D
 	if character_kind == "zombie":
-		GlowFx.apply(glow, GameConfig.GLOW_ZOMBIE_COLOR, GameConfig.GLOW_ZOMBIE_RADIUS, 0.0 if defeated else GameConfig.GLOW_ZOMBIE_ENERGY)
 		if glow != null:
 			glow.position = Vector2(0.0, -body_radius - GameConfig.ZOMBIE_EYE_GLOW_LIFT)
+		GlowFx.apply(glow, GameConfig.GLOW_ZOMBIE_COLOR, GameConfig.GLOW_ZOMBIE_RADIUS, 0.0 if defeated else GameConfig.GLOW_ZOMBIE_ENERGY)
 	else:
-		GlowFx.apply(glow, GameConfig.GLOW_DEMON_COLOR, GameConfig.GLOW_DEMON_RADIUS, 0.0 if defeated else GameConfig.GLOW_DEMON_ENERGY)
 		if glow != null:
 			glow.position = Vector2(0.0, -8.0)
+		GlowFx.apply(glow, GameConfig.GLOW_DEMON_COLOR, GameConfig.GLOW_DEMON_RADIUS, 0.0 if defeated else GameConfig.GLOW_DEMON_ENERGY)
 
 
 func _visual_size_scale() -> float:

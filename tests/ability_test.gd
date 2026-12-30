@@ -34,6 +34,7 @@ func _run() -> void:
 	await _test_flame_warning_burn_and_expiry()
 	await _test_lightning_removed()
 	await _test_horde_wave()
+	await _test_horde_locks_spawn_point()
 	await _test_unavailable_does_not_spend()
 	await _test_pause_and_round_reset()
 	await _test_arena_dpad_does_not_change_resolution()
@@ -228,6 +229,31 @@ func _test_horde_wave() -> void:
 		if horde_shape == null or not is_equal_approx(horde_shape.radius, GameConfig.GOBLIN_RADIUS):
 			small_horde = false
 	_check(small_horde, "horde Zombies use the same small sprite and collision as A-button Zombies")
+
+
+func _test_horde_locks_spawn_point() -> void:
+	await _start_standard_round()
+	var abilities := _abilities()
+	var director := _director()
+	abilities.fill_ultimate()
+	await _wait_frames(2)
+	director.aim_at_named_edge("left")
+	await _wait_frames(2)
+	var locked: Vector2 = director.aim_position
+	_check(abilities.try_use("horde"), "horde lock test can activate Horde")
+	await _wait_frames(2)
+	_check(abilities.horde_locked_origin.distance_to(locked) < 1.0, "Horde locks the marker position at activation")
+	director.aim_at_named_edge("right")
+	await _set_axis(DIRECTOR_DEV, JOY_AXIS_LEFT_X, 1.0)
+	await _wait_seconds(GameConfig.HORDE_ARRIVAL_TIME + 0.25)
+	await _set_axis(DIRECTOR_DEV, JOY_AXIS_LEFT_X, 0.0)
+	_check(abilities.horde_spawn_positions.size() == GameConfig.HORDE_COUNT, "locked horde still records 30 spawn points")
+	var stayed := true
+	for pos in abilities.horde_spawn_positions:
+		if pos.distance_to(locked) > 220.0:
+			stayed = false
+	_check(stayed, "moving the aim mid-horde does not change horde spawn positions")
+	_check(director.aim_position.distance_to(locked) > 80.0, "the live aim marker can still move during the horde")
 
 
 func _test_unavailable_does_not_spend() -> void:

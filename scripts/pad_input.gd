@@ -158,6 +158,14 @@ func result_title_just_pressed() -> bool:
 	return key_just_pressed(KEY_ESCAPE) or key_just_pressed(KEY_BACKSPACE)
 
 
+func player_pulse_just_pressed() -> bool:
+	## Champion B during a round. Result and between-round screens still read B
+	## through result_title_just_pressed, and only while those screens are showing.
+	if Session.player_device == GameConfig.KEYBOARD_PLAYER_DEVICE:
+		return key_just_pressed(KEY_Q)
+	return joy_just_pressed(Session.player_device, JOY_BUTTON_B)
+
+
 func _keyboard_player_move() -> Vector2:
 	var v := Vector2(
 		float(key_pressed(KEY_D)) - float(key_pressed(KEY_A)),
