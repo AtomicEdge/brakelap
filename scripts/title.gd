@@ -143,7 +143,7 @@ func _refresh() -> void:
 		start_hint.text = "Assign both roles on different controllers to start"
 		warning_label.text = "The two roles must use different controllers."
 
-	keyboard_hint.text = "Keyboard: 1 / 2 join  Enter Start  3 mode  I/J/K/L point  Z Zombies  C Robot  X Wall  F Fireball  G Horde"
+	keyboard_hint.text = "Keyboard: 1 / 2 join  Enter Start  3 mode  I/J/K/L point  Z Zombies  C Demon  F Fireball  G Horde"
 
 
 func _refresh_five_round_join() -> void:

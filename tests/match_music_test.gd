@@ -29,8 +29,7 @@ func _run() -> void:
 	await _test_plays_in_both_modes()
 	await _test_position_carries_and_resets()
 	await _test_silent_on_result_between_rounds_and_title()
-	await _test_maraca_dance_fades_and_returns()
-	await _test_round_end_during_dance_stays_silent()
+	await _test_no_maraca_dance()
 	await _test_disconnect_pause_and_resume()
 	await _test_only_one_player_active()
 	await _test_full_five_round_match()
@@ -122,36 +121,10 @@ func _test_silent_on_result_between_rounds_and_title() -> void:
 	_check(not MatchMusic.is_playing(), "returning to the title screen stops match music")
 
 
-func _test_maraca_dance_fades_and_returns() -> void:
-	Session.forced_powerup_kind = "maraca"
+func _test_no_maraca_dance() -> void:
 	await _start_single_round()
-	Session.forced_powerup_kind = ""
-	_check(MatchMusic.is_playing(), "match music plays before the maraca dance")
-	await _collect_maraca()
-	_check(_party() != null and _party().is_dancing(), "collecting the maraca starts the dance")
-	await _wait_seconds(GameConfig.MATCH_MUSIC_FADE + 0.08)
-	_check(not MatchMusic.is_playing(), "match music is silent during the maraca dance")
-	await _wait_seconds(GameConfig.MARACA_DURATION + 0.12)
-	_check(_party() != null and not _party().is_dancing(), "the maraca dance ends")
-	await _wait_seconds(GameConfig.MATCH_MUSIC_FADE + 0.08)
-	_check(MatchMusic.is_playing(), "match music returns after the maraca dance")
-	_check(is_equal_approx(MatchMusic.current_volume_db(), GameConfig.MATCH_MUSIC_DB), "returned match music is back at MATCH_MUSIC_DB")
-
-
-func _test_round_end_during_dance_stays_silent() -> void:
-	Session.forced_powerup_kind = "maraca"
-	await _start_single_round()
-	Session.forced_powerup_kind = ""
-	await _collect_maraca()
-	_check(_party() != null and _party().is_dancing(), "dance is active before the mid-dance round end")
-	_player().lives = 1
-	_player().invuln_left = 0.0
-	_player().try_hit(_player().global_position)
-	await _wait_seconds(GameConfig.ROUND_END_HOLD + 0.12)
-	_check(_current_scene_name() == "Result", "a round can end during the maraca dance")
-	await _wait_seconds(GameConfig.MATCH_MUSIC_FADE + GameConfig.MARACA_DURATION)
-	_check(not MatchMusic.is_playing(), "a round ending mid-dance does not bring match music back")
-	_check(_current_scene_name() == "Result", "the result screen stays up after a mid-dance round end")
+	_check(get_tree().get_nodes_in_group("maracas").is_empty(), "rounds no longer place a maraca")
+	_check(MatchMusic.is_playing(), "match music keeps playing because there is no dance")
 
 
 func _test_disconnect_pause_and_resume() -> void:
@@ -266,15 +239,6 @@ func _goto_title() -> void:
 	await _release_all()
 
 
-func _collect_maraca() -> void:
-	var maracas := get_tree().get_nodes_in_group("maracas")
-	if maracas.is_empty():
-		_party().start_dance()
-		return
-	_player().global_position = (maracas[0] as Node2D).global_position
-	await _wait_physics(8)
-
-
 func _tap_joy(device: int, button: JoyButton) -> void:
 	_joy_button(device, button, true)
 	await _wait_frames(3)
@@ -330,16 +294,6 @@ func _arena() -> Node:
 
 func _player() -> CharacterBody2D:
 	return Session.current_screen().get_node("Player")
-
-
-func _party() -> Node:
-	var screen := Session.current_screen()
-	if screen == null or not screen.has_node("MaracaParty"):
-		var root := get_tree().get_first_node_in_group("game_root")
-		if root != null and root.held_arena != null and is_instance_valid(root.held_arena) and root.held_arena.has_node("MaracaParty"):
-			return root.held_arena.get_node("MaracaParty")
-		return null
-	return screen.get_node("MaracaParty")
 
 
 func _check(condition: bool, label: String) -> void:

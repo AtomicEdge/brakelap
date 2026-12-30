@@ -93,7 +93,7 @@ offset_right = 1260.0
 offset_bottom = 50.0
 theme_override_colors/font_color = Color(0.95, 0.95, 0.92, 1)
 theme_override_font_sizes/font_size = 16
-text = "A Zombie cost 18   B Robot cost 42   X Barrier cost 28"
+text = "A Zombie cost 18   B Demon cost 42"
 
 [node name="MatchScore" type="Label" parent="Root"]
 offset_left = 790.0

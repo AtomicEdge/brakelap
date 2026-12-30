@@ -61,7 +61,8 @@ func add_splat(kind: String, world_pos: Vector2) -> Node2D:
 		stamp.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 		stamp.rotation = rotation
 		var tex_size := float(texture.get_width())
-		var full_scale := Vector2.ONE * (world_size / maxf(tex_size, 1.0))
+		var fill := 1.0 if kind == KIND_PLAYER_DEATH else GameConfig.SPLAT_VISIBLE_FILL
+		var full_scale := Vector2.ONE * (world_size * fill / maxf(tex_size, 1.0))
 		stamp.scale = full_scale
 		stamp.position = world_pos
 		_bake_root.add_child(stamp)
@@ -197,6 +198,7 @@ func _pick_texture(kind: String) -> Texture2D:
 	if kind == KIND_ZOMBIE:
 		key = "green"
 	elif kind == KIND_ROBOT:
+		# Internal key stays "oil"; the files are now demon blood.
 		key = "oil"
 	elif kind == KIND_PLAYER_DEATH:
 		death = true

@@ -24,6 +24,7 @@ func _ready() -> void:
 	body_entered.connect(_on_body_entered)
 	area_entered.connect(_on_area_entered)
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	GlowFx.attach(self)
 	_refresh_sprite()
 
 
@@ -31,19 +32,34 @@ func _refresh_sprite() -> void:
 	var sprite := get_node_or_null("Sprite") as Sprite2D
 	if sprite == null:
 		return
-	sprite.texture = load("res://assets/sprites/bullet.png")
 	sprite.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-	var draw_scale := GameConfig.draw_scale_for_texture(sprite.texture, GameConfig.BULLET_DRAW_SCALE, GameConfig.BULLET_SOURCE_SIZE)
-	sprite.scale = Vector2(draw_scale, draw_scale)
 	if hurts_player:
-		sprite.modulate = Color(1.0, 0.42, 0.28, 1.0)
-		sprite.visible = false
+		sprite.texture = load(GameConfig.FIREBALL_TEXTURE)
+		sprite.visible = true
+		sprite.modulate = Color.WHITE
+		var fire_scale := GameConfig.DEMON_SHOT_DRAW_SCALE
+		if sprite.texture != null and sprite.texture.get_width() > 0:
+			fire_scale = GameConfig.DEMON_SHOT_DRAW_SCALE * GameConfig.FIREBALL_SOURCE_SIZE / float(sprite.texture.get_width())
+		sprite.scale = Vector2(fire_scale, fire_scale)
+	else:
+		sprite.texture = load(GameConfig.BOLT_TEXTURE)
+		sprite.visible = true
+		sprite.modulate = Color.WHITE
+		var draw_scale := GameConfig.draw_scale_for_texture(sprite.texture, GameConfig.BULLET_DRAW_SCALE, GameConfig.BULLET_SOURCE_SIZE)
+		sprite.scale = Vector2(draw_scale, draw_scale)
+	_refresh_glow()
+
+
+func _refresh_glow() -> void:
+	var glow := get_node_or_null("Glow") as Sprite2D
+	if hurts_player:
+		GlowFx.apply(glow, GameConfig.GLOW_DEMON_SHOT_COLOR, GameConfig.GLOW_DEMON_SHOT_RADIUS, GameConfig.GLOW_DEMON_SHOT_ENERGY)
+	else:
+		GlowFx.apply(glow, GameConfig.GLOW_BOLT_COLOR, GameConfig.GLOW_BOLT_RADIUS, GameConfig.GLOW_BOLT_ENERGY)
 
 
 func _physics_process(delta: float) -> void:
 	global_position += velocity * delta
-	if hurts_player:
-		queue_redraw()
 	life -= delta
 	if life <= 0.0:
 		queue_free()
@@ -51,16 +67,6 @@ func _physics_process(delta: float) -> void:
 	var size := GameConfig.ARENA_SIZE
 	if global_position.x < -20.0 or global_position.y < -20.0 or global_position.x > size.x + 20.0 or global_position.y > size.y + 20.0:
 		queue_free()
-
-
-func _draw() -> void:
-	if not hurts_player:
-		return
-	# Drawn bolt so Robot fire reads clearly without new art files.
-	draw_circle(Vector2.ZERO, GameConfig.ROBOT_SHOT_RADIUS + 2.0, Color(0.95, 0.28, 0.16, 0.95))
-	draw_circle(Vector2.ZERO, GameConfig.ROBOT_SHOT_RADIUS * 0.45, Color(1.0, 0.86, 0.42, 1.0))
-	var back := -velocity.normalized() * 10.0 if velocity.length() > 0.1 else Vector2.LEFT * 10.0
-	draw_line(Vector2.ZERO, back, Color(1.0, 0.55, 0.22, 0.8), 3.0)
 
 
 func _on_body_entered(body: Node) -> void:

@@ -13,8 +13,6 @@ var _fade_from_db := 0.0
 var _fade_to_db := 0.0
 var _stop_after_fade := false
 var _round_open := false
-var _dance_holding := false
-var _held_for_dance := false
 var _paused_for_disconnect := false
 
 
@@ -42,8 +40,6 @@ func _process(delta: float) -> void:
 func start_round() -> void:
 	_ensure_player()
 	_round_open = true
-	_dance_holding = false
-	_held_for_dance = false
 	_paused_for_disconnect = Session.disconnect_paused
 	_fade_left = 0.0
 	_stop_after_fade = false
@@ -65,8 +61,6 @@ func start_round() -> void:
 
 func fade_out_for_round_end() -> void:
 	_round_open = false
-	_dance_holding = false
-	_held_for_dance = false
 	_capture_position()
 	if _player == null or not is_instance_valid(_player):
 		return
@@ -76,45 +70,8 @@ func fade_out_for_round_end() -> void:
 	_begin_fade(-40.0, true)
 
 
-func on_dance_started() -> void:
-	if not _round_open:
-		return
-	_dance_holding = true
-	_held_for_dance = true
-	_capture_position()
-	if _player == null or not is_instance_valid(_player) or not _player.playing:
-		return
-	_begin_fade(-40.0, true)
-
-
-func on_dance_ended() -> void:
-	if not _round_open or not Session.round_active:
-		return
-	var arena := _current_arena()
-	if arena != null and bool(arena.get("round_over")):
-		return
-	if not _held_for_dance and not _dance_holding:
-		return
-	_dance_holding = false
-	_held_for_dance = false
-	_ensure_player()
-	_load_stream()
-	_stop_extra_players()
-	_fade_left = 0.0
-	_stop_after_fade = false
-	if not _player.playing:
-		_player.volume_db = -40.0
-		_player.play(saved_position)
-		play_count += 1
-	_player.stream_paused = Session.disconnect_paused
-	_paused_for_disconnect = Session.disconnect_paused
-	_begin_fade(GameConfig.MATCH_MUSIC_DB, false)
-
-
 func stop_for_title() -> void:
 	_round_open = false
-	_dance_holding = false
-	_held_for_dance = false
 	_paused_for_disconnect = false
 	_fade_left = 0.0
 	_stop_after_fade = false
@@ -191,19 +148,6 @@ func _should_start_fresh() -> bool:
 	if not Session.is_five_round():
 		return true
 	return Session.match_round <= 1
-
-
-func _current_arena() -> Node:
-	var screen := Session.current_screen()
-	if screen != null and is_instance_valid(screen) and screen.is_in_group("arena"):
-		return screen
-	var root := get_tree().get_first_node_in_group("game_root")
-	if root == null:
-		return null
-	var held: Node = root.get("held_arena")
-	if held != null and is_instance_valid(held) and held.is_in_group("arena"):
-		return held
-	return null
 
 
 func _begin_fade(to_db: float, stop_after: bool) -> void:

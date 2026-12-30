@@ -15,6 +15,7 @@ func _ready() -> void:
 	add_to_group("flame_patches")
 	z_index = 2
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	GlowFx.attach(self)
 	_show_warning()
 
 
@@ -31,6 +32,9 @@ func _process(delta: float) -> void:
 		_try_burn_champion()
 		if burn_left <= 0.0:
 			queue_free()
+	var glow := get_node_or_null("Glow") as Sprite2D
+	var energy := GameConfig.GLOW_FLAME_PATCH_ENERGY if burning else GameConfig.GLOW_FLAME_PATCH_ENERGY * 0.45
+	GlowFx.apply(glow, GameConfig.GLOW_OVERLORD_FIRE_COLOR, GameConfig.GLOW_FLAME_PATCH_RADIUS, energy)
 	queue_redraw()
 
 

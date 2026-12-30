@@ -1,6 +1,6 @@
 extends Node2D
 
-## Short cartoon droplet burst. The lasting splat is already on the ground.
+## Short droplet burst. The lasting splat is already on the ground.
 
 var kind := "red"
 var life := GameConfig.SPLAT_SPLASH_TIME
@@ -44,7 +44,7 @@ func _draw() -> void:
 	var fade := clampf(life / span, 0.0, 1.0)
 	var tex_size := Vector2(tex.get_width(), tex.get_height())
 	for drop in droplets:
-		var size := 18.0 * float(drop["scale"])
+		var size := 18.0 * GameConfig.SPLAT_DROPLET_FILL * float(drop["scale"])
 		var draw_scale := size / maxf(tex_size.x, 1.0)
 		draw_set_transform(drop["pos"], float(drop["rot"]), Vector2(draw_scale, draw_scale))
 		draw_texture(tex, -tex_size * 0.5, Color(1, 1, 1, fade))

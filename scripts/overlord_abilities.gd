@@ -101,6 +101,8 @@ func clear_effects() -> void:
 		return
 	for node in get_tree().get_nodes_in_group("flame_patches"):
 		node.queue_free()
+	for node in get_tree().get_nodes_in_group("fireball_fx"):
+		node.queue_free()
 
 
 func flame_position_is_fair(center: Vector2) -> bool:
@@ -240,8 +242,25 @@ func _cast_flame() -> bool:
 		var patch: Node2D = packed.instantiate()
 		_arena.add_child(patch)
 		patch.global_position = pos
+	_spawn_fireball_fx(center)
 	_play_sfx(GameConfig.POWER_FIRE_SFX)
 	return true
+
+
+func _spawn_fireball_fx(target: Vector2) -> void:
+	if _arena == null:
+		return
+	var packed: PackedScene = load("res://scenes/fireball_fx.tscn")
+	if packed == null:
+		return
+	var origin := target + Vector2(0.0, -80.0)
+	var director: Node = _arena.get("director")
+	if director != null and director.get("aim_position") != null:
+		origin = director.aim_position
+	var fireball: Node2D = packed.instantiate()
+	_arena.add_child(fireball)
+	if fireball.has_method("setup"):
+		fireball.setup(origin, target)
 
 
 func _cast_horde() -> bool:

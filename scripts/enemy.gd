@@ -28,6 +28,7 @@ func _ready() -> void:
 	collision_layer = 2
 	collision_mask = 1 + 2 + 16
 	_resolve_player()
+	GlowFx.attach(self)
 	var shape_node := get_node_or_null("CollisionShape2D") as CollisionShape2D
 	if shape_node != null and shape_node.shape is CircleShape2D:
 		(shape_node.shape as CircleShape2D).radius = body_radius
@@ -47,11 +48,6 @@ func _physics_process(delta: float) -> void:
 	if contact_pose_left > 0.0:
 		contact_pose_left = maxf(contact_pose_left - delta, 0.0)
 	_resolve_player()
-	if _maraca_dancing():
-		velocity = Vector2.ZERO
-		_update_sprite()
-		queue_redraw()
-		return
 	_update_ai(delta)
 	if _steer_hold > 0.0:
 		_steer_hold = maxf(_steer_hold - delta, 0.0)
@@ -67,7 +63,7 @@ func _physics_process(delta: float) -> void:
 	_clamp_to_arena()
 	_try_contact_player()
 	if velocity.length() > 6.0:
-		facing = ToonAnim.facing_of(velocity, facing)
+		facing = ToonAnim.facing_of_six(velocity, facing)
 		walk_phase += delta * move_fps
 	else:
 		walk_phase = 0.0
@@ -183,9 +179,6 @@ func _clamp_to_arena() -> void:
 func _try_contact_player() -> void:
 	if defeated:
 		return
-	var party := _maraca_party()
-	if party != null and party.has_method("blocks_contact") and party.blocks_contact():
-		return
 	if player == null or not is_instance_valid(player):
 		return
 	if not player.has_method("try_hit"):
@@ -204,16 +197,14 @@ func _update_sprite() -> void:
 	var sprite := _sprite()
 	if sprite == null:
 		return
+	if character_kind == "zombie":
+		_update_zombie_sprite(sprite, false)
+		return
 	var choice := {"pose": "idle", "flip": facing == "left"}
-	var dancing := _maraca_dancing() and not defeated and hit_flash <= 0.0
 	if defeated:
 		choice = {"pose": "fallDown", "flip": facing == "left"}
 	elif hit_flash > 0.0:
 		choice = {"pose": "hurt" if facing == "up" else "hit", "flip": facing == "left"}
-	elif dancing:
-		var dance_party := _maraca_party()
-		var step: int = int(dance_party.dance_step()) if dance_party != null and dance_party.has_method("dance_step") else 0
-		choice = ToonAnim.dance_pose(character_kind, step)
 	elif contact_pose_left > 0.0:
 		choice = {"pose": "attack0", "flip": facing == "left"}
 	else:
@@ -223,13 +214,22 @@ func _update_sprite() -> void:
 	sprite.modulate = Color(1.45, 1.45, 1.45, 1.0) if hit_flash > 0.0 and not defeated else Color.WHITE
 	sprite.rotation = 0.0
 	sprite.position = Vector2.ZERO
-	if dancing:
-		var beat_party := _maraca_party()
-		var beat_now: float = float(beat_party.beat_phase()) if beat_party != null and beat_party.has_method("beat_phase") else 0.0
-		var motion := ToonAnim.dance_transform(beat_now)
-		sprite.rotation = float(motion["tilt"]) * (-1.0 if bool(choice["flip"]) else 1.0)
-		sprite.position.y = -float(motion["hop"]) * _visual_size_scale()
-		sprite.scale = Vector2(draw_scale * float(motion["squash"]), draw_scale / float(motion["squash"]))
+
+func _update_zombie_sprite(sprite: Sprite2D, dancing: bool) -> void:
+	var moving := velocity.length() > 6.0 and not dancing and not defeated
+	var frame := ToonAnim.frame_index(walk_phase, moving, GameConfig.ZOMBIE_FRAME_COUNT)
+	var pose := ToonAnim.zombie_pose_name(facing, frame)
+	ToonAnim.apply_sheet(sprite, ToonAnim.zombie_frame_path(facing, frame), draw_scale, body_radius, GameConfig.ZOMBIE_CANVAS)
+	sprite.set_meta("pose", pose)
+	sprite.rotation = 0.0
+	sprite.position = Vector2.ZERO
+	if defeated:
+		sprite.modulate = Color(0.55, 0.62, 0.50, 0.55)
+	elif hit_flash > 0.0:
+		sprite.modulate = Color(1.45, 1.45, 1.45, 1.0)
+	else:
+		sprite.modulate = Color.WHITE
+	_update_glow()
 
 
 func _locomotion_pose() -> Dictionary:
@@ -237,20 +237,23 @@ func _locomotion_pose() -> Dictionary:
 	return ToonAnim.move_pose(character_kind, facing, moving, walk_phase)
 
 
-func _maraca_party() -> Node:
-	return get_tree().get_first_node_in_group("maraca_party")
-
-
-func _maraca_dancing() -> bool:
-	var party := _maraca_party()
-	return party != null and party.has_method("is_dancing") and party.is_dancing()
-
-
 func _draw() -> void:
 	var feet_y := body_radius - 1.0
 	draw_set_transform(Vector2(0.0, feet_y), 0.0, Vector2(1.0, 0.38))
 	draw_circle(Vector2.ZERO, body_radius * 0.85, Color(0.05, 0.06, 0.05, 0.32))
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+
+func _update_glow() -> void:
+	var glow := get_node_or_null("Glow") as Sprite2D
+	if character_kind == "zombie":
+		GlowFx.apply(glow, GameConfig.GLOW_ZOMBIE_COLOR, GameConfig.GLOW_ZOMBIE_RADIUS, 0.0 if defeated else GameConfig.GLOW_ZOMBIE_ENERGY)
+		if glow != null:
+			glow.position = Vector2(0.0, -body_radius - 6.0)
+	else:
+		GlowFx.apply(glow, GameConfig.GLOW_DEMON_COLOR, GameConfig.GLOW_DEMON_RADIUS, 0.0 if defeated else GameConfig.GLOW_DEMON_ENERGY)
+		if glow != null:
+			glow.position = Vector2(0.0, -8.0)
 
 
 func _visual_size_scale() -> float:
