@@ -19,6 +19,7 @@ var last_hurt_clip_index: int = -1
 var last_hurt_clip_path: String = ""
 var last_shot_clip_index: int = -1
 var last_shot_clip_path: String = ""
+var _shot_cooldown_left: float = 0.0
 var pulse_ready := true
 var _hurt_player: AudioStreamPlayer = null
 var _shot_players: Array[AudioStreamPlayer] = []
@@ -45,12 +46,17 @@ func _ready() -> void:
 	_ensure_shot_players()
 	GlowFx.attach(self)
 	_ensure_pulse_ankh()
+	_ensure_hearts()
 	_update_sprite()
 	_update_pulse_ankh(0.0)
+	_update_hearts(0.0)
 
 
 func _process(delta: float) -> void:
 	_update_pulse_ankh(delta)
+	_update_hearts(delta)
+	if _shot_cooldown_left > 0.0:
+		_shot_cooldown_left = maxf(_shot_cooldown_left - delta, 0.0)
 	if PadInput.player_pulse_just_pressed():
 		try_pulse()
 
@@ -126,6 +132,7 @@ func try_hit(from_position: Vector2) -> void:
 	invuln_left = GameConfig.PLAYER_INVULN_TIME
 	hit_pose_left = 0.28
 	lives_changed.emit(lives)
+	_update_hearts(0.0)
 	var away := global_position - from_position
 	if away.length() < 0.1:
 		away = Vector2.RIGHT
@@ -162,6 +169,7 @@ func _ensure_shot_players() -> void:
 	for i in range(GameConfig.CHAMPION_SHOT_PLAYER_COUNT):
 		var shot_player := AudioStreamPlayer.new()
 		shot_player.name = "ShotPlayer%d" % i
+		shot_player.volume_db = GameConfig.CHAMPION_SHOT_DB
 		add_child(shot_player)
 		_shot_players.append(shot_player)
 
@@ -171,6 +179,17 @@ func _play_shot_sound() -> void:
 	var clips := GameConfig.CHAMPION_SHOT_CLIPS
 	if clips.is_empty() or _shot_players.is_empty():
 		return
+	if _shot_cooldown_left > 0.0:
+		return
+	var playing := 0
+	var free_player: AudioStreamPlayer = null
+	for shot_player in _shot_players:
+		if shot_player.playing:
+			playing += 1
+		elif free_player == null:
+			free_player = shot_player
+	if playing >= GameConfig.CHAMPION_SHOT_PLAYER_COUNT or free_player == null:
+		return
 	var index := randi() % clips.size()
 	if clips.size() > 1 and index == last_shot_clip_index:
 		index = (index + 1 + randi() % (clips.size() - 1)) % clips.size()
@@ -179,10 +198,11 @@ func _play_shot_sound() -> void:
 	var stream: AudioStream = load(last_shot_clip_path)
 	if stream == null:
 		return
-	var shot_player := _shot_players[_shot_player_index]
-	_shot_player_index = (_shot_player_index + 1) % _shot_players.size()
-	shot_player.stream = stream
-	shot_player.play()
+	free_player.stream = stream
+	free_player.volume_db = GameConfig.CHAMPION_SHOT_DB
+	free_player.pitch_scale = randf_range(1.0 - GameConfig.CHAMPION_SHOT_PITCH, 1.0 + GameConfig.CHAMPION_SHOT_PITCH)
+	free_player.play()
+	_shot_cooldown_left = GameConfig.CHAMPION_SHOT_COOLDOWN
 
 
 func _ensure_hurt_player() -> void:
@@ -333,6 +353,29 @@ func _update_pulse_ankh(delta: float) -> void:
 	if not pulse_ready:
 		energy *= 1.35
 	GlowFx.apply(glow, GameConfig.PULSE_COLOR, GameConfig.PULSE_ANKH_GLOW_RADIUS, energy if showing else 0.0)
+
+
+func _ensure_hearts() -> void:
+	if get_node_or_null("ChampionHearts") != null:
+		return
+	var hearts: Node2D = load("res://scripts/champion_hearts.gd").new()
+	hearts.name = "ChampionHearts"
+	add_child(hearts)
+	if hearts.has_method("set_lives"):
+		hearts.set_lives(lives)
+
+
+func _update_hearts(_delta: float) -> void:
+	_ensure_hearts()
+	var hearts := get_node_or_null("ChampionHearts") as Node2D
+	if hearts == null:
+		return
+	hearts.visible = not defeated
+	hearts.position = Vector2(0.0, GameConfig.HEART_FEET_Y)
+	hearts.rotation = 0.0
+	hearts.scale = Vector2.ONE
+	if hearts.has_method("set_lives"):
+		hearts.set_lives(lives)
 
 
 func _draw() -> void:

@@ -172,7 +172,7 @@ func _capture_layout_snapshot(size: Vector2i) -> Dictionary:
 	var player: Node2D = arena.get_node("Player")
 	var floor_sprite: Sprite2D = arena.get_node("Floor")
 	var hud_bar: Control = arena.get_node("HUD/Root/Bar")
-	var hud_lives: Control = arena.get_node("HUD/Root/Lives")
+	var hud_lives: Control = arena.get_node("HUD/Root/Gems")
 	var walls: Node = arena.get_node("Walls")
 	var shape := player.get_node("CollisionShape2D").shape as CircleShape2D
 	return {

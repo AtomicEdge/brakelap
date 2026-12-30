@@ -131,7 +131,7 @@ These clips are original voice recordings by the project owner, already trimmed 
 
 ## Champion shot sounds
 
-These clips are original crossbow recordings by the project owner, already trimmed and peak-normalised to -1 dB as 44.1 kHz 16-bit stereo WAV, about 0.45 seconds each. They stay in the repository, but Champion shots are silent for now. `CHAMPION_SHOT_CLIPS` in `game_config.gd` is empty so a later clip can be pointed at the same shot-sound hook. The earlier Champion shot voice takes are removed.
+These clips are original crossbow recordings by the project owner, already trimmed and peak-normalised to -1 dB as 44.1 kHz 16-bit mono WAV, about 0.26 seconds each. Each Champion shot plays one take at random, avoids repeating the same take twice in a row, and uses a slight random pitch. The shots play at `CHAMPION_SHOT_DB` and at most two voices overlap, with a short cooldown, so rapid fire stays understated.
 
 | File | Use |
 | --- | --- |
@@ -139,6 +139,9 @@ These clips are original crossbow recordings by the project owner, already trimm
 | [`assets/audio/crossbow_02.wav`](assets/audio/crossbow_02.wav) | Champion crossbow take 2 |
 | [`assets/audio/crossbow_03.wav`](assets/audio/crossbow_03.wav) | Champion crossbow take 3 |
 | [`assets/audio/crossbow_04.wav`](assets/audio/crossbow_04.wav) | Champion crossbow take 4 |
+| [`assets/audio/crossbow_05.wav`](assets/audio/crossbow_05.wav) | Champion crossbow take 5 |
+| [`assets/audio/crossbow_06.wav`](assets/audio/crossbow_06.wav) | Champion crossbow take 6 |
+| [`assets/audio/crossbow_07.wav`](assets/audio/crossbow_07.wav) | Champion crossbow take 7 |
 
 ## Zombie spawn sounds
 
@@ -245,4 +248,4 @@ The flame blob and warning ring are original smooth cartoon drawings in [`assets
 
 The LB/RB ready prompt uses Kenney Input Prompts art already in [`assets/input_prompts/`](assets/input_prompts/).
 
-The ready chime in [`assets/sfx/`](assets/sfx/) is an original WAV tone made for this project. The earlier synthesised ability tones in that folder are kept as drafts; live Fireball and Horde play the owner recordings in [`assets/audio/`](assets/audio/). Rebuild the synthesised tones with [`tools/generate_ability_sfx.py`](tools/generate_ability_sfx.py).
+The ultimate-ready takes in [`assets/sfx/`](assets/sfx/) are recordings supplied by the project owner: `ultimate_ready_01.wav` to `ultimate_ready_04.wav`, mono, 44.1 kHz, about 1 to 1.2 seconds, peak -1 dB. When the Overlord ultimate becomes ready, one take plays at random and the same take is not used twice in a row. The earlier synthesised ability tones in that folder are kept as drafts; live Fireball and Horde play the owner recordings in [`assets/audio/`](assets/audio/). Rebuild the synthesised tones with [`tools/generate_ability_sfx.py`](tools/generate_ability_sfx.py).

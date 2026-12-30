@@ -48,23 +48,14 @@ offset_bottom = 108.0
 mouse_filter = 2
 color = Color(0.04, 0.06, 0.09, 0.92)
 
-[node name="Lives" type="Label" parent="Root"]
+[node name="Gems" type="Label" parent="Root"]
 offset_left = 18.0
-offset_top = 10.0
-offset_right = 340.0
-offset_bottom = 36.0
-theme_override_colors/font_color = Color(0.98, 0.55, 0.55, 1)
-theme_override_font_sizes/font_size = 20
-text = "Lives  ♥ ♥ ♥ ♥ ♥"
-
-[node name="Objectives" type="Label" parent="Root"]
-offset_left = 18.0
-offset_top = 38.0
-offset_right = 280.0
-offset_bottom = 64.0
-theme_override_colors/font_color = Color(0.98, 0.84, 0.32, 1)
-theme_override_font_sizes/font_size = 18
-text = "Objectives  0 / 7"
+offset_top = 8.0
+offset_right = 90.0
+offset_bottom = 30.0
+theme_override_colors/font_color = Color(0.86, 0.92, 1, 1)
+theme_override_font_sizes/font_size = 16
+text = "Gems"
 
 [node name="ManaLabel" type="Label" parent="Root"]
 offset_left = 360.0
@@ -126,16 +117,16 @@ theme_override_styles/fill = SubResource("StyleBoxFlat_ult_fill")
 
 [node name="PowerupBack" type="ColorRect" parent="Root"]
 offset_left = 12.0
-offset_top = 70.0
-offset_right = 292.0
+offset_top = 72.0
+offset_right = 250.0
 offset_bottom = 102.0
 mouse_filter = 2
 color = Color(0.05, 0.07, 0.1, 0.82)
 
 [node name="Powerup" type="Label" parent="Root"]
 offset_left = 18.0
-offset_top = 74.0
-offset_right = 340.0
+offset_top = 76.0
+offset_right = 246.0
 offset_bottom = 100.0
 theme_override_colors/font_color = Color(0.95, 0.96, 0.98, 1)
 theme_override_colors/font_outline_color = Color(0.04, 0.05, 0.07, 1)

@@ -241,7 +241,7 @@ func _test_gem_countdown_pressure() -> void:
 
 
 func _test_round_pacing() -> void:
-	_check(GameConfig.OBJECTIVE_COUNT == 7, "round objective is 7 gems")
+	_check(GameConfig.OBJECTIVE_COUNT == 5, "round objective is 5 gems")
 	_check(GameConfig.PLAYER_LIVES == 5, "Champion starts with 5 hearts")
 	_check(GameConfig.ULTIMATE_FILL_TIME >= 25.0 and GameConfig.ULTIMATE_FILL_TIME <= 30.0, "ultimate bar stays around 25-30 seconds")
 	_check(GameConfig.GEM_COUNTDOWN_MIN >= 12.0 and GameConfig.GEM_COUNTDOWN_MAX <= 15.0, "gem countdown stays in the 12-15 second band")
@@ -249,15 +249,19 @@ func _test_round_pacing() -> void:
 	Session.set_match_mode(Session.MODE_SINGLE)
 	await _goto_title()
 	var title := Session.current_screen()
-	_check(title.get_node("PlayerCard/MoveHint").text.contains("7"), "title Champion hint asks for 7 pickups")
+	_check(title.get_node("PlayerCard/MoveHint").text.contains("5"), "title Champion hint asks for 5 pickups")
 	_check(not title.get_node("DirectorCard/SpawnHint").text.contains("X Wall") and not title.get_node("DirectorCard/SpawnHint").text.contains("X Barrier"), "title Overlord hint no longer shows wall building")
 	_check(not title.get_node("KeyboardHint").text.contains("X Wall") and not title.get_node("KeyboardHint").text.contains("X Barrier"), "title keyboard hint no longer includes wall building")
 
 	await _start_standard_round()
 	_check(_player().lives == 5, "live round starts the Champion on 5 hearts")
-	_check(_arena().objectives_total == 7, "live round needs 7 gems")
-	_check(_arena().get_node("HUD/Root/Lives").text.contains("♥"), "HUD still draws Champion hearts")
-	_check(_arena().get_node("HUD/Root/Objectives").text.contains("/ 7"), "HUD objective total is 7")
+	_check(_arena().objectives_total == 5, "live round needs 5 gems")
+	_check(_arena().get_node_or_null("HUD/Root/Lives") == null, "HUD no longer shows a Lives label")
+	_check(_arena().get_node_or_null("HUD/Root/Objectives") == null, "HUD no longer shows an Objectives label")
+	_check(_arena().get_node("HUD/Root/Gems").text == "Gems", "HUD shows the Gems label")
+	_check(_arena().get_node_or_null("HUD/Root/GemSlot0") != null, "HUD shows gem slots")
+	_check(_arena().get_node_or_null("HUD/Root/GemSlot4") != null, "HUD shows five gem slots")
+	_check(_player().get_node_or_null("ChampionHearts") != null, "Champion hearts sit under the feet")
 	var gem := _nearest_objective(_player().global_position)
 	if gem != null:
 		_check(gem.global_position.distance_to(_player().global_position) >= GameConfig.PICKUP_PLAYER_CLEARANCE, "opening gem stays clear of the Champion")
@@ -285,42 +289,52 @@ func _test_champion_hurt_clips() -> void:
 
 
 func _test_champion_shot_clips() -> void:
-	_check(GameConfig.CHAMPION_SHOT_CLIPS.is_empty(), "Champion shots stay silent until a new clip is supplied")
+	_check(GameConfig.CHAMPION_SHOT_CLIPS.size() == 7, "Champion shots use seven crossbow takes")
+	_check(is_equal_approx(GameConfig.CHAMPION_SHOT_DB, -8.0), "crossbow shots play at a moderate -8 dB")
+	_check(GameConfig.CHAMPION_SHOT_PLAYER_COUNT == 2, "crossbow shots allow at most two overlapping voices")
 	_check(not ResourceLoader.exists("res://assets/audio/champion_shot_01.wav"), "old Champion shot clip is gone")
-	for path in [
-		"res://assets/audio/crossbow_01.wav",
-		"res://assets/audio/crossbow_02.wav",
-		"res://assets/audio/crossbow_03.wav",
-		"res://assets/audio/crossbow_04.wav",
-	]:
-		_check(ResourceLoader.exists(path), "%s stays in the repo unused" % path)
+	for path in GameConfig.CHAMPION_SHOT_CLIPS:
+		_check(ResourceLoader.exists(path), "%s exists" % path)
 		var stream: AudioStream = load(path)
 		_check(stream != null, "%s loads as audio" % path)
 
 	await _start_standard_round()
 	var player := _player()
-	_check(player.get_node_or_null("ShotPlayer0") != null, "Champion keeps the shot-sound hook for a later clip")
-	_check(player.get_node_or_null("ShotPlayer3") != null, "Champion shot pool still has overlapping players")
+	_check(player.get_node_or_null("ShotPlayer0") != null, "Champion keeps the shot-sound hook")
+	_check(player.get_node_or_null("ShotPlayer1") != null, "Champion shot pool has two overlapping players")
+	_check(player.get_node_or_null("ShotPlayer2") == null, "Champion shot pool does not keep a third voice")
 	await _set_axis(PLAYER_DEV, JOY_AXIS_RIGHT_X, 1.0)
 	await _wait_physics(2)
 	await _set_axis(PLAYER_DEV, JOY_AXIS_RIGHT_X, 0.0)
-	_check(player.last_shot_clip_path == "", "firing does not select a shot clip")
-	_check(player.last_shot_clip_index < 0, "firing leaves the shot clip index unset")
+	_check(player.last_shot_clip_path in GameConfig.CHAMPION_SHOT_CLIPS, "firing selects a crossbow take")
+	_check(player.last_shot_clip_index >= 0 and player.last_shot_clip_index < 7, "shot clip index stays inside the pool")
+	var first_index: int = player.last_shot_clip_index
 	var shot_playing := false
+	var shot_db := 0.0
+	var shot_pitch := 1.0
 	for child in player.get_children():
 		if child is AudioStreamPlayer and String(child.name).begins_with("ShotPlayer") and (child as AudioStreamPlayer).playing:
 			shot_playing = true
-	_check(not shot_playing, "Champion shots play no sound")
+			shot_db = (child as AudioStreamPlayer).volume_db
+			shot_pitch = (child as AudioStreamPlayer).pitch_scale
+	_check(shot_playing, "Champion shots play a crossbow sound")
+	_check(is_equal_approx(shot_db, GameConfig.CHAMPION_SHOT_DB), "a shot uses the moderate crossbow level")
+	_check(shot_pitch >= 1.0 - GameConfig.CHAMPION_SHOT_PITCH - 0.001 and shot_pitch <= 1.0 + GameConfig.CHAMPION_SHOT_PITCH + 0.001, "a shot uses a slight random pitch")
 	var arena := Session.current_screen()
 	var bullets: Array = []
 	if arena != null and arena.has_node("Bullets"):
 		bullets = arena.get_node("Bullets").get_children()
-	_check(bullets.size() > 0, "a silent shot still spawns a bolt")
+	_check(bullets.size() > 0, "a shot still spawns a bolt")
 	if bullets.size() > 0:
-		var bolt := bullets[0] as Node2D
+		var bolt := bullets[bullets.size() - 1] as Node2D
 		# Two physics frames of travel stay well under the old muzzle offset.
 		_check(bolt.global_position.distance_to(player.global_position) < 28.0, "bolts spawn from the Champion centre")
 		_check(absf(bolt.rotation - Vector2.RIGHT.angle()) < 0.05, "bolts stay rotated to their travel direction")
+	await _wait_seconds(1.0 / GameConfig.PLAYER_FIRE_RATE + 0.02)
+	await _set_axis(PLAYER_DEV, JOY_AXIS_RIGHT_X, 1.0)
+	await _wait_physics(2)
+	await _set_axis(PLAYER_DEV, JOY_AXIS_RIGHT_X, 0.0)
+	_check(player.last_shot_clip_index != first_index, "the same crossbow take is not played twice in a row")
 
 
 func _test_zombie_spawn_clips() -> void:

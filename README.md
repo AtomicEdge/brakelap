@@ -29,7 +29,7 @@ If the chosen resolution plus the window title bar cannot fit on the monitor, th
 2. In 5-round mode, each player presses **A** or **B** on a different controller to join as Player 1 or Player 2. In 1v1 mode, **A** joins as Champion and **B** joins as Overlord.
 3. The two players must use different pads. **X** leaves a slot.
 4. When both players are in, press **Start** (Menu) to begin.
-5. The Champion wins by collecting all **7** gold objective pickups. Gems usually appear **one at a time**, with a **2-second** gap after a collect before the next one. Sometimes two gems appear together. Gems stay still. New gems prefer the far side of the arena, or a spot across a wall from the Champion. Each gem shows a **12–15 second** countdown ring. If the ring runs out before the Champion collects it, the Champion loses 1 heart (with a blood splat, unless the round is already won) and the gem moves to a new valid spot. One rapid-fire orb also appears. Each round also picks a lava, cave, or cathedral area, never the same area twice in a row, and one of the symmetrical wall layouts built from that area's wall tiles, including denser mazes. The Overlord wins if the Champion loses all **5** lives. The moment the Champion collects the last gem, the Champion is invulnerable and cannot lose a heart. Killed Zombies leave green blood, killed Demons leave dark ember blood, and Champion hits leave red blood. Those marks stay on the floor until the next round, drawn a little more see-through so overlaps stay readable.
+5. The Champion wins by collecting all **5** gold objective pickups. Gems usually appear **one at a time**, with a **2-second** gap after a collect before the next one. Sometimes two gems appear together. Gems stay still. New gems prefer the far side of the arena, or a spot across a wall from the Champion. Each gem shows a **12–15 second** countdown ring. If the ring runs out before the Champion collects it, the Champion loses 1 heart (with a blood splat, unless the round is already won) and the gem moves to a new valid spot. One rapid-fire orb also appears. Each round also picks a lava, cave, or cathedral area, never the same area twice in a row, and one of the symmetrical wall layouts built from that area's wall tiles, including denser mazes. The Overlord wins if the Champion loses all **5** lives. The moment the Champion collects the last gem, the Champion is invulnerable and cannot lose a heart. Killed Zombies leave green blood, killed Demons leave dark ember blood, and Champion hits leave red blood. Those marks stay at full strength for 3 seconds, then fade out over 0.6 seconds, drawn a little more see-through so overlaps stay readable.
 6. After a 1v1 round, **A** plays again with the same roles, **B** returns to the title screen. The winner's token slams onto the screen.
 7. In **5-Round Match**, round 1 picks Champion and Overlord at random, then the roles alternate. The round start banner names each player's role. After every round the winner's token slams down with the thud, crowd cheer, and announcement. Then a screen shows five circles stamped P1 or P2, who has which role next, and after round 5 the match winner. A or B continues from the slam to that screen, which also appears on its own once the slam has landed and the announcement has finished.
 
@@ -47,7 +47,7 @@ Each role reads only its own controller device ID. One pad never drives the othe
 | Aim and fire | Right stick (twin-stick; firing while the stick is held out) |
 | Pulse | B, once per round |
 
-The Champion has 5 lives and a short invulnerability flash after a hit. **B** fires a Pulse: a golden ring and light flash that instantly kills every Zombie within 130 px. Demons, fireballs, and Overlord abilities are unaffected. While the Pulse is charged, a gold ankh floats above the Champion. The charge returns at the start of the next round. On the result screen, **B** still goes back to the title. A hit leaves a small red splat, including a heart lost to flames; losing the last life leaves a wide pool that spreads out with long splashes and droplets. A rapid-fire orb raises fire rate for a few seconds.
+The Champion has 5 lives and a short invulnerability flash after a hit. **B** fires a Pulse: a golden blast that instantly kills every Zombie within 200 px. Demons, fireballs, and Overlord abilities are unaffected. While the Pulse is charged, a gold ankh floats above the Champion. The charge returns at the start of the next round. On the result screen, **B** still goes back to the title. A hit leaves a small red splat, including a heart lost to flames; losing the last life leaves a wide pool that spreads out with long splashes and droplets. A rapid-fire orb raises fire rate for a few seconds.
 
 ### Overlord
 
@@ -65,7 +65,7 @@ The Overlord also has a separate **ultimate** bar. It starts empty each round an
 
 | Ability | Xbox | Effect |
 | --- | --- | --- |
-| Fireball | LB | Marks a strip of spots for 1 second, then burns a line of the existing flame blobs across part of the arena for 6 seconds. Each blob is about 4.5 Champion widths across. Touching the fire costs a heart under the normal hit rules. Enemies are unharmed. |
+| Fireball | LB | Marks one round rune about 230 px across for 2 seconds, then a meteor hits and burns that circle for 6 seconds. Touching the fire costs a heart under the normal hit rules. Enemies are unharmed. |
 | Horde | RB | Spawns exactly 30 small Zombies from the aim marker position at the moment of activation, spread out and staggered so they do not stack. Moving the marker afterwards does not move the remaining Horde spawns. |
 
 Only the Overlord’s own controller can use a power. The Champion’s D-pad still moves the Champion. Title-screen D-pad left / right still changes resolution only, and only while the title screen is showing.
@@ -105,8 +105,8 @@ All gameplay numbers live in [`scripts/game_config.gd`](scripts/game_config.gd):
 - Overlord ultimate fill time, flame size / warning / burn time, and horde count
 - Glow colours, radii, and strengths, plus the arena darkening colour
 - Wall-light range, energy, and the zombie eye-light cap
-- Pulse radius, duration, and colour
-- Arena decor counts, sizes, and wall-stamp opacity
+- Pulse radius, duration, colour, light, flash, shake, hit-stop, and sparks
+- Arena decor counts, sizes, wall-stamp density, and wall-stamp opacity
 - Zombie and Demon speed, health, armour, and mana cost, plus Zombie size, A-press group count, and group spread
 - Splat opacity, gem ping clips and pitch, the round-start Begin clip list, title music level and fade, and match music level and fade
 - Gem countdown range, wall layouts, and far-side gem spawn bias
@@ -153,7 +153,7 @@ godot --headless --path . res://tests/match_music_test.tscn
 | `assets/sfx/` | Original ultimate and ability sounds |
 | `assets/characters/` | Champion, Zombie, and Demon animation frames, plus leftover Kenney poses |
 | `assets/logos/` | Maze of Mayhem title logo, Champion and Overlord shields, plus WINS tokens |
-| `assets/audio/` | Win-screen thud, crowd cheer, announcer lines, Champion hurt clips, unused Champion crossbow shots, Zombie/Demon spawn clips, Overlord power clips, gem pings, round-start Begin voices, title music, match music, and Maze of Mayhem introductions |
+| `assets/audio/` | Win-screen thud, crowd cheer, announcer lines, Champion hurt clips, Champion crossbow shots, Zombie/Demon spawn clips, Overlord power clips, gem pings, round-start Begin voices, title music, match music, and Maze of Mayhem introductions |
 | `assets/floors/` | Previous cartoon grass, mud, and sand floors, kept in place |
 | `assets/areas/` | Lava, cave, and cathedral floor tiles and wall tiles |
 | `assets/decor/` | Floor props and wall stamps for each arena |

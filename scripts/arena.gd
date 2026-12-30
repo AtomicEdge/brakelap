@@ -26,6 +26,11 @@ var moving_gems_spawned: int = 0
 @onready var splat_layer: Node2D = $SplatLayer
 
 var role_banner: Label = null
+var _pulse_shake_left: float = 0.0
+var _pulse_shake_rest: Vector2 = Vector2.ZERO
+var _pulse_hitstop_token: int = 0
+var _shake_amp: float = 0.0
+var _shake_duration: float = 0.2
 
 
 func _ready() -> void:
@@ -63,7 +68,9 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
+	_update_pulse_shake()
 	if Session.disconnect_paused:
+		_restore_pulse_time()
 		if PadInput.player_start_just_pressed() or PadInput.key_just_pressed(KEY_ESCAPE):
 			Session.return_to_title()
 		return
@@ -105,6 +112,22 @@ func get_player() -> Node2D:
 	return player
 
 
+var _enemy_cache: Array = []
+var _enemy_cache_frame: int = -1
+
+
+func living_enemies() -> Array:
+	var frame := Engine.get_physics_frames()
+	if frame != _enemy_cache_frame:
+		_enemy_cache.clear()
+		for enemy in get_tree().get_nodes_in_group("enemies"):
+			if enemy != null and is_instance_valid(enemy) and enemy.get("character_kind") == "zombie":
+				if enemy.has_method("is_living") and enemy.is_living():
+					_enemy_cache.append(enemy)
+		_enemy_cache_frame = frame
+	return _enemy_cache
+
+
 func fire_pulse(origin: Vector2) -> int:
 	var killed := 0
 	for enemy in get_tree().get_nodes_in_group("enemies"):
@@ -116,14 +139,67 @@ func fire_pulse(origin: Vector2) -> int:
 			continue
 		if (enemy as Node2D).global_position.distance_to(origin) > GameConfig.PULSE_RADIUS:
 			continue
-		if enemy.has_method("take_damage"):
+		if enemy.has_method("begin_pulse_kill"):
+			enemy.begin_pulse_kill()
+			killed += 1
+		elif enemy.has_method("take_damage"):
 			enemy.take_damage(maxi(int(enemy.get("health")), 1))
 			killed += 1
 	var pulse: Node2D = load("res://scripts/pulse.gd").new()
 	pulse.name = "PulseRing"
 	add_child(pulse)
 	pulse.global_position = origin
+	_start_pulse_shake()
+	_start_pulse_hitstop()
 	return killed
+
+
+func start_shake(duration: float, amplitude: float) -> void:
+	if _pulse_shake_left <= 0.0:
+		_pulse_shake_rest = position
+	_pulse_shake_left = maxf(_pulse_shake_left, duration)
+	_shake_amp = amplitude
+	_shake_duration = maxf(duration, 0.001)
+
+
+func _start_pulse_shake() -> void:
+	start_shake(GameConfig.PULSE_SHAKE_TIME, GameConfig.PULSE_SHAKE_AMP)
+
+
+func _update_pulse_shake() -> void:
+	if _pulse_shake_left <= 0.0:
+		if position != _pulse_shake_rest:
+			position = _pulse_shake_rest
+		return
+	var scale := Engine.time_scale
+	var real_delta := get_process_delta_time() if scale <= 0.001 else get_process_delta_time() / scale
+	_pulse_shake_left = maxf(_pulse_shake_left - real_delta, 0.0)
+	if _pulse_shake_left <= 0.0:
+		position = _pulse_shake_rest
+		return
+	var falloff := _pulse_shake_left / maxf(_shake_duration, 0.001)
+	var amp := _shake_amp * falloff
+	position = _pulse_shake_rest + Vector2(randf_range(-amp, amp), randf_range(-amp, amp))
+
+
+func _start_pulse_hitstop() -> void:
+	if GameConfig.PULSE_HITSTOP_TIME <= 0.0:
+		return
+	_pulse_hitstop_token += 1
+	var token := _pulse_hitstop_token
+	Engine.time_scale = GameConfig.PULSE_HITSTOP_SCALE
+	await get_tree().create_timer(GameConfig.PULSE_HITSTOP_TIME, true, false, true).timeout
+	if token == _pulse_hitstop_token:
+		_restore_pulse_time()
+
+
+func _restore_pulse_time() -> void:
+	Engine.time_scale = 1.0
+
+
+func _exit_tree() -> void:
+	_restore_pulse_time()
+	position = _pulse_shake_rest
 
 
 func spawn_bullet(origin: Vector2, direction: Vector2) -> void:
