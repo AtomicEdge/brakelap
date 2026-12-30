@@ -217,6 +217,7 @@ func _ensure_gem_slots() -> void:
 		slot.size = Vector2(GameConfig.HUD_GEM_SLOT, GameConfig.HUD_GEM_SLOT)
 		slot.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		slot.pivot_offset = slot.size * 0.5
+		slot.clip_contents = true
 		root.add_child(slot)
 		var ring := Panel.new()
 		ring.name = "Ring"
@@ -230,40 +231,34 @@ func _ensure_gem_slots() -> void:
 		ring_style.set_corner_radius_all(int(GameConfig.HUD_GEM_SLOT * 0.5))
 		ring.add_theme_stylebox_override("panel", ring_style)
 		slot.add_child(ring)
-		var ghost := TextureRect.new()
+		var ghost := _gem_icon(texture, Vector2(4.0, 4.0), GameConfig.HUD_GEM_SLOT - 8.0)
 		ghost.name = "Ghost"
-		ghost.texture = texture
-		ghost.position = Vector2(4.0, 4.0)
-		ghost.size = Vector2(GameConfig.HUD_GEM_SLOT - 8.0, GameConfig.HUD_GEM_SLOT - 8.0)
-		ghost.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		ghost.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		ghost.modulate = Color(0.62, 0.64, 0.68, 0.28)
-		ghost.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		slot.add_child(ghost)
-		var gem := TextureRect.new()
+		var gem := _gem_icon(texture, Vector2(3.0, 3.0), GameConfig.HUD_GEM_SLOT - 6.0)
 		gem.name = "Gem"
-		gem.texture = texture
-		gem.position = Vector2(3.0, 3.0)
-		gem.size = Vector2(GameConfig.HUD_GEM_SLOT - 6.0, GameConfig.HUD_GEM_SLOT - 6.0)
-		gem.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		gem.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		gem.visible = false
-		gem.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		slot.add_child(gem)
-		var glow := TextureRect.new()
+		var glow := _gem_icon(texture, Vector2(1.0, 1.0), GameConfig.HUD_GEM_SLOT - 2.0)
 		glow.name = "Glow"
-		glow.texture = texture
-		glow.position = Vector2(1.0, 1.0)
-		glow.size = Vector2(GameConfig.HUD_GEM_SLOT - 2.0, GameConfig.HUD_GEM_SLOT - 2.0)
-		glow.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		glow.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		glow.modulate = Color(0.45, 0.78, 1.0, 0.38)
 		glow.visible = false
-		glow.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		slot.add_child(glow)
 		slot.move_child(glow, 1)
 		_gem_slots.append(slot)
 	_refresh_gem_slots()
+
+
+func _gem_icon(texture: Texture2D, pos: Vector2, side: float) -> TextureRect:
+	var icon := TextureRect.new()
+	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	icon.texture = texture
+	icon.position = pos
+	icon.size = Vector2(side, side)
+	icon.custom_minimum_size = Vector2(side, side)
+	icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return icon
 
 
 func _refresh_gem_slots() -> void:
