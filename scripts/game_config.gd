@@ -46,57 +46,58 @@ const ARENA_MODULATE := Color(0.70, 0.70, 0.73, 1.0)
 
 # Champion
 const GLOW_CHAMPION_COLOR := Color(1.0, 0.97, 0.82, 1.0)
-const GLOW_CHAMPION_RADIUS := 46.0
-const GLOW_CHAMPION_ENERGY := 0.42
+const GLOW_CHAMPION_RADIUS := 69.0
+const GLOW_CHAMPION_ENERGY := 0.84
 
 # Crossbow bolt
 const GLOW_BOLT_COLOR := Color(1.0, 0.97, 0.82, 1.0)
-const GLOW_BOLT_RADIUS := 16.0
-const GLOW_BOLT_ENERGY := 0.55
+const GLOW_BOLT_RADIUS := 24.0
+const GLOW_BOLT_ENERGY := 1.10
 
 # Zombie eyes
 const GLOW_ZOMBIE_COLOR := Color(0.42, 1.0, 0.38, 1.0)
-const GLOW_ZOMBIE_RADIUS := 14.0
-const GLOW_ZOMBIE_ENERGY := 0.48
+const GLOW_ZOMBIE_RADIUS := 21.0
+const GLOW_ZOMBIE_ENERGY := 0.96
 
 # Demon body
 const GLOW_DEMON_COLOR := Color(1.0, 0.38, 0.12, 1.0)
-const GLOW_DEMON_RADIUS := 38.0
-const GLOW_DEMON_ENERGY := 0.40
+const GLOW_DEMON_RADIUS := 57.0
+const GLOW_DEMON_ENERGY := 0.80
 
 # Demon turret fireball
 const GLOW_DEMON_SHOT_COLOR := Color(1.0, 0.28, 0.08, 1.0)
-const GLOW_DEMON_SHOT_RADIUS := 22.0
-const GLOW_DEMON_SHOT_ENERGY := 0.62
+const GLOW_DEMON_SHOT_RADIUS := 33.0
+const GLOW_DEMON_SHOT_ENERGY := 1.24
 
 # Overlord Fireball ability
 const GLOW_OVERLORD_FIRE_COLOR := Color(1.0, 0.26, 0.06, 1.0)
-const GLOW_OVERLORD_FIRE_RADIUS := 34.0
-const GLOW_OVERLORD_FIRE_ENERGY := 0.58
-const GLOW_FLAME_PATCH_RADIUS := 70.0
-const GLOW_FLAME_PATCH_ENERGY := 0.28
+const GLOW_OVERLORD_FIRE_RADIUS := 51.0
+const GLOW_OVERLORD_FIRE_ENERGY := 1.16
+const GLOW_FLAME_PATCH_RADIUS := 105.0
+const GLOW_FLAME_PATCH_ENERGY := 0.56
 
 # Gem
 const GLOW_GEM_COLOR := Color(0.28, 0.62, 1.0, 1.0)
-const GLOW_GEM_RADIUS := 28.0
-const GLOW_GEM_ENERGY := 0.62
+const GLOW_GEM_RADIUS := 42.0
+const GLOW_GEM_ENERGY := 1.24
 
 # Attack-speed orb. Paler and softer than the gem glow.
 const GLOW_ORB_COLOR := Color(0.624, 0.847, 1.0, 1.0)
-const GLOW_ORB_RADIUS := 26.0
-const GLOW_ORB_ENERGY := 0.34
+const GLOW_ORB_RADIUS := 39.0
+const GLOW_ORB_ENERGY := 0.68
 
 # Overlord perimeter aim marker
 const GLOW_AIM_COLOR := Color(1.0, 0.18, 0.10, 1.0)
-const GLOW_AIM_RADIUS := 24.0
-const GLOW_AIM_ENERGY := 0.58
+const GLOW_AIM_RADIUS := 36.0
+const GLOW_AIM_ENERGY := 1.16
 
 # --- Character drawing and animation ---
 # Champion, Zombie, and Demon frames are 128x128. Champion keeps the old 76.8 px
-# canvas height. Zombie stays one third of that. Demon is 1.3x the Champion.
+# canvas height. Zombies are 1.5x the previous one-third size. Demon is 1.3x the Champion.
 const PLAYER_DRAW_SCALE := 0.60
-const ZOMBIE_SIZE_SCALE := 1.0 / 3.0
+const ZOMBIE_SIZE_SCALE := 0.5
 const ZOMBIE_DRAW_SCALE := 0.60 * ZOMBIE_SIZE_SCALE
+const ZOMBIE_EYE_GLOW_LIFT := 9.0
 const DEMON_DRAW_SCALE := 0.78
 const ROBOT_DRAW_SCALE := DEMON_DRAW_SCALE
 const CHAMPION_FRAME_MS := 90.0
@@ -210,12 +211,12 @@ const OVERLORD_STICK_DEADZONE := 0.38
 # --- Zombie (fast chaser; catalog id remains goblin) ---
 # A-button spawns drop a group of small Zombies for one mana charge.
 # Horde Zombies use the same small size and arrive as 30 singles.
-const GOBLIN_SPEED := 198.0
+const GOBLIN_SPEED := 158.4
 const GOBLIN_HEALTH := 1
 const GOBLIN_MANA_COST := 1.0
 const GOBLIN_RADIUS := 16.0 * ZOMBIE_SIZE_SCALE
 const ZOMBIE_GROUP_COUNT := 3
-const ZOMBIE_GROUP_SPREAD := 12.0
+const ZOMBIE_GROUP_SPREAD := 18.0
 
 # --- Robot (slow blocker; catalog id remains tank) ---
 const TANK_SPEED := 74.0
@@ -279,12 +280,9 @@ const CHAMPION_HURT_CLIPS: PackedStringArray = [
 	"res://assets/audio/champion_hurt_04.wav",
 	"res://assets/audio/champion_hurt_05.wav",
 ]
-const CHAMPION_SHOT_CLIPS: PackedStringArray = [
-	"res://assets/audio/crossbow_01.wav",
-	"res://assets/audio/crossbow_02.wav",
-	"res://assets/audio/crossbow_03.wav",
-	"res://assets/audio/crossbow_04.wav",
-]
+# Champion shots stay silent until a new clip is added here. The unused
+# crossbow_01..04.wav files remain in assets/audio/.
+const CHAMPION_SHOT_CLIPS: PackedStringArray = []
 const CHAMPION_SHOT_PLAYER_COUNT := 4
 
 # Zombie spawn voice clips. A regular spawn plays one voice. Horde bursts play

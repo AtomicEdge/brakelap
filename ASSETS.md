@@ -131,7 +131,7 @@ These clips are original voice recordings by the project owner, already trimmed 
 
 ## Champion shot sounds
 
-These clips are original crossbow recordings by the project owner, already trimmed and peak-normalised to -1 dB as 44.1 kHz 16-bit stereo WAV, about 0.45 seconds each. Each Champion shot plays one clip at random, avoids repeating the same clip twice in a row, and uses a small pool of players so rapid-fire shots can overlap. The earlier Champion shot voice takes are removed.
+These clips are original crossbow recordings by the project owner, already trimmed and peak-normalised to -1 dB as 44.1 kHz 16-bit stereo WAV, about 0.45 seconds each. They stay in the repository, but Champion shots are silent for now. `CHAMPION_SHOT_CLIPS` in `game_config.gd` is empty so a later clip can be pointed at the same shot-sound hook. The earlier Champion shot voice takes are removed.
 
 | File | Use |
 | --- | --- |

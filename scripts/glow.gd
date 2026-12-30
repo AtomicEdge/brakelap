@@ -51,7 +51,8 @@ static func apply(sprite: Sprite2D, colour: Color, radius: float, energy: float)
 	if sprite == null:
 		return
 	sprite.visible = energy > 0.01 and radius > 0.5
-	sprite.modulate = Color(colour.r, colour.g, colour.b, clampf(energy, 0.0, 1.0))
+	# Allow energy above 1 so doubled glows stay brighter than the old cap.
+	sprite.modulate = Color(colour.r, colour.g, colour.b, clampf(energy, 0.0, 2.0))
 	var tex_size := 64.0
 	var scale := (radius * 2.0) / tex_size
 	sprite.scale = Vector2(scale, scale)

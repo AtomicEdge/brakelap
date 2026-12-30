@@ -249,7 +249,7 @@ func _update_glow() -> void:
 	if character_kind == "zombie":
 		GlowFx.apply(glow, GameConfig.GLOW_ZOMBIE_COLOR, GameConfig.GLOW_ZOMBIE_RADIUS, 0.0 if defeated else GameConfig.GLOW_ZOMBIE_ENERGY)
 		if glow != null:
-			glow.position = Vector2(0.0, -body_radius - 6.0)
+			glow.position = Vector2(0.0, -body_radius - GameConfig.ZOMBIE_EYE_GLOW_LIFT)
 	else:
 		GlowFx.apply(glow, GameConfig.GLOW_DEMON_COLOR, GameConfig.GLOW_DEMON_RADIUS, 0.0 if defeated else GameConfig.GLOW_DEMON_ENERGY)
 		if glow != null:

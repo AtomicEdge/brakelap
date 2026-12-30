@@ -73,7 +73,7 @@ The ultimate bar pauses with the game and resets on a win, loss, replay, or retu
 
 Enemy types in this build:
 
-- **Zombie** — fast, fragile, chases the Champion. Each A press drops three small Zombies, one third of the original size, for one mana block. Horde Zombies are the same small size.
+- **Zombie** — fast, fragile, chases the Champion. Each A press drops three Zombies, half the original size, for one mana block. Horde Zombies are the same size.
 - **Demon** — slow and tough. Walks onto an uncollected objective or cuts off the Champion’s path. A grey armour bar sits above a halved health bar. Shots remove armour first, then health. When a Demon reaches a gem, its armour goes see-through and stops protecting it, so shots hit health directly; if it leaves the gem with armour left, the armour works again. While a Demon is overlapping a gem, it holds the gem and shoots a small fireball toward the Champion once every 1 second. Those shots cost a heart and leave a red blood splat, using the normal invulnerability frames. Kills leave dark demon blood.
 
 ### Keyboard fallback (testing)
@@ -148,7 +148,7 @@ godot --headless --path . res://tests/match_music_test.tscn
 | `assets/sfx/` | Original ultimate and ability sounds |
 | `assets/characters/` | Champion, Zombie, and Demon animation frames, plus leftover Kenney poses |
 | `assets/logos/` | Maze of Mayhem title logo, Champion and Overlord shields, plus WINS tokens |
-| `assets/audio/` | Win-screen thud, crowd cheer, announcer lines, Champion hurt clips, Champion crossbow shots, Zombie/Demon spawn clips, Overlord power clips, gem pings, round-start Begin voices, title music, match music, and Maze of Mayhem introductions |
+| `assets/audio/` | Win-screen thud, crowd cheer, announcer lines, Champion hurt clips, unused Champion crossbow shots, Zombie/Demon spawn clips, Overlord power clips, gem pings, round-start Begin voices, title music, match music, and Maze of Mayhem introductions |
 | `assets/floors/` | Previous cartoon grass, mud, and sand floors, kept in place |
 | `assets/areas/` | Lava, cave, and cathedral floor tiles and wall tiles |
 | `assets/pickups/` | Previous Kenney objective gem, kept in place |

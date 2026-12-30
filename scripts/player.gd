@@ -205,8 +205,7 @@ func _try_fire() -> void:
 	fire_cooldown = 1.0 / current_fire_rate()
 	var arena := get_tree().get_first_node_in_group("arena")
 	if arena != null and arena.has_method("spawn_bullet"):
-		var origin := global_position + ToonAnim.hand_offset(facing, GameConfig.PLAYER_DRAW_SCALE)
-		arena.spawn_bullet(origin, aim_dir)
+		arena.spawn_bullet(global_position, aim_dir)
 		_play_shot_sound()
 		fired.emit()
 
