@@ -138,8 +138,13 @@ func _run() -> void:
 		_check(_live_pickup_problems(replay_objectives, replay_power).is_empty(), "replay layout obeys fairness rules")
 
 	await _check_sprite_sizes()
+	ResolutionSettings.set_resolution(Vector2i(1920, 1080), false)
+	await get_tree().process_frame
+	await get_tree().process_frame
 	await _check_splash_text()
+	await _check_title_text()
 	await _check_controls_text()
+	ResolutionSettings.set_resolution(Vector2i(1280, 720), false)
 
 	print("=== Results: %d passed, %d failed ===" % [_passed, _failed])
 	get_tree().quit(0 if _failed == 0 else 1)
@@ -229,6 +234,11 @@ func _check_sprite_sizes() -> void:
 			var wins := board.get_node_or_null("P1Wins") as Control
 			_check(lead != null and (lead.text.contains("LEADS") or lead.text.contains("TIED")), "five-round HUD shows the leader or a tie")
 			_check(lead != null and wins != null and lead.position.y >= wins.position.y + wins.size.y - 0.5, "leader tag sits below the score")
+			if round_label != null and bar != null:
+				_check(round_label.position.y >= 0.0 and round_label.position.y + round_label.size.y <= bar.size.y, "round heading stays inside the HUD bar")
+			for pip_i in range(GameConfig.MATCH_ROUNDS):
+				var pip := board.get_node_or_null("Pip%d" % pip_i) as Control
+				_check(pip != null and pip.position.y >= 0.0 and pip.position.y + pip.size.y <= board.size.y + 0.5, "round ball %d stays inside the HUD bar" % pip_i)
 			_check(board.get_node_or_null("P1Role") != null and board.get_node_or_null("P2Role") != null, "five-round HUD shows each player's role")
 			var p1_box := board.get_node_or_null("P1Box") as Control
 			var p2_box := board.get_node_or_null("P2Box") as Control
@@ -322,14 +332,70 @@ func _check_one_splash(root: Node, winner: int, p1: int, p2: int, headline: Stri
 	_check(splash != null and splash.get_node("Title").text == headline, "%s splash headline is set" % headline)
 	if splash == null:
 		return
-	var tablet: Rect2 = splash.tablet_text_rect()
-	_check(tablet.size.x > 100.0 and tablet.size.y > 80.0, "%s splash exposes the tablet text rect" % headline)
+	var backdrop := splash.get_node_or_null("DungeonBackdrop")
+	_check(backdrop != null and backdrop.has_method("rendered_tablet_rect"), "%s splash has a rendered dungeon plate" % headline)
+	var tablet := Rect2()
+	if backdrop != null and backdrop.has_method("rendered_tablet_rect"):
+		tablet = backdrop.rendered_tablet_rect()
+		var plate_size: Vector2 = backdrop.size
+		_check(plate_size == GameConfig.ARENA_SIZE, "%s plate fills the design screen" % headline)
+		var expected_scale := GameConfig.ARENA_SIZE.x / GameConfig.DUNGEON_PLATE_SIZE.x
+		_check(is_equal_approx(backdrop.plate_scale(), expected_scale), "%s plate scale matches the rendered screen" % headline)
+		var cup: Vector2 = backdrop.rendered_torch_cup(true)
+		var flame := backdrop.get_node_or_null("TorchLeft/Flame") as Node2D
+		if flame != null:
+			var flame_base: Vector2 = flame.position + GameConfig.DUNGEON_FLAME_BASE * float(backdrop.plate_scale())
+			var torch := backdrop.get_node_or_null("TorchLeft") as Node2D
+			_check(torch != null and torch.position.distance_to(cup) <= 1.0, "%s left flame sits on the rendered cup" % headline)
+			_check(flame_base.distance_to(Vector2.ZERO) <= 1.5, "%s left flame base is anchored on the cup" % headline)
+	_check(tablet.size.x > 100.0 and tablet.size.y > 80.0, "%s splash exposes the rendered tablet rect" % headline)
 	for label in splash.splash_text_nodes():
 		var rect := Rect2(label.position, label.size)
-		var inside := tablet.grow(-1.0).encloses(rect)
-		_check(inside, "%s keeps %s inside the tablet" % [headline, label.name])
+		var inside := tablet.grow(-8.0).encloses(rect)
+		_check(inside, "%s keeps %s inside the rendered tablet" % [headline, label.name])
+		_check(absf((rect.position.x + rect.size.x * 0.5) - (tablet.position.x + tablet.size.x * 0.5)) <= 2.0, "%s centres %s in the tablet" % [headline, label.name])
+	var held := root.get("held_arena") as Node
+	_check(held == null or not held.visible, "%s hides the gameplay world under the splash" % headline)
 	if splash.has_method("stop_presentation"):
 		splash.stop_presentation()
+
+
+func _check_title_text() -> void:
+	var root := get_tree().get_first_node_in_group("game_root")
+	root.show_title_keep_audio()
+	await get_tree().process_frame
+	await get_tree().process_frame
+	var title := Session.current_screen()
+	_check(title != null and String(title.name) == "Title", "title screen opens for the layout check")
+	if title == null:
+		return
+	var backdrop := title.get_node_or_null("DungeonBackdrop")
+	_check(backdrop != null and backdrop.has_method("rendered_tablet_rect"), "title has a rendered dungeon plate")
+	if backdrop == null or not backdrop.has_method("rendered_tablet_rect"):
+		return
+	_check(backdrop.size == GameConfig.ARENA_SIZE, "title plate fills the design screen")
+	var tablet: Rect2 = backdrop.rendered_tablet_rect()
+	var cup: Vector2 = backdrop.rendered_torch_cup(true)
+	var torch := backdrop.get_node_or_null("TorchLeft") as Node2D
+	_check(torch != null and torch.position.distance_to(cup) <= 1.0, "title left flame sits on the rendered cup")
+	for path in ["Subtitle", "ModeLabel", "FilterLabel", "StartHint", "Warning", "JoinPanel"]:
+		var node := title.get_node_or_null(path) as Control
+		if node == null or not node.visible:
+			continue
+		var rect := Rect2(node.position, node.size)
+		_check(tablet.grow(-4.0).encloses(rect), "title keeps %s inside the rendered tablet" % path)
+	var mode_button := title.get_node_or_null("ModeButton") as Control
+	if mode_button != null:
+		var mode_rect := Rect2(mode_button.position, mode_button.size)
+		var outer := Rect2(424.0, 468.0, 1032.0, 456.0)
+		var outer_design := Rect2(outer.position * backdrop.plate_scale(), outer.size * backdrop.plate_scale())
+		_check(not outer_design.intersects(mode_rect), "1v1 mode chip stays off the title tablet frame")
+		var resolution := title.get_node_or_null("ResolutionLabel") as Control
+		if resolution != null:
+			var resolution_rect := Rect2(resolution.position, resolution.size)
+			_check(not mode_rect.intersects(resolution_rect), "mode chip and resolution picker do not overlap")
+			_check(not outer_design.intersects(resolution_rect), "resolution picker stays off the title tablet frame")
+			_check(resolution_rect.position.y + resolution_rect.size.y <= GameConfig.ARENA_SIZE.y - 20.0, "resolution picker stays on screen")
 
 
 func _check_controls_text() -> void:
@@ -342,6 +408,14 @@ func _check_controls_text() -> void:
 	if screen == null:
 		return
 	var tablets: Array = screen.tablet_rects()
+	var backdrop := screen.get_node_or_null("DungeonBackdrop")
+	if backdrop != null and backdrop.has_method("rendered_torch_cup"):
+		_check(backdrop.size == GameConfig.ARENA_SIZE, "controls plate fills the design screen")
+		var left_cup: Vector2 = backdrop.rendered_torch_cup(true)
+		var right_cup: Vector2 = backdrop.rendered_torch_cup(false)
+		for tablet in tablets:
+			var rect := tablet as Rect2
+			_check(not rect.has_point(left_cup) and not rect.has_point(right_cup), "controls tablet leaves the torch cups clear")
 	for label in screen.text_nodes():
 		if String(label.name) == "BackHint":
 			continue

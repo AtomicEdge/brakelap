@@ -40,12 +40,15 @@ var _fade_from_db: Dictionary = {}
 
 
 func _ready() -> void:
+	set_anchors_preset(Control.PRESET_TOP_LEFT)
+	position = Vector2.ZERO
+	size = GameConfig.ARENA_SIZE
 	winner_player = Session.match_winner_player
 	if winner_player != 1 and winner_player != 2:
 		winner_player = 1 if Session.player1_wins >= Session.player2_wins else 2
 	sweep = _is_sweep()
 	_apply_copy()
-	prompt_label.text = "A  continue          B  continue"
+	prompt_label.text = "A  Continue"
 	UiFonts.apply_gold(title_label, 56, 8)
 	UiFonts.apply_gold(winner_label, 28, 6)
 	UiFonts.apply_gold(score_label, 34, 6)
@@ -123,7 +126,8 @@ func crest_texture_path() -> String:
 
 func _fit_tablet_text() -> void:
 	var tablet := tablet_text_rect()
-	var pad_x := GameConfig.DUNGEON_TABLET_SIDE_PAD * (GameConfig.ARENA_SIZE.x / GameConfig.DUNGEON_PLATE_SIZE.x)
+	var plate_scale := tablet.size.x / GameConfig.DUNGEON_VICTORY_TABLET_PLATE.size.x
+	var pad_x := GameConfig.DUNGEON_TABLET_SIDE_PAD * plate_scale
 	var pad_y := 16.0
 	var inner := Rect2(
 		tablet.position + Vector2(pad_x, pad_y),

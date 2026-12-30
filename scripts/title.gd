@@ -24,6 +24,7 @@ var _confirm_layer: Control = null
 
 
 func _ready() -> void:
+	_fit_design_screen()
 	Session.round_active = false
 	Session.roles_changed.connect(_refresh)
 	Session.match_mode_changed.connect(_on_match_mode_changed)
@@ -32,6 +33,7 @@ func _ready() -> void:
 	_ensure_mode_controls()
 	_apply_title_colours()
 	_apply_tablet_type()
+	_layout_title_tablet()
 	_refresh()
 	_refresh_resolution()
 	_refresh_mode()
@@ -190,6 +192,7 @@ func _refresh_filter() -> void:
 
 func _on_match_mode_changed(_mode: String) -> void:
 	_refresh_mode()
+	_layout_title_tablet()
 	_refresh()
 
 
@@ -261,6 +264,79 @@ func _refresh_five_round_join() -> void:
 	else:
 		start_hint.text = "Two players join on different controllers"
 		warning_label.text = "The two players must use different controllers."
+
+
+func _fit_design_screen() -> void:
+	set_anchors_preset(Control.PRESET_TOP_LEFT)
+	position = Vector2.ZERO
+	size = GameConfig.ARENA_SIZE
+
+
+func _layout_title_tablet() -> void:
+	var backdrop := get_node_or_null("DungeonBackdrop")
+	if backdrop == null or not backdrop.has_method("rendered_tablet_rect"):
+		return
+	var tablet: Rect2 = backdrop.rendered_tablet_rect()
+	var scale: float = backdrop.plate_scale()
+	var pad := GameConfig.DUNGEON_TABLET_SIDE_PAD * scale
+	var inner := Rect2(tablet.position + Vector2(pad, 14.0 * scale), tablet.size - Vector2(pad * 2.0, 28.0 * scale))
+	_place_control($Subtitle, Rect2(inner.position.x, inner.position.y, inner.size.x, 22.0))
+	_place_control($ModeLabel, Rect2(inner.position.x, inner.position.y + 26.0, inner.size.x * 0.58, 24.0))
+	_place_control($FilterLabel, Rect2(inner.position.x + inner.size.x * 0.58, inner.position.y + 26.0, inner.size.x * 0.42, 24.0))
+	if _join_panel != null:
+		_join_panel.position = Vector2(inner.position.x, inner.position.y + 54.0)
+		_join_panel.size = Vector2(inner.size.x, 78.0)
+		if _join_label != null:
+			_join_label.size = Vector2(inner.size.x - 16.0, 70.0)
+	var card_h := 118.0
+	_place_control($PlayerCard, Rect2(inner.position.x, inner.position.y + 48.0, inner.size.x * 0.48, card_h))
+	_place_control($DirectorCard, Rect2(inner.position.x + inner.size.x * 0.52, inner.position.y + 48.0, inner.size.x * 0.48, card_h))
+	_fit_role_card($PlayerCard, "MoveHint")
+	_fit_role_card($DirectorCard, "SpawnHint")
+	var prompt_y := inner.position.y + inner.size.y - 52.0
+	_place_control($StartIcon, Rect2(inner.position.x + 8.0, prompt_y, 24.0, 24.0))
+	_place_control($StartHint, Rect2(inner.position.x + 38.0, prompt_y, inner.size.x - 46.0, 24.0))
+	_place_control($XIcon, Rect2(inner.position.x + 8.0, prompt_y + 26.0, 22.0, 22.0))
+	_place_control($Warning, Rect2(inner.position.x + 36.0, prompt_y + 24.0, inner.size.x - 44.0, 24.0))
+	var logo := $GameTitle as TextureRect
+	if logo != null:
+		logo.position = Vector2(370.0, 4.0)
+		logo.size = Vector2(540.0, 300.0)
+	# The inner text rect ends above the carved frame, so chrome sits below the outer stone.
+	var outer_bottom := 924.0 * scale
+	var below := outer_bottom + 6.0
+	if _mode_button != null:
+		_mode_button.custom_minimum_size = Vector2(140.0, 26.0)
+		_mode_button.position = Vector2(36.0, 548.0)
+		_mode_button.size = Vector2(140.0, 26.0)
+	_place_control($ResolutionLeftPad, Rect2(392.0, below + 4.0, 36.0, 36.0))
+	_place_control($ResolutionLeftKey, Rect2(432.0, below + 4.0, 36.0, 36.0))
+	_place_control($ResolutionCaption, Rect2(492.0, below, 296.0, 16.0))
+	_place_control($ResolutionLabel, Rect2(492.0, below + 16.0, 296.0, 24.0))
+	_place_control($ResolutionRightKey, Rect2(812.0, below + 4.0, 36.0, 36.0))
+	_place_control($ResolutionRightPad, Rect2(852.0, below + 4.0, 36.0, 36.0))
+	_place_control($ControlsHint, Rect2(36.0, 668.0, 200.0, 22.0))
+	_place_control($QuitHint, Rect2(1044.0, 668.0, 200.0, 22.0))
+	_place_control($KeyboardHint, Rect2(40.0, 694.0, 1200.0, 22.0))
+
+
+func _fit_role_card(card: Control, hint_name: String) -> void:
+	if card == null:
+		return
+	var width := card.size.x
+	_place_control(card.get_node_or_null("Role"), Rect2(8.0, 4.0, width * 0.55, 20.0))
+	_place_control(card.get_node_or_null("Taken"), Rect2(width * 0.55, 4.0, width * 0.42, 20.0))
+	_place_control(card.get_node_or_null("Icon"), Rect2(8.0, 26.0, 28.0, 28.0))
+	_place_control(card.get_node_or_null("Status"), Rect2(42.0, 26.0, width - 50.0, 16.0))
+	_place_control(card.get_node_or_null("Hint"), Rect2(42.0, 42.0, width - 50.0, 16.0))
+	_place_control(card.get_node_or_null(hint_name), Rect2(8.0, 60.0, width - 16.0, card.size.y - 64.0))
+
+
+func _place_control(node: Control, rect: Rect2) -> void:
+	if node == null:
+		return
+	node.position = rect.position
+	node.size = rect.size
 
 
 func _ensure_mode_controls() -> void:

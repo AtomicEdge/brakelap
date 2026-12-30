@@ -4,13 +4,16 @@ extends Control
 
 @onready var backdrop: Control = $DungeonBackdrop
 
-var champion_tablet := Rect2(48.0, 56.0, 572.0, 560.0)
-var overlord_tablet := Rect2(660.0, 56.0, 572.0, 560.0)
+var champion_tablet := Rect2(188.0, 48.0, 440.0, 560.0)
+var overlord_tablet := Rect2(652.0, 48.0, 440.0, 560.0)
 var _labels: Array[Label] = []
 
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	set_anchors_preset(Control.PRESET_TOP_LEFT)
+	position = Vector2.ZERO
+	size = GameConfig.ARENA_SIZE
 	_build_tablet("ChampionTablet", champion_tablet, "CHAMPION", _champion_lines())
 	_build_tablet("OverlordTablet", overlord_tablet, "OVERLORD", _overlord_lines())
 	var back := Label.new()
@@ -81,36 +84,33 @@ func _overlord_lines() -> PackedStringArray:
 
 
 func _build_tablet(node_name: String, rect: Rect2, heading: String, lines: PackedStringArray) -> void:
-	var panel := Panel.new()
-	panel.name = node_name
-	panel.position = rect.position
-	panel.size = rect.size
-	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var style := StyleBoxFlat.new()
-	style.bg_color = Color(0.12, 0.10, 0.08, 0.88)
-	style.border_color = Color(0.46, 0.36, 0.22, 1.0)
-	style.set_border_width_all(6)
-	style.set_corner_radius_all(8)
-	panel.add_theme_stylebox_override("panel", style)
-	add_child(panel)
+	var frame := TextureRect.new()
+	frame.name = node_name
+	frame.position = rect.position
+	frame.size = rect.size
+	frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	frame.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	frame.stretch_mode = TextureRect.STRETCH_SCALE
+	frame.texture = _tablet_frame_texture()
+	add_child(frame)
 
 	var title := Label.new()
 	title.name = "Heading"
-	title.position = rect.position + Vector2(24.0, 16.0)
-	title.size = Vector2(rect.size.x - 48.0, 36.0)
+	title.position = rect.position + Vector2(40.0, 28.0)
+	title.size = Vector2(rect.size.x - 80.0, 36.0)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	title.text = heading
 	UiFonts.apply_gold(title, 26, 5)
 	add_child(title)
 	_labels.append(title)
 
-	var y := rect.position.y + 60.0
+	var y := rect.position.y + 78.0
 	for i in range(lines.size()):
 		var line := Label.new()
 		line.name = "%sLine%d" % [node_name, i]
 		var small := lines[i].length() <= 12 and not lines[i].contains("stick") and not lines[i].contains("Pause") and not lines[i].contains("Walk")
-		line.position = Vector2(rect.position.x + 28.0, y)
-		line.size = Vector2(rect.size.x - 56.0, 22.0 if small else 26.0)
+		line.position = Vector2(rect.position.x + 44.0, y)
+		line.size = Vector2(rect.size.x - 88.0, 22.0 if small else 26.0)
 		line.text = lines[i]
 		UiFonts.apply_gold(line, 14 if small else 18, 3)
 		if small:
@@ -118,3 +118,14 @@ func _build_tablet(node_name: String, rect: Rect2, heading: String, lines: Packe
 		add_child(line)
 		_labels.append(line)
 		y += line.size.y + 2.0
+
+
+func _tablet_frame_texture() -> Texture2D:
+	var plate: Texture2D = load(GameConfig.DUNGEON_VICTORY_BG)
+	if plate == null:
+		return null
+	var atlas := AtlasTexture.new()
+	atlas.atlas = plate
+	# Outer carved frame around the victory tablet, in plate pixels.
+	atlas.region = Rect2(430.0, 168.0, 1060.0, 530.0)
+	return atlas

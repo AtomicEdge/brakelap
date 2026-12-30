@@ -57,6 +57,7 @@ func _process(_delta: float) -> void:
 func show_pause_menu() -> void:
 	visible = true
 	_set_confirming(false)
+	_set_banner_hidden(true)
 
 
 func _open_pause() -> void:
@@ -67,6 +68,7 @@ func _open_pause() -> void:
 func _close_pause() -> void:
 	_confirming = false
 	visible = false
+	_set_banner_hidden(false)
 	Session.set_match_paused(false)
 
 
@@ -90,6 +92,15 @@ func _set_confirming(on: bool) -> void:
 	_resume.visible = not on
 	_controls.visible = not on
 	_quit.visible = not on
+
+
+func _set_banner_hidden(hidden: bool) -> void:
+	var arena := get_parent()
+	if arena == null:
+		return
+	var banner := arena.get_node_or_null("RoleBannerLayer")
+	if banner != null:
+		banner.visible = not hidden
 
 
 func _pause_pressed() -> bool:
@@ -137,12 +148,14 @@ func _any_joy(button: JoyButton) -> bool:
 
 func _build() -> void:
 	_root = Control.new()
-	_root.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_root.position = Vector2.ZERO
+	_root.size = GameConfig.ARENA_SIZE
 	_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_root)
 
 	var dim := ColorRect.new()
-	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
+	dim.position = Vector2.ZERO
+	dim.size = GameConfig.ARENA_SIZE
 	dim.color = Color(0.02, 0.015, 0.01, 0.62)
 	dim.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_root.add_child(dim)

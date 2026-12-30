@@ -17,14 +17,17 @@ func _boot() -> void:
 
 func _run() -> void:
 	DirAccess.make_dir_recursive_absolute(OUT_DIR)
+	VideoFilter.set_filter("off", false)
 	ResolutionSettings.set_resolution(Vector2i(1280, 720), false)
 	await _wait_frames(4)
 	await _shot_scoreboard(1, 0, "hud_720p.png")
 	await _shot_scoreboard(2, 1, "scoreboard_p1_leading.png")
 	await _shot_scoreboard(1, 1, "scoreboard_tied.png")
+	VideoFilter.set_filter("off", false)
 	ResolutionSettings.set_resolution(Vector2i(1920, 1080), false)
 	await _wait_frames(6)
 	await _shot_scoreboard(1, 0, "hud_1080p.png")
+	VideoFilter.set_filter("off", false)
 	ResolutionSettings.set_resolution(Vector2i(3840, 2160), false)
 	await _wait_frames(6)
 	await _shot_scoreboard(1, 0, "hud_4k.png")

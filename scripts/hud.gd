@@ -34,7 +34,17 @@ var _ultimate_ready := false
 
 func _ready() -> void:
 	follow_viewport_enabled = true
+	_fit_design_root()
 	mana_bar.visible = false
+
+
+func _fit_design_root() -> void:
+	var root := get_node_or_null("Root") as Control
+	if root == null:
+		return
+	root.set_anchors_preset(Control.PRESET_TOP_LEFT)
+	root.position = Vector2.ZERO
+	root.size = GameConfig.ARENA_SIZE
 	_ensure_mana_blocks()
 	_apply_bar_art()
 	if not ResolutionSettings.resolution_changed.is_connected(_on_resolution_changed):
@@ -314,7 +324,7 @@ func _ensure_scoreboard() -> void:
 	_scoreboard.position = Vector2(GameConfig.HUD_SCORE_LEFT, 0.0)
 	_scoreboard.size = Vector2(GameConfig.HUD_SCORE_RIGHT - GameConfig.HUD_SCORE_LEFT, 108.0)
 	_scoreboard.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_scoreboard.clip_contents = true
+	_scoreboard.clip_contents = false
 	root.add_child(_scoreboard)
 	var box := GameConfig.HUD_PLAYER_BOX
 	var board_w := _scoreboard.size.x
@@ -343,7 +353,7 @@ func _ensure_scoreboard() -> void:
 	for i in range(GameConfig.MATCH_ROUNDS):
 		var pip := Panel.new()
 		pip.name = "Pip%d" % i
-		pip.position = Vector2(pip_x + float(i) * (GameConfig.HUD_SCORE_PIP + GameConfig.HUD_SCORE_PIP_GAP), 90.0)
+		pip.position = Vector2(pip_x + float(i) * (GameConfig.HUD_SCORE_PIP + GameConfig.HUD_SCORE_PIP_GAP), 88.0)
 		pip.size = Vector2(GameConfig.HUD_SCORE_PIP, GameConfig.HUD_SCORE_PIP)
 		pip.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		var style := StyleBoxFlat.new()

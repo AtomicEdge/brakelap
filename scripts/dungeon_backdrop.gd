@@ -20,12 +20,20 @@ var _plate_scale := 1.0
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	set_anchors_preset(Control.PRESET_FULL_RECT)
-	_plate_scale = GameConfig.ARENA_SIZE.x / GameConfig.DUNGEON_PLATE_SIZE.x
+	_fit_design_screen()
+	_plate_scale = size.x / GameConfig.DUNGEON_PLATE_SIZE.x
 	tablet_text_rect = _design_rect(_plate_tablet())
 	_build_plate()
 	_build_torch("TorchLeft", _design_point(GameConfig.DUNGEON_TORCH_LEFT_PLATE), 0)
 	_build_torch("TorchRight", _design_point(GameConfig.DUNGEON_TORCH_RIGHT_PLATE), 1)
+
+
+func _fit_design_screen() -> void:
+	# The design camera shows 1280x720. A full-rect control would size itself to the
+	# output viewport and the plate would be cropped and zoomed.
+	set_anchors_preset(Control.PRESET_TOP_LEFT)
+	position = Vector2.ZERO
+	size = GameConfig.ARENA_SIZE
 
 
 func _process(delta: float) -> void:
@@ -55,7 +63,23 @@ func spark_count() -> int:
 
 
 func text_rect() -> Rect2:
-	return tablet_text_rect
+	return rendered_tablet_rect()
+
+
+func plate_scale() -> float:
+	return size.x / GameConfig.DUNGEON_PLATE_SIZE.x
+
+
+func rendered_tablet_rect() -> Rect2:
+	# Use the backdrop's actual drawn size so a mis-sized plate fails the layout test.
+	var scale := plate_scale()
+	var plate := _plate_tablet()
+	return Rect2(position + plate.position * scale, plate.size * scale)
+
+
+func rendered_torch_cup(left: bool) -> Vector2:
+	var plate := GameConfig.DUNGEON_TORCH_LEFT_PLATE if left else GameConfig.DUNGEON_TORCH_RIGHT_PLATE
+	return position + plate * plate_scale()
 
 
 func _plate_path() -> String:
@@ -77,14 +101,16 @@ func _design_rect(plate: Rect2) -> Rect2:
 func _build_plate() -> void:
 	var fill := ColorRect.new()
 	fill.name = "WallFill"
-	fill.set_anchors_preset(Control.PRESET_FULL_RECT)
+	fill.position = Vector2.ZERO
+	fill.size = size
 	fill.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	fill.color = Color(0.05, 0.04, 0.035, 1.0)
 	add_child(fill)
 
 	var art := TextureRect.new()
 	art.name = "WallArt"
-	art.set_anchors_preset(Control.PRESET_FULL_RECT)
+	art.position = Vector2.ZERO
+	art.size = size
 	art.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	art.stretch_mode = TextureRect.STRETCH_SCALE

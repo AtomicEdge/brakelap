@@ -84,6 +84,7 @@ func show_match_win() -> void:
 		held_arena = current_screen
 		held_arena.process_mode = Node.PROCESS_MODE_DISABLED
 		_hide_arena_hud(held_arena)
+		held_arena.visible = false
 		current_screen = null
 	elif held_arena != null and is_instance_valid(held_arena):
 		if current_screen != null and is_instance_valid(current_screen):
@@ -92,6 +93,7 @@ func show_match_win() -> void:
 			screen_host.remove_child(current_screen)
 			current_screen.queue_free()
 			current_screen = null
+		held_arena.visible = false
 		under_screen = held_arena
 	else:
 		_clear_screens()
